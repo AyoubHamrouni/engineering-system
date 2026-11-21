@@ -127,3 +127,18 @@ test('installing twice, then one uninstall, restores the original tree', () => {
   assert.ok(b.length >= 2 && b.every((x) => x.startsWith('restored-')), b.join(','));
   assert.equal(run(h, 'uninstall', '--apply').status, 1);
 });
+
+test('antigravity gets rules at ~/.gemini/AGENTS.md and skills in ~/.gemini/config/skills, nothing else, and uninstall restores', () => {
+  const h = fs.mkdtempSync(path.join(os.tmpdir(), 'inst-home-'));
+  w(h, '.gemini/AGENTS.md', 'old gemini rules\n');
+  const before = fs.mkdtempSync(path.join(os.tmpdir(), 'inst-snap-'));
+  fs.cpSync(h, before, { recursive: true });
+  const r = run(h, '--agent', 'antigravity', '--apply');
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(real(path.join(h, '.gemini/AGENTS.md'))?.isSymbolicLink());
+  assert.ok(real(path.join(h, '.gemini/config/skills/write-spec'))?.isSymbolicLink());
+  assert.equal(real(path.join(h, '.gemini/config/hooks.json')), undefined);
+  assert.equal(real(path.join(h, '.agents')), undefined);
+  assert.equal(run(h, 'uninstall', '--apply').status, 0);
+  assert.equal(diff(h, before).stdout, '');
+});

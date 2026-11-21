@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Installer. Dry run by default. Usage:
-//   install.mjs [--agent claude-code,codex (default)|opencode|pi|all] [--apply] [--disable-conflicting] [--home DIR]
+//   install.mjs [--agent claude-code,codex (default)|opencode|pi|antigravity|all] [--apply] [--disable-conflicting] [--home DIR]
 //   install.mjs uninstall [--home DIR]
 import fs from 'node:fs';
 import os from 'node:os';
@@ -16,7 +16,7 @@ const apply = argv.includes('--apply');
 const disableConflicting = argv.includes('--disable-conflicting');
 const HOME = path.resolve(opt('--home', os.homedir()));
 const BACKUP_ROOT = path.join(HOME, '.engineering-system-backup');
-const ALL = ['claude-code', 'codex', 'opencode', 'pi'];
+const ALL = ['claude-code', 'codex', 'opencode', 'pi', 'antigravity'];
 
 if (argv.includes('--help') || argv.includes('-h')) {
   console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 5).join('\n').replace(/^\/\/ ?/gm, ''));
@@ -104,6 +104,10 @@ for (const a of agents) {
     symlink(path.join(ROOT, 'core/AGENTS.md'), path.join(HOME, '.pi/agent/AGENTS.md'));
     sharedSkills.add('pi');
     // Tier: rules and skills only. The generated agents/extension stay in adapters/ (experimental) and are not installed.
+  } else if (a === 'antigravity') {
+    // Documented paths: ~/.gemini/AGENTS.md (always on) and ~/.gemini/config/skills/<name>/SKILL.md. Tier: rules and skills only, no hooks.
+    symlink(path.join(ROOT, 'core/AGENTS.md'), path.join(HOME, '.gemini/AGENTS.md'));
+    skillLinks('.gemini/config/skills');
   }
 }
 // Skill placement: Codex and Pi read ~/.agents/skills; Claude Code reads ~/.claude/skills (and not ~/.agents/skills);
@@ -201,6 +205,7 @@ const next = {
   'claude-code': 'Claude Code: restart the session. Check with /memory (charter import), /agents (reviewer, investigator) and /hooks.',
   codex: 'Codex: restart codex, then review and trust the new hooks in /hooks. WARNING: Codex hook loading is unverified (see adapters/CAPABILITIES.md); until /hooks lists engineering-guard as trusted, the guard is not active on Codex. Check that AGENTS.md loads and the skills list shows all 18 skills.',
   opencode: 'OpenCode: rules and skills only (no guard plugin, no subagents). Restart, then check that AGENTS.md loads and the skills list shows all 18 skills.',
+  antigravity: 'Antigravity: rules and skills only (no hooks). Restart, run /skills reload in the CLI, and check that AGENTS.md loads and the skills list shows all 18 skills.',
   pi: 'Pi: rules and skills only (no guard extension, no subagents). Restart pi, then check that AGENTS.md loads and the skills list shows all 18 skills.',
 };
 for (const a of agents) say('  - ' + next[a]);
