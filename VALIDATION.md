@@ -99,3 +99,7 @@ Claude Code only, n=1 per cell (cost cap: the planned n=2 and two full routing r
 - **Verdict:** safe to add on Claude Code as-is by this test: `system+existing` equals `system+pruned` on hidden pass, rubric and wrong loads, so pruning is not required by the measurement. Pruning is still advised for the static reasons found in the audit (context size, trigger overlap, contradictory rules on the other agents). The sample is small; it cannot detect rare wrong loads.
 - `system+pruned` is below `baseline+existing` only on S4 rubric (10 vs 11); not traced, within n=1 noise. S12 `--tag v5` re-check: 6/6 hidden on both runs (v4hints: 5/6).
 - Codex, OpenCode, Pi, Antigravity: static analysis only; smoke tests need a login.
+
+## Gap rules (worktree, finishing a branch, receiving review, per-task review)
+
+Four one-line rules added to `ship-release`, `review-change` and `coordinate-agents` (see `GAPS.md`). `system@p2`, n=2: S4 hidden 4/4, 4/4 (rubric 9, 10); S7 6/6, 6/6 (11, 11); S11 3/3, 3/3 (10, 10). All equal to or better than `system@v4`. Routing-full sample of 10 prompts: expected skill on 4 of 5, 0 of 5 false loads. Cost about $2.3.

@@ -34,7 +34,7 @@ Prevents:
 5. A report without evidence, or one that claims success while checks fail, is NOT VERIFIED. Send it back once with the specific gap; if it fails again, take the work over or re-scope it.
 6. Settle conflicting results by running the check that decides, never by vote.
 7. Retry a worker at most twice, each time with a changed brief (more context or narrower scope). After that, re-plan.
-8. Use a fresh agent per unit. Continue one only when it holds state that is expensive to rebuild.
+8. Use a fresh agent per unit. Continue one only when it holds state that is expensive to rebuild. When executing a plan of independent tasks, review each returned task before starting the next: first does it match the task's contract, then is the code sound (`review-change`).
 
 ## Rules
 - Without subagents, run the same units one after another, using `checkpoint-and-resume` between large units.

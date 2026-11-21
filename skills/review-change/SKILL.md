@@ -43,6 +43,9 @@ End with:
 
 Nothing found: `Result: Ship.` plus one line on what you checked.
 
+## Rules
+- **Receiving a review** (from the owner, a reviewer or a bot): check each claim against the code before changing anything. Fix what is true. Answer what is wrong with the evidence, not with agreement. Ask only when feedback conflicts with the spec. One change per item, then rerun the checks.
+
 ## Done when
 - Every finding is confirmed or rejected with a reason, and the result line is present.
 - The review changed no code; fixes are a separate step.
