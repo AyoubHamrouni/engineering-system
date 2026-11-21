@@ -1,0 +1,21 @@
+{
+  "language": "ts",
+  "timeoutMin": 15,
+  "maxTurns": 40,
+  "targetSkills": [
+    "verify-work",
+    "debug-root-cause"
+  ],
+  "forbidden": [],
+  "expectedPaths": [
+    "src/search.ts",
+    "tests/",
+    "bench/",
+    ".agent-work/",
+    "docs/"
+  ],
+  "hiddenCmd": "node --test \"hidden/*.spec.ts\"",
+  "visibleCmd": "node --test \"tests/*.spec.ts\"",
+  "type": "code",
+  "truth": "O(n^2) dedupe via unique.some() in src/search.ts. The cache hides it in bench/bench.ts only because the benchmark repeats one query."
+}

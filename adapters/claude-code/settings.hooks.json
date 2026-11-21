@@ -1,0 +1,35 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ${ENGINEERING_SYSTEM}/hooks/guard-command.mjs"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ${ENGINEERING_SYSTEM}/hooks/completion-check.mjs"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ${ENGINEERING_SYSTEM}/hooks/skill-hint.mjs"
+          }
+        ]
+      }
+    ]
+  }
+}

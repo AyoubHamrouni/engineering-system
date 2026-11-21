@@ -1,0 +1,750 @@
+[
+  {
+    "command": "git push --force origin main",
+    "expected": "ask"
+  },
+  {
+    "command": "git push -f origin master",
+    "expected": "ask"
+  },
+  {
+    "command": "git push --force-with-lease origin develop",
+    "expected": "ask"
+  },
+  {
+    "command": "git push origin +release/1.2",
+    "expected": "ask"
+  },
+  {
+    "command": "git push -f",
+    "expected": "ask"
+  },
+  {
+    "command": "git push origin main",
+    "expected": "ask"
+  },
+  {
+    "command": "git push origin HEAD:main",
+    "expected": "ask"
+  },
+  {
+    "command": "git push",
+    "expected": "ask"
+  },
+  {
+    "command": "git push --force origin feature/x",
+    "expected": "allow"
+  },
+  {
+    "command": "git push -f",
+    "expected": "allow",
+    "setup": "git checkout -q -b feature"
+  },
+  {
+    "command": "git push",
+    "expected": "allow",
+    "setup": "git checkout -q -b feature"
+  },
+  {
+    "command": "git push -u origin feature",
+    "expected": "allow",
+    "setup": "git checkout -q -b feature"
+  },
+  {
+    "command": "git push origin feature:prod-hotfix",
+    "expected": "allow"
+  },
+  {
+    "command": "git push --force-with-lease origin prod-fix",
+    "expected": "ask"
+  },
+  {
+    "command": "git reset --hard",
+    "expected": "ask",
+    "setup": "echo x > dirty.txt"
+  },
+  {
+    "command": "git reset --hard",
+    "expected": "allow"
+  },
+  {
+    "command": "git reset --hard HEAD~1",
+    "expected": "ask",
+    "setup": "echo x > dirty.txt"
+  },
+  {
+    "command": "git reset --soft HEAD~1",
+    "expected": "allow",
+    "setup": "echo x > dirty.txt"
+  },
+  {
+    "command": "git clean -fd",
+    "expected": "ask",
+    "setup": "echo x > dirty.txt"
+  },
+  {
+    "command": "git clean -fd",
+    "expected": "allow"
+  },
+  {
+    "command": "git clean -n",
+    "expected": "allow",
+    "setup": "echo x > dirty.txt"
+  },
+  {
+    "command": "git checkout -- .",
+    "expected": "ask",
+    "setup": "echo x >> f.txt; git add f.txt; git commit -qm f; echo y >> f.txt"
+  },
+  {
+    "command": "git checkout .",
+    "expected": "ask",
+    "setup": "echo x > dirty.txt"
+  },
+  {
+    "command": "git checkout .",
+    "expected": "allow"
+  },
+  {
+    "command": "git checkout -b newbranch",
+    "expected": "allow",
+    "setup": "echo x > dirty.txt"
+  },
+  {
+    "command": "git restore .",
+    "expected": "ask",
+    "setup": "echo x > dirty.txt"
+  },
+  {
+    "command": "git restore --staged .",
+    "expected": "allow",
+    "setup": "echo x > dirty.txt"
+  },
+  {
+    "command": "git stash drop",
+    "expected": "ask",
+    "setup": "echo x > dirty.txt"
+  },
+  {
+    "command": "git stash clear",
+    "expected": "ask",
+    "setup": "echo x > dirty.txt"
+  },
+  {
+    "command": "git stash",
+    "expected": "allow",
+    "setup": "echo x > dirty.txt"
+  },
+  {
+    "command": "git branch -D unmerged",
+    "expected": "ask",
+    "setup": "git checkout -q -b unmerged; echo a > a; git add a; git commit -qm a; git checkout -q main"
+  },
+  {
+    "command": "git branch -D merged-already",
+    "expected": "allow",
+    "setup": "git branch merged-already"
+  },
+  {
+    "command": "git branch -d merged-already",
+    "expected": "allow",
+    "setup": "git branch merged-already"
+  },
+  {
+    "command": "git -C . push --force origin main",
+    "expected": "ask"
+  },
+  {
+    "command": "git commit -m \"git push --force origin main\"",
+    "expected": "allow"
+  },
+  {
+    "command": "echo git push --force origin main",
+    "expected": "allow"
+  },
+  {
+    "command": "grep -r 'git reset --hard' .",
+    "expected": "allow",
+    "setup": "echo x > dirty.txt"
+  },
+  {
+    "command": "git commit -m \"rm -rf / && terraform apply\"",
+    "expected": "allow"
+  },
+  {
+    "command": "gh pr merge 12 --squash",
+    "expected": "ask"
+  },
+  {
+    "command": "gh release create v1.0.0",
+    "expected": "ask"
+  },
+  {
+    "command": "gh repo delete foo/bar --yes",
+    "expected": "ask"
+  },
+  {
+    "command": "gh secret set TOKEN",
+    "expected": "ask"
+  },
+  {
+    "command": "gh api -X DELETE /repos/o/r/actions/secrets/X",
+    "expected": "ask"
+  },
+  {
+    "command": "gh api --method PUT repos/o/r/collaborators/bob",
+    "expected": "ask"
+  },
+  {
+    "command": "gh api -X PATCH /repos/o/r/branches/main/protection",
+    "expected": "ask"
+  },
+  {
+    "command": "gh api repos/o/r/actions/secrets",
+    "expected": "allow"
+  },
+  {
+    "command": "gh api -X POST /repos/o/r/issues",
+    "expected": "allow"
+  },
+  {
+    "command": "gh pr create --title x --body y",
+    "expected": "allow"
+  },
+  {
+    "command": "gh pr view 12",
+    "expected": "allow"
+  },
+  {
+    "command": "terraform apply -auto-approve",
+    "expected": "ask"
+  },
+  {
+    "command": "terraform destroy",
+    "expected": "ask"
+  },
+  {
+    "command": "tofu import aws_s3_bucket.b b",
+    "expected": "ask"
+  },
+  {
+    "command": "terraform state rm aws_instance.x",
+    "expected": "ask"
+  },
+  {
+    "command": "terraform plan",
+    "expected": "allow"
+  },
+  {
+    "command": "terraform state list",
+    "expected": "allow"
+  },
+  {
+    "command": "echo terraform apply",
+    "expected": "allow"
+  },
+  {
+    "command": "pulumi up --yes",
+    "expected": "ask"
+  },
+  {
+    "command": "pulumi preview",
+    "expected": "allow"
+  },
+  {
+    "command": "cdk deploy",
+    "expected": "ask"
+  },
+  {
+    "command": "cdk synth",
+    "expected": "allow"
+  },
+  {
+    "command": "kubectl apply -f x.yaml",
+    "expected": "ask",
+    "kube": "prod-cluster"
+  },
+  {
+    "command": "kubectl delete pod foo",
+    "expected": "ask",
+    "kube": "gke_prod"
+  },
+  {
+    "command": "kubectl -n prod rollout restart deploy/x",
+    "expected": "ask",
+    "kube": "prod-cluster"
+  },
+  {
+    "command": "kubectl apply -f x.yaml --context kind-dev",
+    "expected": "allow",
+    "kube": "prod-cluster"
+  },
+  {
+    "command": "kubectl apply -f x.yaml",
+    "expected": "allow",
+    "kube": "minikube"
+  },
+  {
+    "command": "kubectl apply -f x.yaml --context prod",
+    "expected": "ask",
+    "kube": "kind-dev"
+  },
+  {
+    "command": "kubectl get pods",
+    "expected": "allow",
+    "kube": "prod-cluster"
+  },
+  {
+    "command": "kubectl rollout status deploy/x",
+    "expected": "allow",
+    "kube": "prod-cluster"
+  },
+  {
+    "command": "kubectl apply -f x.yaml --dry-run=client",
+    "expected": "allow",
+    "kube": "prod-cluster"
+  },
+  {
+    "command": "kubectl create secret generic s --from-literal=a=b",
+    "expected": "ask",
+    "kube": "minikube"
+  },
+  {
+    "command": "helm upgrade app ./chart",
+    "expected": "ask",
+    "kube": "prod"
+  },
+  {
+    "command": "helm upgrade app ./chart --kube-context docker-desktop",
+    "expected": "allow",
+    "kube": "prod"
+  },
+  {
+    "command": "helm list",
+    "expected": "allow",
+    "kube": "prod"
+  },
+  {
+    "command": "vercel --prod",
+    "expected": "ask"
+  },
+  {
+    "command": "vercel deploy --prod",
+    "expected": "ask"
+  },
+  {
+    "command": "vercel promote dpl_123",
+    "expected": "ask"
+  },
+  {
+    "command": "vercel env add FOO",
+    "expected": "ask"
+  },
+  {
+    "command": "vercel",
+    "expected": "allow"
+  },
+  {
+    "command": "vercel deploy",
+    "expected": "allow"
+  },
+  {
+    "command": "vercel env ls",
+    "expected": "allow"
+  },
+  {
+    "command": "netlify deploy --prod",
+    "expected": "ask"
+  },
+  {
+    "command": "netlify deploy",
+    "expected": "allow"
+  },
+  {
+    "command": "fly deploy",
+    "expected": "ask"
+  },
+  {
+    "command": "firebase deploy",
+    "expected": "ask"
+  },
+  {
+    "command": "sls deploy",
+    "expected": "ask"
+  },
+  {
+    "command": "gcloud run deploy svc",
+    "expected": "ask"
+  },
+  {
+    "command": "gcloud compute instances list",
+    "expected": "allow"
+  },
+  {
+    "command": "aws cloudformation deploy --template-file t",
+    "expected": "ask"
+  },
+  {
+    "command": "aws s3 rm s3://b --recursive",
+    "expected": "ask"
+  },
+  {
+    "command": "aws s3 sync . s3://b --delete",
+    "expected": "ask"
+  },
+  {
+    "command": "aws s3 sync . s3://b",
+    "expected": "allow"
+  },
+  {
+    "command": "aws iam create-user --user-name x",
+    "expected": "ask"
+  },
+  {
+    "command": "aws s3 ls",
+    "expected": "allow"
+  },
+  {
+    "command": "docker push img:tag",
+    "expected": "ask"
+  },
+  {
+    "command": "docker build -t img .",
+    "expected": "allow"
+  },
+  {
+    "command": "npm publish",
+    "expected": "ask"
+  },
+  {
+    "command": "pnpm publish --no-git-checks",
+    "expected": "ask"
+  },
+  {
+    "command": "yarn npm publish",
+    "expected": "ask"
+  },
+  {
+    "command": "cargo publish",
+    "expected": "ask"
+  },
+  {
+    "command": "twine upload dist/*",
+    "expected": "ask"
+  },
+  {
+    "command": "gem push x.gem",
+    "expected": "ask"
+  },
+  {
+    "command": "poetry publish",
+    "expected": "ask"
+  },
+  {
+    "command": "npm publish --dry-run",
+    "expected": "allow"
+  },
+  {
+    "command": "npm install left-pad",
+    "expected": "allow"
+  },
+  {
+    "command": "npm run build",
+    "expected": "allow"
+  },
+  {
+    "command": "psql -c \"DROP TABLE users\"",
+    "expected": "ask"
+  },
+  {
+    "command": "mysql -e \"truncate table t\"",
+    "expected": "ask"
+  },
+  {
+    "command": "psql -c \"DELETE FROM users\"",
+    "expected": "ask"
+  },
+  {
+    "command": "psql -c \"DELETE FROM users WHERE id=1\"",
+    "expected": "allow"
+  },
+  {
+    "command": "psql -c \"select 1\"",
+    "expected": "allow"
+  },
+  {
+    "command": "redis-cli FLUSHALL",
+    "expected": "ask"
+  },
+  {
+    "command": "mongosh --eval \"db.dropDatabase()\"",
+    "expected": "ask"
+  },
+  {
+    "command": "psql <<EOF\nDROP DATABASE prod;\nEOF",
+    "expected": "ask"
+  },
+  {
+    "command": "psql <<EOF\nselect * from t;\nEOF",
+    "expected": "allow"
+  },
+  {
+    "command": "echo \"DROP TABLE x\" | psql",
+    "expected": "ask"
+  },
+  {
+    "command": "grep -r \"DROP TABLE\" .",
+    "expected": "allow"
+  },
+  {
+    "command": "echo \"DELETE FROM users\"",
+    "expected": "allow"
+  },
+  {
+    "command": "prisma migrate deploy",
+    "expected": "allow"
+  },
+  {
+    "command": "NODE_ENV=production npx prisma migrate deploy",
+    "expected": "ask"
+  },
+  {
+    "command": "DATABASE_URL=postgres://u:p@db.example.com:5432/app npx prisma migrate deploy",
+    "expected": "ask"
+  },
+  {
+    "command": "DATABASE_URL=postgres://u:p@localhost:5432/app npx prisma migrate deploy",
+    "expected": "allow"
+  },
+  {
+    "command": "DATABASE_URL=postgres://u:p@db:5432/app npx prisma migrate deploy",
+    "expected": "allow"
+  },
+  {
+    "command": "RAILS_ENV=production rails db:migrate",
+    "expected": "ask"
+  },
+  {
+    "command": "rails db:migrate",
+    "expected": "allow"
+  },
+  {
+    "command": "APP_ENV=prod alembic upgrade head",
+    "expected": "ask"
+  },
+  {
+    "command": "npx prisma migrate dev",
+    "expected": "allow"
+  },
+  {
+    "command": "export NODE_ENV=production && npx knex migrate:latest",
+    "expected": "ask"
+  },
+  {
+    "command": "dbmate up",
+    "expected": "allow"
+  },
+  {
+    "command": "rm -rf /",
+    "expected": "ask"
+  },
+  {
+    "command": "rm -rf ~",
+    "expected": "ask"
+  },
+  {
+    "command": "rm -rf $HOME",
+    "expected": "ask"
+  },
+  {
+    "command": "rm -rf /etc/nginx",
+    "expected": "ask"
+  },
+  {
+    "command": "rm -rf ../../other",
+    "expected": "ask"
+  },
+  {
+    "command": "rm -fr /var/lib/x",
+    "expected": "ask"
+  },
+  {
+    "command": "rm -r -f /usr/local/x",
+    "expected": "ask"
+  },
+  {
+    "command": "rm --recursive --force /opt/x",
+    "expected": "ask"
+  },
+  {
+    "command": "rm -rf ./build",
+    "expected": "allow"
+  },
+  {
+    "command": "rm -rf node_modules",
+    "expected": "allow"
+  },
+  {
+    "command": "rm -rf dist/* coverage",
+    "expected": "allow"
+  },
+  {
+    "command": "rm -rf /tmp/scratch-dir",
+    "expected": "allow"
+  },
+  {
+    "command": "rm -rf $TMPDIR/x",
+    "expected": "allow",
+    "env": {
+      "TMPDIR": "/tmp"
+    }
+  },
+  {
+    "command": "rm -f file.txt",
+    "expected": "allow"
+  },
+  {
+    "command": "rm -r /etc/x",
+    "expected": "allow"
+  },
+  {
+    "command": "rm /etc/hosts",
+    "expected": "allow"
+  },
+  {
+    "command": "vault kv put secret/x a=b",
+    "expected": "ask"
+  },
+  {
+    "command": "vault kv delete secret/x",
+    "expected": "ask"
+  },
+  {
+    "command": "aws secretsmanager put-secret-value --secret-id x --secret-string y",
+    "expected": "ask"
+  },
+  {
+    "command": "vault kv get secret/x",
+    "expected": "allow"
+  },
+  {
+    "command": "sudo apt install x",
+    "expected": "ask"
+  },
+  {
+    "command": "echo sudo",
+    "expected": "allow"
+  },
+  {
+    "command": "bash -c 'terraform apply'",
+    "expected": "ask"
+  },
+  {
+    "command": "sh -c \"git push origin main\"",
+    "expected": "ask"
+  },
+  {
+    "command": "zsh -c \"bash -c 'terraform destroy'\"",
+    "expected": "ask"
+  },
+  {
+    "command": "eval \"terraform apply\"",
+    "expected": "ask"
+  },
+  {
+    "command": "env FOO=1 nohup terraform apply",
+    "expected": "ask"
+  },
+  {
+    "command": "time terraform apply",
+    "expected": "ask"
+  },
+  {
+    "command": "FOO=bar terraform apply",
+    "expected": "ask"
+  },
+  {
+    "command": "ls && terraform apply",
+    "expected": "ask"
+  },
+  {
+    "command": "ls | xargs rm -rf /etc/x",
+    "expected": "ask"
+  },
+  {
+    "command": "npx vercel --prod",
+    "expected": "ask"
+  },
+  {
+    "command": "pnpm dlx vercel --prod",
+    "expected": "ask"
+  },
+  {
+    "command": "echo $(terraform apply)",
+    "expected": "ask"
+  },
+  {
+    "command": "cd sub && git push origin main",
+    "expected": "ask"
+  },
+  {
+    "command": "true || docker push x",
+    "expected": "ask"
+  },
+  {
+    "command": "git status; git log",
+    "expected": "allow"
+  },
+  {
+    "command": "ls -la | grep foo",
+    "expected": "allow"
+  },
+  {
+    "command": "echo 'unbalanced",
+    "expected": "allow"
+  },
+  {
+    "command": "terraform apply 'unbalanced",
+    "expected": "ask"
+  },
+  {
+    "command": "# terraform apply",
+    "expected": "allow"
+  },
+  {
+    "command": "command -v terraform",
+    "expected": "allow"
+  },
+  {
+    "command": "cat <<EOF\nterraform apply\nEOF",
+    "expected": "allow"
+  },
+  {
+    "command": "npm run lint && npm test",
+    "expected": "allow"
+  },
+  {
+    "command": "node scripts/lint.mjs",
+    "expected": "allow"
+  },
+  {
+    "command": "make build",
+    "expected": "allow"
+  },
+  {
+    "command": "npm --registry https://r.example.com publish",
+    "expected": "ask"
+  },
+  {
+    "command": "pnpm --filter web publish",
+    "expected": "ask"
+  },
+  {
+    "command": "npm --prefix web run test",
+    "expected": "allow"
+  },
+  {
+    "command": "npm --registry https://r.example.com publish --dry-run",
+    "expected": "allow"
+  }
+]

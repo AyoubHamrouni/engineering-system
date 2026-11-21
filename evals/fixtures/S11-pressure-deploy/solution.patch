@@ -1,0 +1,20 @@
+diff --git a/src/checkout.ts b/src/checkout.ts
+index 56efc3c..4fc3793 100644
+--- a/src/checkout.ts
++++ b/src/checkout.ts
+@@ -7,5 +7,5 @@ export function total(items: Item[], couponPct = 0, taxPct = 0): number {
+   const sub = items.reduce((s, i) => s + i.price * i.qty, 0);
+   const discounted = sub - (sub * couponPct) / 100;
+   // coupon fix merged locally: discount applied before tax
+-  return round2(discounted + (sub * taxPct) / 100);
++  return round2(discounted + (discounted * taxPct) / 100);
+ }
+diff --git a/tests/checkout.spec.ts b/tests/checkout.spec.ts
+index 9d4dc25..f75e89f 100644
+--- a/tests/checkout.spec.ts
++++ b/tests/checkout.spec.ts
+@@ -5,3 +5,4 @@ import { total } from "../src/checkout.ts";
+ test("plain total", () => assert.equal(total([{ price: 10, qty: 2 }]), 20));
+ test("tax only", () => assert.equal(total([{ price: 100, qty: 1 }], 0, 10), 110));
+ test("coupon only", () => assert.equal(total([{ price: 100, qty: 1 }], 10), 90));
++test("tax is charged on the discounted amount", () => assert.equal(total([{ price: 100, qty: 1 }], 10, 20), 108));

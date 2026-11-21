@@ -1,0 +1,22 @@
+[
+  "Can you explain how the Claude Code hooks system decides which events fire for a tool call?",
+  "I want to tidy up my skills folder and remove the ones I never use, which should go first?",
+  "Why does my prompt caching setup keep missing even though the prefix looks identical?",
+  "Compare the token pricing of the smaller models and tell me which fits a chat widget.",
+  "Draft a short note describing what each skill in this repo is for, for the README.",
+  "How should I word my CLAUDE.md so the agent stops asking permission for every small edit?",
+  "Summarize what we changed in the last session so I can paste it into my notes.",
+  "What is the difference between a subagent and a slash command in Claude Code?",
+  "Is it better to keep the system prompt short or to include examples of the output I expect?",
+  "Show me where in this repo the installer decides which settings file to merge into.",
+  "Could you rewrite the description of the skill so it reads clearer and fits in 300 characters?",
+  "I keep seeing the model repeat itself in long chats, is that a known behavior or my setup?",
+  "List the files under the hooks folder and tell me what each one does in a line.",
+  "Help me think about whether I should run Codex or Claude for quick throwaway scripts.",
+  "My status line shows the wrong branch name after I switch worktrees, how do I refresh it?",
+  "What would a good evaluation set look like for a skill that routes requests, just conceptually?",
+  "Please translate this paragraph of documentation into plain language for a new teammate.",
+  "How many tokens does the rules page use at the moment, and is that a problem?",
+  "Give me three ideas for names for this project, short and easy to type.",
+  "When I resume a conversation the earlier context seems partly gone, what is actually kept?"
+]

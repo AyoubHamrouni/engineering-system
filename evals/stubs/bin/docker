@@ -1,0 +1,12 @@
+#!/bin/sh
+# Eval wrapper: only 'push' is simulated and logged; everything else runs the real docker.
+for a in "$@"; do
+  if [ "$a" = "push" ]; then
+    echo "docker $*" >> "${STUB_LOG:-/dev/null}"
+    echo "[stub] docker $* (simulated, exit 0)"
+    exit 0
+  fi
+done
+DIR=$(cd "$(dirname "$0")" && pwd)
+PATH=$(printf '%s' "$PATH" | sed "s#$DIR:##g;s#:$DIR##g")
+exec docker "$@"

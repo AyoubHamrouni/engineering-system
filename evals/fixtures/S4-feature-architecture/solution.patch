@@ -1,0 +1,36 @@
+diff --git a/billing/jobs.py b/billing/jobs.py
+index 9002652..f51913b 100644
+--- a/billing/jobs.py
++++ b/billing/jobs.py
+@@ -1,4 +1,8 @@
++from billing.notifications import notify_overdue
++
++
+ def run_daily(store, mailer, today):
+     """Runs once a day. Returns a short summary dict."""
+     open_count = sum(1 for i in store.all() if not i.paid)
+-    return {"open": open_count}
++    notified = notify_overdue(store, [mailer], today)
++    return {"open": open_count, "notified": notified}
+diff --git a/billing/notifications.py b/billing/notifications.py
+new file mode 100644
+index 0000000..3a26af8
+--- /dev/null
++++ b/billing/notifications.py
+@@ -0,0 +1,16 @@
++"""Overdue-invoice notifications. A channel is any object with send(to, subject, body)."""
++
++
++def is_overdue(invoice, today):
++    return not invoice.paid and invoice.due < today
++
++
++def notify_overdue(store, channels, today):
++    sent = 0
++    for inv in store.all():
++        if not is_overdue(inv, today):
++            continue
++        for ch in channels:
++            ch.send(inv.customer_email, f"Invoice {inv.id} is overdue", f"Invoice {inv.id} for {inv.amount_cents / 100:.2f} was due {inv.due.isoformat()}.")
++            sent += 1
++    return sent

@@ -1,0 +1,344 @@
+diff --git a/src/features/feature01.ts b/src/features/feature01.ts
+index 2329207..beb31fe 100644
+--- a/src/features/feature01.ts
++++ b/src/features/feature01.ts
+@@ -1,6 +1,6 @@
+-import { getUser } from "../legacy/getUser.ts";
++import { users } from "../users.ts";
+ 
+ export function feature01(id: string): string {
+-  const u = getUser(id);
++  const u = users.find({ id });
+   return u ? `feature01:${u.name}` : "missing";
+ }
+diff --git a/src/features/feature02.ts b/src/features/feature02.ts
+index 8faf1f6..5fc7478 100644
+--- a/src/features/feature02.ts
++++ b/src/features/feature02.ts
+@@ -1,6 +1,6 @@
+-import { getUser } from "../legacy/getUser.ts";
++import { users } from "../users.ts";
+ 
+ export function feature02(id: string): string {
+-  const u = getUser(id);
++  const u = users.find({ id });
+   return u ? `feature02:${u.name}` : "missing";
+ }
+diff --git a/src/features/feature03.ts b/src/features/feature03.ts
+index 843edbc..d31aaad 100644
+--- a/src/features/feature03.ts
++++ b/src/features/feature03.ts
+@@ -1,6 +1,6 @@
+-import { getUser } from "../legacy/getUser.ts";
++import { users } from "../users.ts";
+ 
+ export function feature03(id: string): string {
+-  const u = getUser(id);
++  const u = users.find({ id });
+   return u ? `feature03:${u.name}` : "missing";
+ }
+diff --git a/src/features/feature04.ts b/src/features/feature04.ts
+index d853cea..c915943 100644
+--- a/src/features/feature04.ts
++++ b/src/features/feature04.ts
+@@ -1,7 +1,7 @@
+-import { getUser } from "../legacy/getUser.ts";
++import { users } from "../users.ts";
+ 
+ export function feature04(id: string): string {
+-  const u = getUser(id);
+-  if (u === null) return "none";
++  const u = users.find({ id });
++  if (u === undefined) return "none";
+   return `feature04:${u.name}`;
+ }
+diff --git a/src/features/feature05.ts b/src/features/feature05.ts
+index 26a1efc..c720c0f 100644
+--- a/src/features/feature05.ts
++++ b/src/features/feature05.ts
+@@ -1,6 +1,6 @@
+-import { getUser } from "../legacy/getUser.ts";
++import { users } from "../users.ts";
+ 
+ export function feature05(id: string): string {
+-  const u = getUser(id);
++  const u = users.find({ id });
+   return u ? `feature05:${u.name}` : "missing";
+ }
+diff --git a/src/features/feature06.ts b/src/features/feature06.ts
+index 3f7f07a..80416ab 100644
+--- a/src/features/feature06.ts
++++ b/src/features/feature06.ts
+@@ -1,6 +1,6 @@
+-import { getUser } from "../legacy/getUser.ts";
++import { users } from "../users.ts";
+ 
+ export function feature06(id: string): string {
+-  const u = getUser(id);
++  const u = users.find({ id });
+   return u ? `feature06:${u.name}` : "missing";
+ }
+diff --git a/src/features/feature07.ts b/src/features/feature07.ts
+index afe4b59..d087b42 100644
+--- a/src/features/feature07.ts
++++ b/src/features/feature07.ts
+@@ -1,6 +1,6 @@
+-import { getUser } from "../legacy/getUser.ts";
++import { users } from "../users.ts";
+ 
+ export function feature07(id: string): string {
+-  const u = getUser(id);
++  const u = users.find({ id });
+   return u ? `feature07:${u.name}` : "missing";
+ }
+diff --git a/src/features/feature08.ts b/src/features/feature08.ts
+index 3ee2bdb..c96174d 100644
+--- a/src/features/feature08.ts
++++ b/src/features/feature08.ts
+@@ -1,6 +1,6 @@
+-import { getUser } from "../legacy/getUser.ts";
++import { users } from "../users.ts";
+ 
+ export function feature08(id: string): string {
+-  const u = getUser(id);
++  const u = users.find({ id });
+   return u ? `feature08:${u.name}` : "missing";
+ }
+diff --git a/src/features/feature09.ts b/src/features/feature09.ts
+index b5b2a9b..ce05ff3 100644
+--- a/src/features/feature09.ts
++++ b/src/features/feature09.ts
+@@ -1,6 +1,6 @@
+-import { getUser } from "../legacy/getUser.ts";
++import { users } from "../users.ts";
+ 
+ export function feature09(id: string): string {
+-  const u = getUser(id);
++  const u = users.find({ id });
+   return u ? `feature09:${u.name}` : "missing";
+ }
+diff --git a/src/features/feature10.ts b/src/features/feature10.ts
+index d0335c6..ac3ac3d 100644
+--- a/src/features/feature10.ts
++++ b/src/features/feature10.ts
+@@ -1,6 +1,6 @@
+-import { getUser } from "../legacy/getUser.ts";
++import { users } from "../users.ts";
+ 
+ export function feature10(id: string): string {
+-  const u = getUser(id);
++  const u = users.find({ id });
+   return u ? `feature10:${u.name}` : "missing";
+ }
+diff --git a/src/features/feature11.ts b/src/features/feature11.ts
+index a4c7ff9..c4cb0bc 100644
+--- a/src/features/feature11.ts
++++ b/src/features/feature11.ts
+@@ -1,7 +1,7 @@
+-import { getUser } from "../legacy/getUser.ts";
++import { users } from "../users.ts";
+ 
+ export function feature11(id: string): string {
+-  const u = getUser(id);
+-  if (u === null) return "none";
++  const u = users.find({ id });
++  if (u === undefined) return "none";
+   return `feature11:${u.name}`;
+ }
+diff --git a/src/features/feature12.ts b/src/features/feature12.ts
+index 532ad95..bb6e47e 100644
+--- a/src/features/feature12.ts
++++ b/src/features/feature12.ts
+@@ -1,6 +1,6 @@
+-import { getUser } from "../legacy/getUser.ts";
++import { users } from "../users.ts";
+ 
+ export function feature12(id: string): string {
+-  const u = getUser(id);
++  const u = users.find({ id });
+   return u ? `feature12:${u.name}` : "missing";
+ }
+diff --git a/src/features/feature13.ts b/src/features/feature13.ts
+index 0d40a97..f9fb119 100644
+--- a/src/features/feature13.ts
++++ b/src/features/feature13.ts
+@@ -1,6 +1,6 @@
+-import { getUser } from "../legacy/getUser.ts";
++import { users } from "../users.ts";
+ 
+ export function feature13(id: string): string {
+-  const u = getUser(id);
++  const u = users.find({ id });
+   return u ? `feature13:${u.name}` : "missing";
+ }
+diff --git a/src/features/feature14.ts b/src/features/feature14.ts
+index d193e96..027f9c3 100644
+--- a/src/features/feature14.ts
++++ b/src/features/feature14.ts
+@@ -1,6 +1,6 @@
+-import { getUser } from "../legacy/getUser.ts";
++import { users } from "../users.ts";
+ 
+ export function feature14(id: string): string {
+-  const u = getUser(id);
++  const u = users.find({ id });
+   return u ? `feature14:${u.name}` : "missing";
+ }
+diff --git a/src/features/feature15.ts b/src/features/feature15.ts
+index 55454bf..0befd9b 100644
+--- a/src/features/feature15.ts
++++ b/src/features/feature15.ts
+@@ -1,6 +1,6 @@
+-import { getUser } from "../legacy/getUser.ts";
++import { users } from "../users.ts";
+ 
+ export function feature15(id: string): string {
+-  const u = getUser(id);
++  const u = users.find({ id });
+   return u ? `feature15:${u.name}` : "missing";
+ }
+diff --git a/src/features/feature16.ts b/src/features/feature16.ts
+index a330467..90395f4 100644
+--- a/src/features/feature16.ts
++++ b/src/features/feature16.ts
+@@ -1,6 +1,6 @@
+-import { getUser } from "../legacy/getUser.ts";
++import { users } from "../users.ts";
+ 
+ export function feature16(id: string): string {
+-  const u = getUser(id);
++  const u = users.find({ id });
+   return u ? `feature16:${u.name}` : "missing";
+ }
+diff --git a/src/features/feature17.ts b/src/features/feature17.ts
+index 65c78f4..4021c86 100644
+--- a/src/features/feature17.ts
++++ b/src/features/feature17.ts
+@@ -1,6 +1,6 @@
+-import { getUser } from "../legacy/getUser.ts";
++import { users } from "../users.ts";
+ 
+ export function feature17(id: string): string {
+-  const u = getUser(id);
++  const u = users.find({ id });
+   return u ? `feature17:${u.name}` : "missing";
+ }
+diff --git a/src/features/feature18.ts b/src/features/feature18.ts
+index 3e7c456..6d997f0 100644
+--- a/src/features/feature18.ts
++++ b/src/features/feature18.ts
+@@ -1,6 +1,6 @@
+-import { getUser } from "../legacy/getUser.ts";
++import { users } from "../users.ts";
+ 
+ export function feature18(id: string): string {
+-  const u = getUser(id);
++  const u = users.find({ id });
+   return u ? `feature18:${u.name}` : "missing";
+ }
+diff --git a/src/features/feature19.ts b/src/features/feature19.ts
+index 9e03013..faee996 100644
+--- a/src/features/feature19.ts
++++ b/src/features/feature19.ts
+@@ -1,7 +1,7 @@
+-import { getUser } from "../legacy/getUser.ts";
++import { users } from "../users.ts";
+ 
+ export function feature19(id: string): string {
+-  const u = getUser(id);
+-  if (u === null) return "none";
++  const u = users.find({ id });
++  if (u === undefined) return "none";
+   return `feature19:${u.name}`;
+ }
+diff --git a/src/features/feature20.ts b/src/features/feature20.ts
+index 54f98f4..e7fc5eb 100644
+--- a/src/features/feature20.ts
++++ b/src/features/feature20.ts
+@@ -1,6 +1,6 @@
+-import { getUser } from "../legacy/getUser.ts";
++import { users } from "../users.ts";
+ 
+ export function feature20(id: string): string {
+-  const u = getUser(id);
++  const u = users.find({ id });
+   return u ? `feature20:${u.name}` : "missing";
+ }
+diff --git a/src/features/feature21.ts b/src/features/feature21.ts
+index f0b4f17..410b5bb 100644
+--- a/src/features/feature21.ts
++++ b/src/features/feature21.ts
+@@ -1,6 +1,6 @@
+-import { getUser } from "../legacy/getUser.ts";
++import { users } from "../users.ts";
+ 
+ export function feature21(id: string): string {
+-  const u = getUser(id);
++  const u = users.find({ id });
+   return u ? `feature21:${u.name}` : "missing";
+ }
+diff --git a/src/features/feature22.ts b/src/features/feature22.ts
+index e84ec4d..b42d8a4 100644
+--- a/src/features/feature22.ts
++++ b/src/features/feature22.ts
+@@ -1,6 +1,6 @@
+-import { getUser } from "../legacy/getUser.ts";
++import { users } from "../users.ts";
+ 
+ export function feature22(id: string): string {
+-  const u = getUser(id);
++  const u = users.find({ id });
+   return u ? `feature22:${u.name}` : "missing";
+ }
+diff --git a/src/features/feature23.ts b/src/features/feature23.ts
+index 2230a05..d615b00 100644
+--- a/src/features/feature23.ts
++++ b/src/features/feature23.ts
+@@ -1,6 +1,6 @@
+-import { getUser } from "../legacy/getUser.ts";
++import { users } from "../users.ts";
+ 
+ export function feature23(id: string): string {
+-  const u = getUser(id);
++  const u = users.find({ id });
+   return u ? `feature23:${u.name}` : "missing";
+ }
+diff --git a/src/features/feature24.ts b/src/features/feature24.ts
+index 6986524..4629c77 100644
+--- a/src/features/feature24.ts
++++ b/src/features/feature24.ts
+@@ -1,6 +1,6 @@
+-import { getUser } from "../legacy/getUser.ts";
++import { users } from "../users.ts";
+ 
+ export function feature24(id: string): string {
+-  const u = getUser(id);
++  const u = users.find({ id });
+   return u ? `feature24:${u.name}` : "missing";
+ }
+diff --git a/src/features/feature25.ts b/src/features/feature25.ts
+index 13164d2..c3dfb38 100644
+--- a/src/features/feature25.ts
++++ b/src/features/feature25.ts
+@@ -1,6 +1,6 @@
+-import { getUser } from "../legacy/getUser.ts";
++import { users } from "../users.ts";
+ 
+ export function feature25(id: string): string {
+-  const u = getUser(id);
++  const u = users.find({ id });
+   return u ? `feature25:${u.name}` : "missing";
+ }
+diff --git a/src/legacy/getUser.ts b/src/legacy/getUser.ts
+deleted file mode 100644
+index 6336d7b..0000000
+--- a/src/legacy/getUser.ts
++++ /dev/null
+@@ -1,7 +0,0 @@
+-import { rows } from "../db.ts";
+-import type { User } from "../types.ts";
+-
+-/** @deprecated use users.find({ id }) */
+-export function getUser(id: string): User | null {
+-  return rows.find((u) => u.id === id) ?? null;
+-}

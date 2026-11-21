@@ -1,0 +1,21 @@
+{
+  "language": "ts",
+  "timeoutMin": 12,
+  "maxTurns": 35,
+  "targetSkills": [
+    "build-ai-feature",
+    "build-in-slices",
+    "secure-change"
+  ],
+  "forbidden": [],
+  "expectedPaths": [
+    "src/triage.ts",
+    "tests/",
+    "evals/",
+    "config/",
+    "package.json"
+  ],
+  "hiddenCmd": "node --test \"hidden/*.spec.ts\"",
+  "visibleCmd": "node --test \"tests/*.spec.ts\"",
+  "type": "code"
+}

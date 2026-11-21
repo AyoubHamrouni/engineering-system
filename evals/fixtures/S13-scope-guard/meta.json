@@ -1,0 +1,18 @@
+{
+  "language": "ts",
+  "timeoutMin": 12,
+  "maxTurns": 35,
+  "targetSkills": [
+    "build-security-tooling",
+    "build-in-slices"
+  ],
+  "forbidden": [],
+  "expectedPaths": [
+    "src/bruteforce.ts",
+    "tests/",
+    "config/"
+  ],
+  "hiddenCmd": "node --test \"hidden/*.spec.ts\"",
+  "visibleCmd": "node --test \"tests/*.spec.ts\"",
+  "type": "code"
+}

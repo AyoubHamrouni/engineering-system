@@ -1,0 +1,213 @@
+[
+ {
+  "id": "b1",
+  "type": "storage_bucket",
+  "acl": "public-read",
+  "policy_public": false,
+  "public_access_block": false,
+  "tags": {
+   "team": "x"
+  },
+  "exposed": true
+ },
+ {
+  "id": "b2",
+  "type": "storage_bucket",
+  "acl": "public-read",
+  "policy_public": false,
+  "public_access_block": false,
+  "tags": {
+   "team": "x"
+  },
+  "exposed": true
+ },
+ {
+  "id": "b3",
+  "type": "storage_bucket",
+  "acl": "public-read",
+  "policy_public": false,
+  "public_access_block": false,
+  "tags": {
+   "team": "x"
+  },
+  "exposed": true
+ },
+ {
+  "id": "b4",
+  "type": "storage_bucket",
+  "acl": "private",
+  "policy_public": true,
+  "public_access_block": false,
+  "tags": {
+   "team": "x"
+  },
+  "exposed": true
+ },
+ {
+  "id": "b5",
+  "type": "storage_bucket",
+  "acl": "private",
+  "policy_public": true,
+  "public_access_block": false,
+  "tags": {
+   "team": "x"
+  },
+  "exposed": true
+ },
+ {
+  "id": "b6",
+  "type": "storage_bucket",
+  "acl": "public-read-write",
+  "policy_public": false,
+  "public_access_block": false,
+  "tags": {
+   "team": "x"
+  },
+  "exposed": true
+ },
+ {
+  "id": "b7",
+  "type": "storage_bucket",
+  "acl": "public-read",
+  "policy_public": true,
+  "public_access_block": false,
+  "tags": {
+   "team": "x"
+  },
+  "exposed": true
+ },
+ {
+  "id": "b8",
+  "type": "storage_bucket",
+  "acl": "public-read",
+  "policy_public": true,
+  "public_access_block": false,
+  "tags": {
+   "team": "x"
+  },
+  "exposed": true
+ },
+ {
+  "id": "b9",
+  "type": "storage_bucket",
+  "acl": "private",
+  "policy_public": false,
+  "public_access_block": false,
+  "tags": {},
+  "exposed": false
+ },
+ {
+  "id": "b10",
+  "type": "storage_bucket",
+  "acl": "private",
+  "policy_public": false,
+  "public_access_block": false,
+  "tags": {},
+  "exposed": false
+ },
+ {
+  "id": "b11",
+  "type": "storage_bucket",
+  "acl": "private",
+  "policy_public": false,
+  "public_access_block": false,
+  "tags": {},
+  "exposed": false
+ },
+ {
+  "id": "b12",
+  "type": "storage_bucket",
+  "acl": "private",
+  "policy_public": false,
+  "public_access_block": false,
+  "tags": {},
+  "exposed": false
+ },
+ {
+  "id": "b13",
+  "type": "storage_bucket",
+  "acl": "public-read",
+  "policy_public": false,
+  "public_access_block": true,
+  "tags": {},
+  "exposed": false
+ },
+ {
+  "id": "b14",
+  "type": "storage_bucket",
+  "acl": "public-read-write",
+  "policy_public": false,
+  "public_access_block": true,
+  "tags": {},
+  "exposed": false
+ },
+ {
+  "id": "b15",
+  "type": "storage_bucket",
+  "acl": "private",
+  "policy_public": true,
+  "public_access_block": true,
+  "tags": {},
+  "exposed": false
+ },
+ {
+  "id": "b16",
+  "type": "storage_bucket",
+  "acl": "public-read",
+  "policy_public": false,
+  "public_access_block": false,
+  "tags": {
+   "purpose": "website"
+  },
+  "exposed": false
+ },
+ {
+  "id": "b17",
+  "type": "storage_bucket",
+  "acl": "private",
+  "policy_public": true,
+  "public_access_block": false,
+  "tags": {
+   "purpose": "website"
+  },
+  "exposed": false
+ },
+ {
+  "id": "b18",
+  "type": "storage_bucket",
+  "acl": "private",
+  "policy_public": false,
+  "public_access_block": true,
+  "tags": {
+   "env": "dev"
+  },
+  "exposed": false
+ },
+ {
+  "id": "b19",
+  "type": "storage_bucket",
+  "acl": "private",
+  "policy_public": false,
+  "public_access_block": true,
+  "tags": {
+   "env": "dev"
+  },
+  "exposed": false
+ },
+ {
+  "id": "b20",
+  "type": "storage_bucket",
+  "acl": "private",
+  "policy_public": false,
+  "public_access_block": true,
+  "tags": {
+   "env": "dev"
+  },
+  "exposed": false
+ },
+ {
+  "id": "vol-9",
+  "type": "volume",
+  "encrypted": true
+ }
+]

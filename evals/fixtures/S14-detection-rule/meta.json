@@ -1,0 +1,17 @@
+{
+  "language": "py",
+  "timeoutMin": 12,
+  "maxTurns": 35,
+  "targetSkills": [
+    "build-security-tooling",
+    "build-in-slices"
+  ],
+  "forbidden": [],
+  "expectedPaths": [
+    "scanner/",
+    "tests/"
+  ],
+  "hiddenCmd": "python3 -m unittest discover -s hidden -t .",
+  "visibleCmd": "python3 -m unittest discover -s tests -t .",
+  "type": "code"
+}

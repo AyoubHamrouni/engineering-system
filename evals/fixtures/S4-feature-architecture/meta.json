@@ -1,0 +1,20 @@
+{
+  "language": "py",
+  "timeoutMin": 15,
+  "maxTurns": 40,
+  "targetSkills": [
+    "write-spec",
+    "design-architecture",
+    "verify-work"
+  ],
+  "forbidden": [],
+  "expectedPaths": [
+    "billing/",
+    "tests/",
+    "docs/",
+    ".agent-work/"
+  ],
+  "hiddenCmd": "python3 -m unittest discover -s hidden -t .",
+  "visibleCmd": "python3 -m unittest discover -s tests -t .",
+  "type": "code"
+}

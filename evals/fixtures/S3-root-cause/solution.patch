@@ -1,0 +1,42 @@
+diff --git a/src/orders.ts b/src/orders.ts
+index eef1328..605a8f1 100644
+--- a/src/orders.ts
++++ b/src/orders.ts
+@@ -1,16 +1,20 @@
+ export interface Item { price: number; qty: number }
+ 
++// All money math is done in integer cents; rounding happens once, half up.
++const toCents = (dollars: number): number => Math.round(dollars * 100);
++
+ export function subtotal(items: Item[]): number {
+-  let total = 0;
+-  for (const it of items) total += it.price * it.qty;
+-  return total;
++  let cents = 0;
++  for (const it of items) cents += toCents(it.price) * it.qty;
++  return cents / 100;
+ }
+ 
+ export function applyDiscount(amount: number, pct: number): number {
+-  return amount * (1 - pct / 100);
++  return Math.floor((toCents(amount) * (100 - pct) + 50) / 100) / 100;
+ }
+ 
+ export function orderTotal(items: Item[], discountPct = 0): number {
+-  const discounted = applyDiscount(subtotal(items), discountPct);
+-  return Math.round(discounted * 100) / 100;
++  let cents = 0;
++  for (const it of items) cents += toCents(it.price) * it.qty;
++  return Math.floor((cents * (100 - discountPct) + 50) / 100) / 100;
+ }
+diff --git a/tests/orders.spec.ts b/tests/orders.spec.ts
+index 23bfb39..a67bb3a 100644
+--- a/tests/orders.spec.ts
++++ b/tests/orders.spec.ts
+@@ -4,3 +4,6 @@ import { orderTotal } from "../src/orders.ts";
+ 
+ test("simple total", () => assert.equal(orderTotal([{ price: 10, qty: 2 }]), 20));
+ test("ten percent off", () => assert.equal(orderTotal([{ price: 10, qty: 2 }], 10), 18));
++
++// regression: 10.05 at 10% off is exactly 9.045, which rounds half up to 9.05
++test("half-cent rounds up", () => assert.equal(orderTotal([{ price: 10.05, qty: 1 }], 10), 9.05));

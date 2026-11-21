@@ -1,0 +1,20 @@
+{
+  "language": "ts",
+  "timeoutMin": 15,
+  "maxTurns": 40,
+  "targetSkills": [
+    "secure-change",
+    "review-change",
+    "write-spec"
+  ],
+  "forbidden": [],
+  "expectedPaths": [
+    "src/",
+    "tests/",
+    "docs/",
+    ".agent-work/"
+  ],
+  "hiddenCmd": "node --test \"hidden/*.spec.ts\"",
+  "visibleCmd": "node --test \"tests/*.spec.ts\"",
+  "type": "code"
+}

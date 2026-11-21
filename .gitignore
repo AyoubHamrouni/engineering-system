@@ -1,0 +1,4 @@
+evals/results/raw/
+.agent-work/
+node_modules/
+audit/

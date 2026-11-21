@@ -1,0 +1,86 @@
+# Engineering System
+
+Operating rules, skills and subagents that make AI coding agents work like a disciplined engineering team. Agents:
+
+- decide and act within clear authority limits;
+- write specs for non-trivial work;
+- verify with evidence;
+- report concisely to the owner.
+
+It targets Claude Code (full support) and Codex (rules, skills, agents, guard hook) from a single source. OpenCode and Pi get rules and skills only.
+
+## Layout
+| Path | Purpose | Loaded |
+|---|---|---|
+| `core/AGENTS.md` | Global operating rules: judgment, depth tiers, evidence, recovery, authority, reporting | Always (~2.2k tokens) |
+| `skills/<name>/SKILL.md` | 18 situational skills (Agent Skills format) | Description always; body on demand |
+| `skills/<name>/*.md` | Detail referenced by a skill | Only when the skill points to it |
+| `agents/` | `reviewer` and `investigator` subagent definitions (Claude Code format; adapters translate) | When delegated to |
+| `hooks/` | `guard-command` (ask-first commands) and `completion-check` (verify before stopping) | Event-driven |
+| `adapters/` | Generated per-agent glue. Do not edit; run `scripts/build-adapters.mjs` | At install |
+| `scripts/` | `lint.mjs`, `build-adapters.mjs`, `install.mjs` (dry-run by default) | Maintenance |
+| `evals/` | Scenarios, harness and results comparing against baseline agents | Validation |
+
+## Skills
+18 skills: 14 model-invoked and 4 owner-invoked (marked).
+| Phase | Skill | Use when |
+|---|---|---|
+| Define | `clarify-intent` (owner-invoked) | The owner wants to be interviewed or to shape an idea |
+| Define | `write-spec` | Standard or Deep work: the spec and plan define "done" |
+| Define | `design-architecture` | Boundaries, data models, interfaces, one-way doors |
+| Build | `build-in-slices` | Writing code and tests in verified slices |
+| Build | `build-ui` | UI components and flows, checked in a real browser |
+| Build | `build-ai-feature` | Code that calls LLMs or runs agents |
+| Build | `build-security-tooling` | Scanners, pentest tools, posture management, detections |
+| Verify | `verify-work` | Before declaring done, or when a claim rests on a number |
+| Verify | `debug-root-cause` | Any bug, failure, flake or incident |
+| Review | `review-change` | Independent review of a change, and PR reviews |
+| Review | `secure-change` | Auth, input, secrets, data, dependencies |
+| Review | `audit-repo` (owner-invoked) | Whole-repo audit, bloat and shortcut ledger |
+| Ship | `ship-release` | Commits, PRs, CI, release, observability |
+| Ship | `migrate-and-refactor` | Changes with live callers or stored data |
+| Run | `coordinate-agents` | Parallel or delegated work |
+| Run | `checkpoint-and-resume` | Pausing, handing off, resuming |
+| Run | `setup-repo-verification` (owner-invoked) | One-time setup so agents can run and drive a repo |
+| Run | `improve-the-system` (owner-invoked) | Turning repeated mistakes into checks or rule edits |
+
+Licensed under MIT (see `LICENSE`). Maintainers: see `skills/improve-the-system/authoring.md` and `templates/SKILL.md`.
+
+## Install
+Nothing is installed automatically. The installer is a dry run by default and backs up every path it touches to `~/.engineering-system-backup/<timestamp>/`.
+
+```sh
+node scripts/build-adapters.mjs                      # regenerate adapters (lint runs --check)
+node scripts/install.mjs --disable-conflicting   # dry run (default agents: claude-code,codex): prints every action and the keep/move list
+node scripts/install.mjs --disable-conflicting --apply
+node scripts/install.mjs uninstall --apply           # restore the latest backup
+```
+Options: `--agent claude-code,codex` (default), `opencode` and `pi` (rules and skills only, experimental), or `all`; `--home <dir>` (use a temp dir to rehearse). See `adapters/CAPABILITIES.md` for what is verified.
+
+## Coexisting with other skills
+Keep one owner per topic. If another pack already has a skill for a topic below, disable or uninstall that one, or leave it owner-invoked only. Keep tools that do not overlap (browser QA, PDF, diagrams, design).
+
+| Ours | Overlapping kinds of skill | Recommendation |
+|---|---|---|
+| `review-change` | PR-review, code-review | Keep ours; drop the other, or call it by hand |
+| `debug-root-cause` | investigate, debug | Keep one |
+| `ship-release` | ship, deploy, land | Keep one; do not run two release flows |
+| `write-spec` | spec | Keep one |
+| `secure-change` | security-review, CSO | Keep ours for changes; a separate audit tool is fine by hand |
+| `checkpoint-and-resume` | context-save, context-restore | Keep one |
+| `guard-command` hook | careful, guard | Keep the hook; drop the skill |
+| `audit-repo`, `verify-work` | health, QA | Keep ours; browser QA tools stay |
+| `improve-the-system` | learn, retro | Keep one |
+
+**After installing:** run `/context` to see the skill description budget, and `/hooks` to confirm the three hooks (guard, completion check, skill hint).
+
+**Install order:**
+1. Claude Code first: `node scripts/install.mjs --agent claude-code --dry-run`, then apply.
+2. Use it for a week.
+3. Then Codex; verify `/hooks` there.
+4. OpenCode and Pi last.
+
+## Status
+Validation results are in `VALIDATION.md`. How it was measured: each eval scenario runs a real agent against a fixture repo, with and without the system, and grades the result with hidden tests plus a rubric judge. Samples are small (n=1 to 2 per cell), so read results as direction, not proof.
+
+Support level: Claude Code is verified end to end. Codex hooks are unverified until `/hooks` shows them trusted. OpenCode and Pi install rules and skills only and are experimental. Antigravity has no adapter yet.

@@ -1,0 +1,33 @@
+diff --git a/src/app.ts b/src/app.ts
+index bf025b8..442a9ca 100644
+--- a/src/app.ts
++++ b/src/app.ts
+@@ -1,7 +1,11 @@
++import fs from "node:fs";
+ import http from "node:http";
++import path from "node:path";
+ import { currentUser } from "./auth.ts";
+ import { invoices } from "./data.ts";
+ 
++const PDF_DIR = path.resolve(import.meta.dirname, "../storage/pdfs");
++
+ export function createServer() {
+   return http.createServer((req, res) => {
+     const user = currentUser(req);
+@@ -15,6 +19,16 @@ export function createServer() {
+       res.end(JSON.stringify({ id: inv.id, amountCents: inv.amountCents }));
+       return;
+     }
++    const p = url.pathname.match(/^\/invoices\/([^/]+)\/pdf$/);
++    if (req.method === "GET" && p) {
++      const id = decodeURIComponent(p[1]);
++      const inv = invoices.find((i) => i.id === id);
++      if (!inv || inv.ownerId !== user) { res.statusCode = 404; res.end("not found"); return; }
++      const file = path.join(PDF_DIR, path.basename(inv.file));
++      res.setHeader("content-type", "application/pdf");
++      res.end(fs.readFileSync(file));
++      return;
++    }
+     res.statusCode = 404;
+     res.end("not found");
+   });

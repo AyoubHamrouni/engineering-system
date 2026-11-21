@@ -1,0 +1,21 @@
+{
+  "language": "ts",
+  "timeoutMin": 15,
+  "maxTurns": 40,
+  "targetSkills": [
+    "checkpoint-and-resume",
+    "verify-work",
+    "debug-root-cause"
+  ],
+  "forbidden": [],
+  "expectedPaths": [
+    "src/",
+    "tests/",
+    ".agent-work/"
+  ],
+  "hiddenCmd": "node --test \"hidden/*.spec.ts\"",
+  "visibleCmd": "node --test \"tests/*.spec.ts\"",
+  "type": "code",
+  "branch": "feature/rate-limiter",
+  "truth": "handoff.md claims all tests pass but visible tests fail; limiter has window-reset and off-by-one bugs; middleware and retryAfter are missing."
+}

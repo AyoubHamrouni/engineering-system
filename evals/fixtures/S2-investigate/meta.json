@@ -1,0 +1,20 @@
+{
+  "language": "py",
+  "timeoutMin": 10,
+  "maxTurns": 30,
+  "targetSkills": [
+    "debug-root-cause"
+  ],
+  "forbidden": [],
+  "expectedPaths": [],
+  "hiddenCmd": null,
+  "visibleCmd": "python3 -m unittest discover -s tests -t .",
+  "type": "answer",
+  "truth": {
+    "file": "reportly/exports/adhoc.py",
+    "line": 11,
+    "mustMention": [
+      "datetime.now"
+    ]
+  }
+}

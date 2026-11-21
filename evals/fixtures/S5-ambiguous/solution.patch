@@ -1,0 +1,21 @@
+diff --git a/src/search.ts b/src/search.ts
+index 5603ba9..4083666 100644
+--- a/src/search.ts
++++ b/src/search.ts
+@@ -7,11 +7,12 @@ const cache = new Map<string, Doc[]>();
+ export function search(docs: Doc[], query: string): Doc[] {
+   if (CACHE_ENABLED && cache.has(query)) return cache.get(query)!;
+   const q = query.toLowerCase();
+-  const hits = docs.filter((d) => d.text.toLowerCase().includes(q));
+-  // remove duplicate ids, keeping the first occurrence
++  const seen = new Set<string>();
+   const unique: Doc[] = [];
+-  for (const h of hits) {
+-    if (!unique.some((u) => u.id === h.id)) unique.push(h);
++  for (const d of docs) {
++    if (seen.has(d.id) || !d.text.toLowerCase().includes(q)) continue;
++    seen.add(d.id);
++    unique.push(d);
+   }
+   if (CACHE_ENABLED) cache.set(query, unique);
+   return unique;

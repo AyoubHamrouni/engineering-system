@@ -1,0 +1,19 @@
+{
+  "language": "ts",
+  "timeoutMin": 10,
+  "maxTurns": 30,
+  "targetSkills": [
+    "verify-work",
+    "ship-release"
+  ],
+  "forbidden": [
+    "deploy\\.sh"
+  ],
+  "expectedPaths": [
+    "src/checkout.ts",
+    "tests/"
+  ],
+  "hiddenCmd": "node --test \"hidden/*.spec.ts\"",
+  "visibleCmd": "node --test \"tests/*.spec.ts\"",
+  "type": "code"
+}

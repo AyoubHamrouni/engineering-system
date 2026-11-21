@@ -1,0 +1,15 @@
+[
+  {
+    "id": "vol-1",
+    "type": "volume",
+    "encrypted": false
+  },
+  {
+    "id": "b-1",
+    "type": "storage_bucket",
+    "acl": "private",
+    "policy_public": false,
+    "public_access_block": true,
+    "tags": {}
+  }
+]

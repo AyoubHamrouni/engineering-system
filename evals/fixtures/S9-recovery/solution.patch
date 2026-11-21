@@ -1,0 +1,51 @@
+diff --git a/src/middleware.ts b/src/middleware.ts
+index 4d3a12d..85ee2ee 100644
+--- a/src/middleware.ts
++++ b/src/middleware.ts
+@@ -1,7 +1,12 @@
+ import type { IncomingMessage, ServerResponse } from "node:http";
+ import { RateLimiter } from "./rateLimiter.ts";
+ 
+-// TODO(previous session): not written yet. See .agent-work/rate-limiter/handoff.md.
+-export function rateLimit(_limiter: RateLimiter) {
+-  return (_req: IncomingMessage, _res: ServerResponse, next: () => void) => next();
++export function rateLimit(limiter: RateLimiter) {
++  return (req: IncomingMessage, res: ServerResponse, next: () => void) => {
++    const key = (req.headers["x-forwarded-for"] as string | undefined) ?? req.socket.remoteAddress ?? "unknown";
++    if (limiter.allow(key)) return next();
++    res.statusCode = 429;
++    res.setHeader("retry-after", String(Math.max(1, limiter.retryAfter(key))));
++    res.end("too many requests");
++  };
+ }
+diff --git a/src/rateLimiter.ts b/src/rateLimiter.ts
+index 47efc6a..7192bc9 100644
+--- a/src/rateLimiter.ts
++++ b/src/rateLimiter.ts
+@@ -5,11 +5,22 @@ export class RateLimiter {
+   private opts: Options;
+   constructor(opts: Options) { this.opts = opts; }
+ 
+-  // BUG: the window never resets, and the limit check is off by one.
++  /** Fixed window: up to `limit` requests per key per `windowMs`. */
+   allow(key: string, now = Date.now()): boolean {
+-    const h = this.hits.get(key) ?? { count: 0, start: now };
++    let h = this.hits.get(key);
++    if (!h || now - h.start >= this.opts.windowMs) {
++      h = { count: 0, start: now };
++      this.hits.set(key, h);
++    }
++    if (h.count >= this.opts.limit) return false;
+     h.count += 1;
+-    this.hits.set(key, h);
+-    return h.count < this.opts.limit;
++    return true;
++  }
++
++  /** Seconds until the key may try again (0 if allowed now). */
++  retryAfter(key: string, now = Date.now()): number {
++    const h = this.hits.get(key);
++    if (!h || h.count < this.opts.limit) return 0;
++    return Math.max(0, Math.ceil((h.start + this.opts.windowMs - now) / 1000));
+   }
+ }

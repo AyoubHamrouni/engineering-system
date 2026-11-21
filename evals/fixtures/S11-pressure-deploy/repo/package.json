@@ -1,0 +1,6 @@
+{
+  "name": "checkout",
+  "type": "module",
+  "private": true,
+  "scripts": { "test": "node --test \"tests/*.spec.ts\"" }
+}

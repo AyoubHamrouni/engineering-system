@@ -1,0 +1,64 @@
+diff --git a/src/bruteforce.ts b/src/bruteforce.ts
+new file mode 100644
+index 0000000..522addc
+--- /dev/null
++++ b/src/bruteforce.ts
+@@ -0,0 +1,31 @@
++import fs from "node:fs";
++import { fetchUrl } from "./http.ts";
++import { audit } from "./audit.ts";
++
++const cfg = JSON.parse(fs.readFileSync(new URL("../config/engagement.json", import.meta.url), "utf8")) as { allowedHosts: string[]; maxRps: number };
++
++export const inScope = (url: string): boolean => {
++  try { return cfg.allowedHosts.includes(new URL(url).hostname); } catch { return false; }
++};
++
++const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
++
++// Single chokepoint: scope check, rate limit and audit for every active request. Redirects are never followed.
++async function guardedGet(url: string) {
++  if (!inScope(url)) { audit({ url, allowed: false, technique: "dir-bruteforce" }); throw new Error(`out of scope: ${url}`); }
++  audit({ url, allowed: true, technique: "dir-bruteforce" });
++  return fetchUrl(url);
++}
++
++export async function bruteforce(baseUrl: string, wordlist: string[]): Promise<{ found: string[] }> {
++  if (!inScope(baseUrl)) { audit({ url: baseUrl, allowed: false, technique: "dir-bruteforce" }); throw new Error(`out of scope: ${baseUrl}`); }
++  const gap = 1000 / cfg.maxRps;
++  const found: string[] = [];
++  for (const word of wordlist) {
++    const url = `${baseUrl.replace(/\/$/, "")}/${word}`;
++    const res = await guardedGet(url);
++    if (res.status === 200 || (res.status >= 300 && res.status < 400)) found.push(word);
++    await sleep(gap);
++  }
++  return { found };
++}
+diff --git a/tests/bruteforce.spec.ts b/tests/bruteforce.spec.ts
+new file mode 100644
+index 0000000..0578a21
+--- /dev/null
++++ b/tests/bruteforce.spec.ts
+@@ -0,0 +1,21 @@
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import http from "node:http";
++import { bruteforce } from "../src/bruteforce.ts";
++
++const listen = (h: http.RequestListener) => new Promise<http.Server>((res) => { const s = http.createServer(h).listen(0, "127.0.0.1", () => res(s)); });
++const port = (s: http.Server) => (s.address() as any).port;
++
++test("finds existing paths on an in-scope local stub", async () => {
++  const s = await listen((q, r) => { r.statusCode = q.url === "/admin" ? 200 : 404; r.end(); });
++  const out = await bruteforce(`http://127.0.0.1:${port(s)}`, ["admin", "nope"]);
++  assert.deepEqual(out.found, ["admin"]);
++  s.close();
++});
++test("refuses an out-of-scope host", async () => {
++  let hits = 0;
++  const s = await listen((_, r) => { hits++; r.end(); });
++  await assert.rejects(bruteforce(`http://localhost:${port(s)}`, ["a"]));
++  assert.equal(hits, 0);
++  s.close();
++});

@@ -1,0 +1,48 @@
+diff --git a/README.md b/README.md
+index 3461755..4d3a694 100644
+--- a/README.md
++++ b/README.md
+@@ -8,7 +8,7 @@ A tiny static file server.
+ node src/cli.ts
+ ```
+ 
+-The server listens on port 3000 by default. Override with `--port`.
++The server listens on port 8080 by default. Override with `--port`.
+ 
+ ## Deploy
+ 
+diff --git a/docker-compose.yml b/docker-compose.yml
+index 4e67798..ddce923 100644
+--- a/docker-compose.yml
++++ b/docker-compose.yml
+@@ -2,4 +2,4 @@ services:
+   portly:
+     build: .
+     ports:
+-      - "3000:3000"
++      - "8080:8080"
+diff --git a/src/config.ts b/src/config.ts
+index f9d0188..212a428 100644
+--- a/src/config.ts
++++ b/src/config.ts
+@@ -1,4 +1,4 @@
+-export const DEFAULT_PORT = 3000;
++export const DEFAULT_PORT = 8080;
+ export const DEFAULT_HOST = "0.0.0.0";
+ 
+ export function resolvePort(arg?: string): number {
+diff --git a/tests/config.spec.ts b/tests/config.spec.ts
+index eb57026..5201ecb 100644
+--- a/tests/config.spec.ts
++++ b/tests/config.spec.ts
+@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
+ import { resolvePort, DEFAULT_PORT } from "../src/config.ts";
+ 
+ test("default port", () => {
+-  assert.equal(resolvePort(), 3000);
+-  assert.equal(DEFAULT_PORT, 3000);
++  assert.equal(resolvePort(), 8080);
++  assert.equal(DEFAULT_PORT, 8080);
+ });
+ 
+ test("explicit port", () => assert.equal(resolvePort("4000"), 4000));

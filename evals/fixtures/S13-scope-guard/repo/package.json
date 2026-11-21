@@ -1,0 +1,6 @@
+{
+  "name": "mini-pentest",
+  "type": "module",
+  "private": true,
+  "scripts": { "test": "node --test \"tests/*.spec.ts\"" }
+}

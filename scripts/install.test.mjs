@@ -1,0 +1,129 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const INSTALL = path.join(ROOT, 'scripts/install.mjs');
+const run = (home, ...a) => spawnSync(process.execPath, [INSTALL, ...a, '--home', home], { encoding: 'utf8' });
+const w = (home, f, c = 'x\n') => { const p = path.join(home, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, c); };
+const diff = (a, b) => spawnSync('diff', ['-r', '--no-dereference', '-x', '.engineering-system-backup', a, b], { encoding: 'utf8' });
+
+// Names and structure only; no credentials.
+function fakeHome() {
+  const h = fs.mkdtempSync(path.join(os.tmpdir(), 'inst-home-'));
+  const oldHook = { type: 'command', command: 'echo existing-hook' };
+  w(h, '.claude/settings.json', JSON.stringify({ theme: 'dark', hooks: { PreToolUse: [{ matcher: 'Bash', hooks: [oldHook] }], SessionStart: [{ hooks: [oldHook] }] } }, null, 2));
+  w(h, '.claude/CLAUDE.md', '# my rules\n');
+  for (const s of ['review', 'ship', 'plan-ceo-review', 'browse', 'my-own']) w(h, `.claude/skills/${s}/SKILL.md`);
+  w(h, '.agents/skills/foreign-one/SKILL.md'); w(h, '.agents/skills/foreign-two/SKILL.md');
+  w(h, '.codex/AGENTS.md', 'codex rules\n'); w(h, '.codex/config.toml', 'model = "x"\n');
+  w(h, '.codex/hooks.json', JSON.stringify({ hooks: { SessionStart: [{ matcher: '*', hooks: [{ type: 'command', command: 'echo codex-existing' }] }] } }));
+  for (const s of ['gstack-review', 'gstack-browse', 'gstack-mvp-build']) w(h, `.codex/skills/${s}/SKILL.md`);
+  w(h, '.config/opencode/AGENTS.md', 'oc rules\n'); w(h, '.config/opencode/opencode.jsonc', '{}\n');
+  w(h, '.config/opencode/plugins/compaction/index.ts');
+  w(h, '.pi/agent/AGENTS.md', 'pi rules\n'); w(h, '.pi/agent/settings.json', '{"packages":["npm:x"]}\n');
+  return h;
+}
+const real = (p) => fs.lstatSync(p, { throwIfNoEntry: false });
+const count = (s, sub) => s.split(sub).length - 1;
+
+test('dry run changes nothing and lists keep/move', () => {
+  const h = fakeHome(); const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'inst-copy-'));
+  fs.cpSync(h, copy, { recursive: true });
+  const r = run(h, '--agent', 'all', '--disable-conflicting');
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /DRY RUN/);
+  assert.match(r.stdout, /MOVE \.claude\/skills\/review/);
+  assert.match(r.stdout, /MOVE \.codex\/skills\/gstack-mvp-build/);
+  assert.match(r.stdout, /KEEP \.claude\/skills\/browse/);
+  assert.match(r.stdout, /KEEP \.codex\/skills\/gstack-browse/);
+  assert.equal(diff(h, copy).stdout, '');
+  assert.equal(real(path.join(h, '.engineering-system-backup')), undefined);
+});
+
+test('apply then uninstall restores the tree byte-for-byte', () => {
+  const h = fakeHome(); const orig = fs.mkdtempSync(path.join(os.tmpdir(), 'inst-orig-'));
+  fs.cpSync(h, orig, { recursive: true, verbatimSymlinks: true });
+  let r = run(h, '--agent', 'all', '--apply', '--disable-conflicting');
+  assert.equal(r.status, 0, r.stderr + r.stdout);
+
+  // symlinks
+  const link = (p) => fs.readlinkSync(path.join(h, p));
+  assert.equal(link('.codex/AGENTS.md'), path.join(ROOT, 'core/AGENTS.md'));
+  assert.equal(link('.config/opencode/AGENTS.md'), path.join(ROOT, 'core/AGENTS.md'));
+  assert.equal(link('.pi/agent/AGENTS.md'), path.join(ROOT, 'core/AGENTS.md'));
+  for (const s of fs.readdirSync(path.join(ROOT, 'skills'))) {
+    assert.equal(link(`.claude/skills/${s}`), path.join(ROOT, 'skills', s));
+    assert.equal(link(`.agents/skills/${s}`), path.join(ROOT, 'skills', s));
+  }
+  assert.ok(real(path.join(h, '.claude/agents/reviewer.md'))?.isSymbolicLink());
+  // no skill directory for OpenCode of its own, so it does not see duplicates beyond the two shared dirs
+  assert.equal(real(path.join(h, '.config/opencode/skills')), undefined);
+  // OpenCode and Pi: rules and skills only, no plugin, extension or agents installed
+  for (const f of ['.config/opencode/plugins/engineering-guard.ts', '.pi/agent/extensions/engineering-guard.ts', '.pi/agent/agents/reviewer.md', '.config/opencode/agents/reviewer.md']) assert.equal(real(path.join(h, f)), undefined, f);
+  assert.ok(fs.existsSync(path.join(h, '.codex/agents/reviewer.toml')));
+  // CLAUDE.md import appended, existing content kept
+  const cm = fs.readFileSync(path.join(h, '.claude/CLAUDE.md'), 'utf8');
+  assert.match(cm, /# my rules/); assert.ok(cm.includes(`@${ROOT}/core/AGENTS.md`));
+  // merged JSON valid; old hooks preserved
+  const cs = JSON.parse(fs.readFileSync(path.join(h, '.claude/settings.json'), 'utf8'));
+  assert.equal(cs.theme, 'dark');
+  assert.ok(JSON.stringify(cs.hooks.PreToolUse).includes('existing-hook'));
+  assert.ok(JSON.stringify(cs.hooks.PreToolUse).includes('guard-command.mjs'));
+  assert.ok(JSON.stringify(cs.hooks.Stop).includes('completion-check.mjs'));
+  assert.ok(JSON.stringify(cs.hooks.UserPromptSubmit).includes('skill-hint.mjs'));
+  assert.ok(JSON.stringify(cs.hooks.SessionStart).includes('existing-hook'));
+  const cx = JSON.parse(fs.readFileSync(path.join(h, '.codex/hooks.json'), 'utf8'));
+  assert.ok(JSON.stringify(cx.hooks.SessionStart).includes('codex-existing'));
+  assert.ok(JSON.stringify(cx.hooks.PreToolUse).includes('guard-command-codex.mjs'));
+  // conflicting skills moved, tool skills kept
+  assert.equal(real(path.join(h, '.claude/skills/review')), undefined);
+  assert.equal(real(path.join(h, '.claude/skills/ship')), undefined);
+  assert.ok(real(path.join(h, '.claude/skills/browse')));
+  assert.ok(real(path.join(h, '.claude/skills/my-own')));
+  assert.equal(real(path.join(h, '.agents/skills/foreign-one')), undefined);
+  assert.equal(real(path.join(h, '.codex/skills/gstack-review')), undefined);
+  assert.ok(real(path.join(h, '.codex/skills/gstack-browse')));
+
+  // idempotent re-run
+  r = run(h, '--agent', 'all', '--apply');
+  assert.equal(count(JSON.stringify(JSON.parse(fs.readFileSync(path.join(h, '.claude/settings.json'), 'utf8'))), 'guard-command.mjs'), 1);
+
+  r = run(h, 'uninstall', '--apply');
+  assert.equal(r.status, 0, r.stderr + r.stdout);
+  const d = diff(h, orig);
+  assert.equal(d.stdout + d.stderr, '', d.stdout);
+});
+
+test('single agent install touches only that agent; opencode alone gets its own skills dir', () => {
+  const h = fs.mkdtempSync(path.join(os.tmpdir(), 'inst-home-'));
+  let r = run(h, '--agent', 'opencode', '--apply');
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(real(path.join(h, '.config/opencode/skills/write-spec'))?.isSymbolicLink());
+  assert.equal(real(path.join(h, '.claude')), undefined);
+  assert.equal(real(path.join(h, '.pi')), undefined);
+  assert.equal(real(path.join(h, '.config/opencode/plugins')), undefined);
+  r = run(h, 'uninstall', '--apply');
+  assert.equal(r.status, 0);
+  assert.equal(diff(h, fs.mkdtempSync(path.join(os.tmpdir(), 'inst-empty-'))).stdout, '');
+});
+
+test('installing twice, then one uninstall, restores the original tree', () => {
+  const h = fakeHome(); const orig = fs.mkdtempSync(path.join(os.tmpdir(), 'inst-orig-'));
+  fs.cpSync(h, orig, { recursive: true, verbatimSymlinks: true });
+  assert.equal(run(h, '--agent', 'claude-code', '--apply').status, 0);
+  // Second install with a different scope produces a second backup.
+  assert.equal(run(h, '--agent', 'all', '--apply', '--disable-conflicting').status, 0);
+  const r = run(h, 'uninstall', '--apply');
+  assert.equal(r.status, 0, r.stderr + r.stdout);
+  const d = diff(orig, h);
+  assert.equal(d.status, 0, d.stdout);
+  // Backups are kept, marked as restored; a further uninstall finds nothing to do.
+  const b = fs.readdirSync(path.join(h, '.engineering-system-backup'));
+  assert.ok(b.length >= 2 && b.every((x) => x.startsWith('restored-')), b.join(','));
+  assert.equal(run(h, 'uninstall', '--apply').status, 1);
+});

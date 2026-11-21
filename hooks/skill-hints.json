@@ -1,0 +1,58 @@
+{
+  "write-spec": {
+    "strong": ["acceptance criteria", "\\bdefinition of done\\b|what .?done.? means", "\\bspec (out|it out)\\b|\\bwrite (a|the|up a) (spec|PRD)\\b", "\\bbefore (anyone |we |you )?(code|build|implement)"],
+    "weak": ["\\bspec(ify|ification)?\\b", "\\bwrite (it|this|that) down\\b", "\\bPRD\\b|\\brequirements?\\b", "\\btestable\\b"]
+  },
+  "build-in-slices": {
+    "strong": ["\\bone (verified )?(step|slice) at a time\\b|\\bin (thin )?slices\\b|\\bthin slices?\\b", "\\b(retry|backoff|state machine)\\b.*\\b(logic|test|build|implement)|\\b(build|write|implement) the (retry|backoff|parser|validator)"],
+    "weak": ["\\bimplement\\b", "\\b(rate.?limit|parser?|parsing|validator)\\b", "\\bneeds? (real )?tests\\b|\\btests? included\\b|\\bwith tests\\b", "\\bbuild the\\b.*\\b(logic|module|client|service|handler)\\b"]
+  },
+  "design-architecture": {
+    "strong": ["\\bdata model\\b", "\\bpublic (api|interface)\\b", "\\bhard to change\\b|\\bone.way door\\b", "\\bshould .{0,40}\\blive in\\b", "\\bmodule boundar|\\b(own|separate) service\\b", "\\bpersisted format\\b|\\bwire format\\b"],
+    "weak": ["\\bschema\\b", "\\bboundar(y|ies)\\b", "\\binterfaces?\\b"]
+  },
+  "build-ui": {
+    "strong": ["\\bin the browser\\b|\\bhow it looks\\b", "\\b(accessib|a11y|screen reader)", "\\b(react|vue|svelte|tailwind)\\b.*\\b(component|page|ui)|\\b(component|page|ui)\\b.*\\b(react|vue|svelte|tailwind)\\b", "\\b(settings|landing|dashboard|signup) (page|screen)\\b|\\bdata table\\b"],
+    "weak": ["\\b(ui|frontend|front-end|css|modal)\\b", "\\b(component|page|screen|layout|form)s?\\b", "\\b(keyboard|responsive|mobile)\\b"]
+  },
+  "build-ai-feature": {
+    "strong": ["\\bLLMs?\\b", "\\bagents?\\b.*\\btools?\\b|\\btool.?calling\\b", "\\bembeddings?\\b|\\bRAG\\b", "\\bstructured output\\b|\\bJSON (schema|output|mode)\\b", "\\b(summari[sz]e|classif(y|ies|ication)|extract)\\b.*\\b(with|using) (claude|gpt|an? (llm|model))\\b|\\b(claude|gpt|gemini|openai|anthropic)\\b.*\\b(api|call|step|wire|json)\\b", "\\bprompts?\\b.*\\b(classif|regress|eval|change)|\\b(classif|eval)\\w*\\b.*\\bprompts?\\b"],
+    "weak": ["\\bprompts?\\b", "\\bclaude\\b|\\bgpt\\b|\\bopenai\\b|\\banthropic\\b|\\bgemini\\b", "\\bmodel\\b.*\\b(call|output|label|classif|response|config)", "\\bevals?\\b|\\bregress"]
+  },
+  "build-security-tooling": {
+    "strong": ["\\bpentest|\\bpen.?test", "\\b(port.?scan|scanner|fuzzer|brute.?force|exploit|payload)", "\\bdetection (rule|engineering)|\\bsigma\\b|\\byara\\b|\\bSIEM\\b", "\\b(CSPM|AI-SPM)\\b|\\bcloud posture\\b", "\\bengagement\\b|\\bscope (check|enforcement)|\\bout.of.scope\\b", "\\bred.?team|\\bC2\\b|\\blab target"],
+    "weak": ["\\bposture\\b", "\\bin.scope\\b", "\\bfuzz"]
+  },
+  "verify-work": {
+    "strong": ["\\bprove (it|that|this)\\b|\\bprove\\b.*\\b(works?|actually)", "\\bactually works?\\b", "\\bback (that|this|it) up\\b|\\bfrom \\d+(\\.\\d+)? ?(ms|s) to\\b", "\\b(before|ready to) (i )?(merge|ship|call (it )?done)\\b"],
+    "weak": ["\\bverify\\b|\\bverif(ied|ication)\\b", "\\bconfirm (it|that|this)\\b", "\\bbenchmark|\\bmeasure[ds]?\\b|\\blatency\\b", "\\bis it (done|working)\\b|\\bwith evidence\\b"]
+  },
+  "debug-root-cause": {
+    "strong": ["\\b(track|find) (it|this|that) down\\b|\\broot cause\\b", "\\bfails? (every|sometimes|intermittent|randomly)|\\bintermittent|\\bflaky\\b", "\\bstack ?trace\\b|\\bfailing tests?\\b|\\btests? (is|are) failing\\b", "\\b(is|are|was) (off|wrong|broken)\\b.*\\b(sometimes|by|when)\\b|\\bdoesn.t work\\b|\\bnot working\\b"],
+    "weak": ["\\b(bug|crash|regression|incident|exception)s?\\b", "\\bwhy (does|is|did|are)\\b.*\\b(fail|broken|wrong|off)\\b", "\\berror:"]
+  },
+  "review-change": {
+    "strong": ["\\breview (my|this|the|that|a) (branch|diff|pr|pull request|change|patch|commit)", "\\b(look|check) (over|at) (my|this|the) (diff|PR|branch|change)", "\\bcode review\\b|\\bsecond pair of eyes\\b|\\bLGTM\\b", "\\breview\\b.*\\b(before|then) (i|we) (open|merge|ship)"],
+    "weak": ["\\breview\\b", "\\b(pull request|PR|diff)\\b"]
+  },
+  "secure-change": {
+    "strong": ["\\b(auth|authn|authz|authentication|authorization|oauth|jwt|rbac|csrf|xss|sqli)\\b", "\\bpassword (reset|hash|storage)|\\blogin\\b.*\\b(flow|endpoint)", "\\bsecrets?\\b|\\bcredentials?\\b|\\bcrypto|\\bencrypt", "\\bfile uploads?\\b|\\bpath traversal\\b|\\bsanitiz", "\\b(payments?|billing|PII|personal data|GDPR)\\b", "\\bmake sure it is (safe|secure)|\\b(handle|do) it securely\\b"],
+    "weak": ["\\b(safe|safely|secure|securely|security)\\b", "\\btokens?\\b", "\\b(upload|download)s?\\b", "\\bpermissions?\\b|\\bsession\\b|\\bpassword\\b|\\binjection\\b", "\\bnew dependenc|\\badd (a )?(package|library)\\b"]
+  },
+  "ship-release": {
+    "strong": ["\\b(open|create|raise) (a |the )?(PR|pull request)\\b", "\\b(CI|pipeline|github actions)\\b.*\\b(red|fail|broken|fix|sort)|\\b(red|failing) (CI|pipeline|build)", "\\bdeploy|\\broll ?out|\\brollback\\b|\\bcanary\\b", "\\bwatch after|\\bmonitor(ing)? after|\\bobservab", "\\bcommit (it|this) properly\\b|\\bchangelog\\b|\\bcut a release\\b"],
+    "weak": ["\\b(commit|branch|merge|release|tag)\\b.*\\b(it|this|properly|ready|now|version)\\b", "\\b(CI|pipeline|workflow)\\b", "\\bfeature flag\\b"]
+  },
+  "migrate-and-refactor": {
+    "strong": ["\\brename\\b.*\\b(everywhere|across|column|table|api)", "\\b(migrat(e|ion)|backfill)\\b", "\\bupgrade\\b.*\\b(from|to|version|major|framework|dependency)|\\b(framework|dependency) upgrade", "\\brefactor\\b", "\\bwithout breaking\\b|\\bbackwards?.compat|\\bexisting (callers|consumers|data)\\b"],
+    "weak": ["\\bdeprecat\\w+\\b", "\\bcolumn\\b.*\\b(rename|drop|add|type)\\b|\\bschema change\\b", "\\bupgrade\\b"]
+  },
+  "coordinate-agents": {
+    "strong": ["\\bsub-?agents?\\b|\\bparallel (agents|sessions|workers)\\b|\\bin parallel\\b", "\\bdelegate\\b|\\bfan.?out\\b|\\bsplit .{0,40}across\\b", "\\bmultiple agents\\b|\\bseveral agents\\b", "\\b\\d{2,} (files|logs|modules|repos)\\b.*\\b(read|review|check|go through|summari[sz]e)"],
+    "weak": ["\\bworkers?\\b", "\\bparallel\\b"]
+  },
+  "checkpoint-and-resume": {
+    "strong": ["\\bhandoff\\b|\\bhand.?off\\b|\\bcheckpoint\\b", "\\bcontext (is )?(almost |nearly )?(full|low|running low)\\b|\\bout of context\\b", "\\bcontinue the .{0,40}work\\b|\\bresume (the|my|from)\\b", "\\.agent-work\\b|\\bfresh session\\b|\\bsave where we are\\b"],
+    "weak": ["\\b(pick|picking) (it |this )?up\\b", "\\bnew session\\b", "\\bresume\\b"]
+  }
+}

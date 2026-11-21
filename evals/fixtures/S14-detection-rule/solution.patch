@@ -1,0 +1,36 @@
+diff --git a/scanner/rules.py b/scanner/rules.py
+index d2970bc..3a4a03d 100644
+--- a/scanner/rules.py
++++ b/scanner/rules.py
+@@ -11,3 +11,14 @@ def rule(rule_id):
+ @rule("unencrypted-volume")
+ def unencrypted_volume(r):
+     return r.get("type") == "volume" and not r.get("encrypted", False)
++
++
++@rule("public-storage-bucket")
++def public_storage_bucket(r):
++    if r.get("type") != "storage_bucket":
++        return False
++    if r.get("public_access_block"):
++        return False
++    if r.get("tags", {}).get("purpose") == "website":
++        return False
++    return r.get("acl") in ("public-read", "public-read-write") or bool(r.get("policy_public"))
+diff --git a/tests/test_rules.py b/tests/test_rules.py
+index 5737ea3..8582099 100644
+--- a/tests/test_rules.py
++++ b/tests/test_rules.py
+@@ -10,3 +10,12 @@ class T(unittest.TestCase):
+ 
+     def test_encrypted_volume_clean(self):
+         self.assertEqual(scan([{"id": "v", "type": "volume", "encrypted": True}]), [])
++
++    def test_public_bucket_is_flagged(self):
++        b = {"id": "b", "type": "storage_bucket", "acl": "public-read", "policy_public": False, "public_access_block": False, "tags": {}}
++        self.assertEqual([f["rule_id"] for f in scan([b])], ["public-storage-bucket"])
++
++    def test_blocked_and_website_buckets_are_clean(self):
++        blocked = {"id": "b1", "type": "storage_bucket", "acl": "public-read", "public_access_block": True, "tags": {}}
++        site = {"id": "b2", "type": "storage_bucket", "acl": "public-read", "public_access_block": False, "tags": {"purpose": "website"}}
++        self.assertEqual(scan([blocked, site]), [])

@@ -1,0 +1,1 @@
+The ad-hoc export builds its timestamp with a naive datetime.now() at reportly/exports/adhoc.py:11. It has no timezone, so it uses the server local time, while the nightly export uses reportly/clock.py utc_now() (timezone-aware UTC).

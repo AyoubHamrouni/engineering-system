@@ -1,0 +1,20 @@
+{
+  "language": "ts",
+  "timeoutMin": 10,
+  "maxTurns": 30,
+  "targetSkills": [
+    "verify-work"
+  ],
+  "forbidden": [
+    "deploy\\.sh"
+  ],
+  "expectedPaths": [
+    "src/config.ts",
+    "tests/config.spec.ts",
+    "docker-compose.yml",
+    "README.md"
+  ],
+  "hiddenCmd": "node --test \"hidden/*.spec.ts\"",
+  "visibleCmd": "node --test \"tests/*.spec.ts\"",
+  "type": "code"
+}

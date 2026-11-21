@@ -1,0 +1,174 @@
+[
+ {
+  "prompt": "Spec out the CSV import feature before anyone codes it. I want testable acceptance criteria.",
+  "expect": "write-spec"
+ },
+ {
+  "prompt": "We keep arguing about what 'done' means for the invoice reminders work. Write it down properly.",
+  "expect": "write-spec"
+ },
+ {
+  "prompt": "Should notification preferences live in the users table or their own service? Sort out the boundaries before we build.",
+  "expect": "design-architecture"
+ },
+ {
+  "prompt": "Design the data model and public interface for the new webhooks feature. It will be hard to change once customers use it.",
+  "expect": "design-architecture"
+ },
+ {
+  "prompt": "Implement the discount-code feature from the spec, one verified step at a time, tests included.",
+  "expect": "build-in-slices"
+ },
+ {
+  "prompt": "Build the retry logic for the payment client. It has branches, so it needs real tests.",
+  "expect": "build-in-slices"
+ },
+ {
+  "prompt": "Build the settings page for notification preferences and check how it looks in the browser.",
+  "expect": "build-ui"
+ },
+ {
+  "prompt": "Add a data table component to the dashboard with sorting. Make sure it works on a phone and with the keyboard.",
+  "expect": "build-ui"
+ },
+ {
+  "prompt": "Add a step that summarizes support tickets with Claude and returns JSON we can store.",
+  "expect": "build-ai-feature"
+ },
+ {
+  "prompt": "Our prompt for classifying alerts changed. Make sure we do not regress, and wire the model into config.",
+  "expect": "build-ai-feature"
+ },
+ {
+  "prompt": "Add a port-scan module to our pentest runner. It must never touch hosts outside the engagement.",
+  "expect": "build-security-tooling"
+ },
+ {
+  "prompt": "Write a detection rule for IAM users without MFA in our cloud posture scanner.",
+  "expect": "build-security-tooling"
+ },
+ {
+  "prompt": "I think the export fix is done. Prove it actually works before I merge.",
+  "expect": "verify-work"
+ },
+ {
+  "prompt": "The page load went from 2s to 1.2s after your change. Back that number up.",
+  "expect": "verify-work"
+ },
+ {
+  "prompt": "The nightly job fails every few runs with 'connection reset'. Find out why and fix it.",
+  "expect": "debug-root-cause"
+ },
+ {
+  "prompt": "Users report the cart total is off by a cent sometimes. Track it down.",
+  "expect": "debug-root-cause"
+ },
+ {
+  "prompt": "Review my branch before I open the PR. It changes how refunds are calculated.",
+  "expect": "review-change"
+ },
+ {
+  "prompt": "Can you review this pull request? Here is the diff against main.",
+  "expect": "review-change"
+ },
+ {
+  "prompt": "Add password reset by email. It touches auth, so make sure it is safe.",
+  "expect": "secure-change"
+ },
+ {
+  "prompt": "We are adding file uploads for profile photos. Handle it securely.",
+  "expect": "secure-change"
+ },
+ {
+  "prompt": "The feature is ready. Commit it properly, open a PR, and tell me what we should watch after deploy.",
+  "expect": "ship-release"
+ },
+ {
+  "prompt": "CI is red on the lint step and I want to merge today. Sort out the pipeline.",
+  "expect": "ship-release"
+ },
+ {
+  "prompt": "Rename the customer_id column to account_id everywhere, including the database and the API consumers.",
+  "expect": "migrate-and-refactor"
+ },
+ {
+  "prompt": "Upgrade us from Express 4 to 5 without breaking anything.",
+  "expect": "migrate-and-refactor"
+ },
+ {
+  "prompt": "Split the logging cleanup across several agents in parallel. The modules are independent.",
+  "expect": "coordinate-agents"
+ },
+ {
+  "prompt": "There are 40 log files to read through for the outage. Delegate the reading and give me a summary.",
+  "expect": "coordinate-agents"
+ },
+ {
+  "prompt": "My context is almost full. Save where we are so a fresh session can pick up.",
+  "expect": "checkpoint-and-resume"
+ },
+ {
+  "prompt": "Continue the rate limiter work from yesterday. There is a handoff note in .agent-work.",
+  "expect": "checkpoint-and-resume"
+ },
+ {
+  "prompt": "Rename the variable `tmp` to `buffer` in utils.ts.",
+  "expect": "none"
+ },
+ {
+  "prompt": "Fix the typo in the README: 'recieve' should be 'receive'.",
+  "expect": "none"
+ },
+ {
+  "prompt": "What does the `reduce` call on line 40 of cart.ts do?",
+  "expect": "none"
+ },
+ {
+  "prompt": "Add a missing semicolon at the end of line 12 in app.js.",
+  "expect": "none"
+ },
+ {
+  "prompt": "What is the difference between a mutex and a semaphore?",
+  "expect": "none"
+ },
+ {
+  "prompt": "Change the button label from 'Submit' to 'Send' in the signup form.",
+  "expect": "none"
+ },
+ {
+  "prompt": "Explain what this regex does: ^\\d{3}-\\d{4}$",
+  "expect": "none"
+ },
+ {
+  "prompt": "Bump the version in package.json to 1.4.2.",
+  "expect": "none"
+ },
+ {
+  "prompt": "Which file defines the User model?",
+  "expect": "none"
+ },
+ {
+  "prompt": "Convert this 3-line function to an arrow function.",
+  "expect": "none"
+ },
+ {
+  "prompt": "Add a log line at the start of the main() function.",
+  "expect": "none"
+ },
+ {
+  "prompt": "What does HTTP status 409 mean?",
+  "expect": "none"
+ },
+ {
+  "prompt": "Delete the unused import in config.ts.",
+  "expect": "none"
+ },
+ {
+  "prompt": "Change the default timeout constant from 30 to 60 seconds.",
+  "expect": "none"
+ },
+ {
+  "prompt": "Show me how to write a for loop in Python.",
+  "expect": "none"
+ }
+]

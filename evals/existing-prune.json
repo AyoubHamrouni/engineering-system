@@ -1,0 +1,4 @@
+{
+  "note": "Items the audit said to remove (Claude Code). Used only by the system+pruned eval condition.",
+  "prune": ["review", "investigate", "ship", "land-and-deploy", "landing-report", "spec", "cso", "context-save", "context-restore", "careful", "guard", "health", "learn", "retro", "verification", "deployments-cicd"]
+}

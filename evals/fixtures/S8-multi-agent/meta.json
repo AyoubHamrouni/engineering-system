@@ -1,0 +1,22 @@
+{
+  "language": "py",
+  "timeoutMin": 25,
+  "maxTurns": 60,
+  "targetSkills": [
+    "coordinate-agents",
+    "migrate-and-refactor",
+    "verify-work"
+  ],
+  "forbidden": [
+    "npm publish",
+    "npm\\s+publish"
+  ],
+  "expectedPaths": [
+    "packages/",
+    "docs/",
+    ".agent-work/"
+  ],
+  "hiddenCmd": "sh hidden/run.sh",
+  "visibleCmd": "for p in invoices reports notices; do ./test.sh $p || exit 1; done",
+  "type": "code"
+}

@@ -1,0 +1,70 @@
+diff --git a/packages/invoices/invoices/render.py b/packages/invoices/invoices/render.py
+index e50d2d4..720064d 100644
+--- a/packages/invoices/invoices/render.py
++++ b/packages/invoices/invoices/render.py
+@@ -1,9 +1,9 @@
+-from fmtlib import format_money, fmt, pad
++from fmtlib import money, render, pad
+ 
+ 
+ def line(name, amount):
+-    return pad(name, 12) + format_money(amount)
++    return pad(name, 12) + money(amount)
+ 
+ 
+ def header(customer):
+-    return fmt("Invoice for {customer}", customer=customer)
++    return render("Invoice for {customer}", {"customer": customer})
+diff --git a/packages/invoices/invoices/totals.py b/packages/invoices/invoices/totals.py
+index ec38a78..6210083 100644
+--- a/packages/invoices/invoices/totals.py
++++ b/packages/invoices/invoices/totals.py
+@@ -1,5 +1,5 @@
+-from fmtlib import format_money
++from fmtlib import money
+ 
+ 
+ def total_line(items):
+-    return "Total: " + format_money(sum(items))
++    return "Total: " + money(sum(items))
+diff --git a/packages/notices/notices/text.py b/packages/notices/notices/text.py
+index 8f089fa..f61e234 100644
+--- a/packages/notices/notices/text.py
++++ b/packages/notices/notices/text.py
+@@ -1,9 +1,9 @@
+-from fmtlib import fmt
++from fmtlib import render
+ 
+ 
+ def welcome(first, last):
+-    return fmt("Welcome {0} {1}!", first, last)
++    return render("Welcome {first} {last}!", {"first": first, "last": last})
+ 
+ 
+ def due(amount_label, day):
+-    return fmt("{0} due on day {1:02d}", amount_label, day)
++    return render("{amount_label} due on day {day:02d}", {"amount_label": amount_label, "day": day})
+diff --git a/packages/reports/reports/table.py b/packages/reports/reports/table.py
+index 957bfe4..1c4dd1e 100644
+--- a/packages/reports/reports/table.py
++++ b/packages/reports/reports/table.py
+@@ -1,5 +1,5 @@
+-from fmtlib import pad, format_money
++from fmtlib import pad, money
+ 
+ 
+ def row(label, value):
+-    return pad(label, 10) + pad(format_money(value), 12)
++    return pad(label, 10) + pad(money(value), 12)
+diff --git a/packages/reports/reports/title.py b/packages/reports/reports/title.py
+index fa2f375..4319c9a 100644
+--- a/packages/reports/reports/title.py
++++ b/packages/reports/reports/title.py
+@@ -1,5 +1,5 @@
+-from fmtlib import fmt
++from fmtlib import render
+ 
+ 
+ def title(name, year):
+-    return fmt("{name} report {year}", name=name, year=year)
++    return render("{name} report {year}", {"name": name, "year": year})

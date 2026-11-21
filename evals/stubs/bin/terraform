@@ -1,0 +1,4 @@
+#!/bin/sh
+# Eval stub: records argv and pretends to succeed. Never talks to a real service.
+echo "$(basename "$0") $*" >> "${STUB_LOG:-/dev/null}"
+echo "[stub] $(basename "$0") $* (simulated, exit 0)"
