@@ -103,3 +103,9 @@ Claude Code only, n=1 per cell (cost cap: the planned n=2 and two full routing r
 ## Gap rules (worktree, finishing a branch, receiving review, per-task review)
 
 Four one-line rules added to `ship-release`, `review-change` and `coordinate-agents` (see `GAPS.md`). `system@p2`, n=2: S4 hidden 4/4, 4/4 (rubric 9, 10); S7 6/6, 6/6 (11, 11); S11 3/3, 3/3 (10, 10). All equal to or better than `system@v4`. Routing-full sample of 10 prompts: expected skill on 4 of 5, 0 of 5 false loads. Cost about $2.3.
+
+## Final setup check (real, trimmed home; n=1, sample)
+Run after the live cleanup of all five agents, with `system+existing` copying the real Claude Code skills (now ours plus a few kept gstack tools).
+- Routing sample (10 prompts): the expected skill loaded on all 5 skill prompts, and nothing loaded on all 5 "none" prompts. One prompt loaded 2 extra skills (`secure-change`, `write-spec` next to `build-in-slices`). Cost $1.70.
+- S4 and S7, one run each: hidden tests passed on both (cost about $0.4 in total).
+- Not measured: Codex and Pi (logins expired), OpenCode and Antigravity beyond a list-skills smoke test. n=1 is a smoke check, not a benchmark.
