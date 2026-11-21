@@ -7,7 +7,7 @@ import { matchHints, hintLine } from '../skill-hint.mjs';
 
 const HOOK = fileURLToPath(new URL('../skill-hint.mjs', import.meta.url));
 const prompts = JSON.parse(fs.readFileSync(new URL('../../evals/routing/prompts.json', import.meta.url), 'utf8'));
-const run = (input) => spawnSync('node', [HOOK], { input, encoding: 'utf8' });
+const run = (input) => spawnSync('node', [HOOK], { input, encoding: 'utf8', env: { ...process.env, ES_USAGE_LOG: '0' } });
 
 test('routing prompts: recall of the expected skill and false hints', () => {
   const skill = prompts.filter((p) => p.expect && p.expect !== 'none');

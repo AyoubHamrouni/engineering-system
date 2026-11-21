@@ -95,3 +95,7 @@ Keep one owner per topic. If another pack already has a skill for a topic below,
 Validation results are in `VALIDATION.md`. How it was measured: each eval scenario runs a real agent against a fixture repo, with and without the system, and grades the result with hidden tests plus a rubric judge. Samples are small (n=1 to 2 per cell), so read results as direction, not proof.
 
 Support level: Claude Code is verified end to end. Codex hooks are unverified until `/hooks` shows them trusted. OpenCode and Pi install rules and skills only and are experimental. Antigravity installs rules and skills only (`--agent antigravity`; its hooks are not used). The OpenCode guard plugin did not block commands on OpenCode 2.3.0 and is not installed.
+
+## Usage ledger
+
+`node scripts/usage-report.mjs --days 30` counts which skills were actually used per agent and lists installed skills with no use. It reads local history read-only and writes `~/.engineering-system/usage/report-<date>.md`. It keeps names and counts only: no prompt text, no file content. The skill-hint hook appends a timestamp and skill names to `~/.engineering-system/usage/hints.log`; set `ES_USAGE_LOG=0` to turn that off. Run the report monthly and review idle skills before removing any: no use in the history is not proof of no value.

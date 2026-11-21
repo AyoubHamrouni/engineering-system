@@ -2,6 +2,8 @@
 // UserPromptSubmit hook: print one line naming the top 2 skills whose hint patterns match the prompt.
 // Fails open: any error exits 0 with no output.
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HINTS_PATH = fileURLToPath(new URL('./skill-hints.json', import.meta.url));
@@ -32,11 +34,24 @@ export function matchHints(prompt, hints, max = 2) {
 
 export const hintLine = (skills) => skills.length ? `Relevant skills: ${skills.map((s) => `\`${s}\``).join(', ')}. Load them before starting unless the task is Light.` : '';
 
+// Local usage ledger: a timestamp and skill names only, never the prompt. Off with ES_USAGE_LOG=0. Never throws.
+function logHint(skills) {
+  try {
+    if (process.env.ES_USAGE_LOG === '0') return;
+    const names = (Array.isArray(skills) ? skills : []).map((s) => (typeof s === 'string' ? s : s?.skill ?? s?.name)).filter(Boolean);
+    if (!names.length) return;
+    const dir = path.join(process.env.HOME || os.homedir(), '.engineering-system/usage');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.appendFileSync(path.join(dir, 'hints.log'), `${new Date().toISOString()}\t${names.join(',')}\n`);
+  } catch { /* fail open */ }
+}
+
 async function main() {
   let raw = '';
   for await (const c of process.stdin) raw += c;
-  const line = hintLine(matchHints(JSON.parse(raw).prompt));
-  if (line) process.stdout.write(line + '\n');
+  const skills = matchHints(JSON.parse(raw).prompt);
+  const line = hintLine(skills);
+  if (line) { process.stdout.write(line + '\n'); logHint(skills); }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main().catch(() => {}).finally(() => process.exit(0));
