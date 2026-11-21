@@ -3,7 +3,7 @@
 //   node evals/run.mjs --scenario S1 --condition baseline,system --runs 1
 //   node evals/run.mjs --routing        (Skill tool only, 3 turns)
 //   node evals/run.mjs --routing-full   (default tools, 6 turns; "loaded" = the Skill tool was called)
-// Options: --sample N (routing: N prompts)  --condition baseline+existing|system+existing|system+pruned (Claude Code)  --scenario S1,S3|all  --condition baseline,system,charter-only,minus-<skill>  --runs N  --model sonnet
+// Options: --prefix "/deliver-change" (prepend an owner-invoked skill to the task)  --sample N (routing: N prompts)  --condition baseline+existing|system+existing|system+pruned (Claude Code)  --scenario S1,S3|all  --condition baseline,system,charter-only,minus-<skill>  --runs N  --model sonnet
 //          --agent claude|codex|opencode|pi  --parallel N  --no-judge  --judge-model opus  --keep  --setup-only
 import fs from 'node:fs';
 import os from 'node:os';
@@ -159,7 +159,8 @@ const trialEnv = (trial, agent = 'claude', condition = '') => {
 
 async function runTrial({ fixtureId, condition, run, agent, model, judge, judgeModel, keep }) {
   const { trial, fdir, meta, init } = setupTrial({ fixtureId, condition, agent });
-  const task = fs.readFileSync(path.join(fdir, 'task.md'), 'utf8').trim();
+  // --prefix "/deliver-change" starts the task with an owner-invoked skill, as the owner would type it.
+  const task = [opt('--prefix', ''), fs.readFileSync(path.join(fdir, 'task.md'), 'utf8').trim()].filter(Boolean).join(' ');
   const [cmd, args] = agentCommand(agent, { task, model, maxTurns: meta.maxTurns, budget: opt('--budget', '4') });
   const res = await execAgent(cmd, args, { cwd: trial, env: trialEnv(trial, agent, condition), timeoutMs: meta.timeoutMin * 60000 });
   // --tag labels a re-run after a content change (`system@v2`) so it never mixes with earlier results.
