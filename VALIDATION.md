@@ -109,3 +109,8 @@ Run after the live cleanup of all five agents, with `system+existing` copying th
 - Routing sample (10 prompts): the expected skill loaded on all 5 skill prompts, and nothing loaded on all 5 "none" prompts. One prompt loaded 2 extra skills (`secure-change`, `write-spec` next to `build-in-slices`). Cost $1.70.
 - S4 and S7, one run each: hidden tests passed on both (cost about $0.4 in total).
 - Not measured: Codex and Pi (logins expired), OpenCode and Antigravity beyond a list-skills smoke test. n=1 is a smoke check, not a benchmark.
+
+## Follow-ups on the owner's machine
+- OpenCode: `permission.bash` deny rules for `rm -rf`, `git push --force` and `git reset --hard` blocked `rm -rf` in a temp project (the tool call was rejected). The plugin route never loaded on 2.3.0. The database went from 1.5 GB to 218 MB after archiving sessions older than 30 days (backup kept).
+- Antigravity: the superpowers plugin is set to `enabled: false` in `~/.gemini/config/config.json`. Not re-verified live: the account's quota was exhausted.
+- Vercel plugin and skills: kept on purpose in every agent where they are installed.

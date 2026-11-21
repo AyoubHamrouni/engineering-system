@@ -94,7 +94,7 @@ Keep one owner per topic. If another pack already has a skill for a topic below,
 ## Status
 Validation results are in `VALIDATION.md`. How it was measured: each eval scenario runs a real agent against a fixture repo, with and without the system, and grades the result with hidden tests plus a rubric judge. Samples are small (n=1 to 2 per cell), so read results as direction, not proof.
 
-Support level: Claude Code is verified end to end. Codex hooks are unverified until `/hooks` shows them trusted. OpenCode and Pi install rules and skills only and are experimental. Antigravity installs rules and skills only (`--agent antigravity`; its hooks are not used). The OpenCode guard plugin did not block commands on OpenCode 2.3.0 and is not installed.
+Support level: Claude Code is verified end to end. Codex hooks are unverified until `/hooks` shows them trusted. OpenCode and Pi install rules and skills only and are experimental. Antigravity installs rules and skills only (`--agent antigravity`; its hooks are not used). The OpenCode guard plugin did not block commands on OpenCode 2.3.0 and is not installed; use `permission.bash` deny rules in `opencode.jsonc` for `rm -rf` and force pushes instead (tested: they block).
 
 ## Usage ledger
 
