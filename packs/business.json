@@ -1,0 +1,5 @@
+{
+  "name": "business",
+  "description": "Startup and product-strategy skills: idea discovery and hypotheses, strategy review, MVP planning and metrics, plan reviews, retros. Off by default; enable per project.",
+  "skills": ["idea-discovery", "idea-hypothesis", "idea-prototype", "idea-research", "strategy-review", "founder-gate", "mvp-architecture", "mvp-build", "mvp-metrics", "plan-design-review", "plan-devex-review", "devex-review", "plan-tune", "retro"]
+}

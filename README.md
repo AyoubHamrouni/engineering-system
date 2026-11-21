@@ -18,7 +18,7 @@ It targets Claude Code (full support) and Codex (rules, skills, agents, guard ho
 | `agents/` | `reviewer` and `investigator` subagent definitions (Claude Code format; adapters translate) | When delegated to |
 | `hooks/` | `guard-command` (ask-first commands) and `completion-check` (verify before stopping) | Event-driven |
 | `adapters/` | Generated per-agent glue. Do not edit; run `scripts/build-adapters.mjs` | At install |
-| `scripts/` | `lint.mjs`, `build-adapters.mjs`, `install.mjs` (dry-run by default) | Maintenance |
+| `scripts/` | `lint.mjs`, `build-adapters.mjs`, `install.mjs` and `packs.mjs` (dry-run by default) | Maintenance |
 | `evals/` | Scenarios, harness and results comparing against baseline agents | Validation |
 
 ## Skills
@@ -56,6 +56,17 @@ node scripts/install.mjs --disable-conflicting --apply
 node scripts/install.mjs uninstall --apply           # restore the latest backup
 ```
 Options: `--agent claude-code,codex` (default), `opencode` and `pi` (rules and skills only, experimental), or `all`; `--home <dir>` (use a temp dir to rehearse). See `adapters/CAPABILITIES.md` for what is verified.
+
+## Skill packs (per-project switch)
+Skills you only need on some projects live in a pack folder outside every global skill directory, so they cost no context until switched on. Packs: `business` (startup and strategy), `web-design`, `browser-qa`. Manifests are in `packs/`. Dry run by default.
+
+```sh
+node scripts/packs.mjs build business --apply                       # snapshot the pack's skills into ~/.agent-packs
+node scripts/packs.mjs enable business --project ~/code/app --apply # link into that project's .claude/skills and .agents/skills
+node scripts/packs.mjs disable business --project ~/code/app --apply
+node scripts/packs.mjs status --project ~/code/app
+```
+Enabling only adds symlinks (listed in the project's `.git/info/exclude`, so nothing is committed) and never overwrites a real folder; disabling removes only those links. Restart the agent session after switching.
 
 ## Coexisting with other skills
 Keep one owner per topic. If another pack already has a skill for a topic below, disable or uninstall that one, or leave it owner-invoked only. Keep tools that do not overlap (browser QA, PDF, diagrams, design).

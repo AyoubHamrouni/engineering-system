@@ -1,0 +1,5 @@
+{
+  "name": "browser-qa",
+  "description": "Headless-browser QA, scraping, canary monitoring and benchmarks for web apps.",
+  "skills": ["browse", "qa", "qa-only", "scrape", "canary", "benchmark"]
+}
