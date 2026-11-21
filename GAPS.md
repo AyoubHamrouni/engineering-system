@@ -10,4 +10,15 @@ What the superpowers plugin had that these skills lacked, where it was added, an
 | Fresh agent per task, review each result before the next | `coordinate-agents` step 8 | One sentence | No two-stage prompt templates for the implementer and reviewers |
 | Skill authoring discipline | covered by `improve-the-system/authoring.md` | n/a | Superpowers' pressure-test method is longer |
 
+## Adopted from the Pocock and Osmani review (2026-11-21)
+| Gap | Added in | Still different |
+|---|---|---|
+| Skills reach each other by explicit call, not routing | `deliver-change` | Only one orchestrator; no per-ticket or parallel-implementer flow |
+| Interview asks the whole frontier per round | `clarify-intent` step 3 | No separate shared primitive; no glossary or ADR file mechanism |
+| Theory of writing agent documents (pointers, two loads, completion criteria) | `authoring.md` | Existing skills not yet rewritten to it |
+| Admission bar: observed failure plus measured gain | `SCOPE.md` | Not enforced by lint; the A/B runs are manual |
+| Context hygiene at phase boundaries | `checkpoint-and-resume/boundaries.md` | The 150k figure is an outside claim, unmeasured here |
+
+Not adopted, pending an A/B: anti-rationalization tables, red-flag lists, personas, Osmani's mandatory spec gate with a stop after each phase.
+
 Intentionally not copied: "invoke a skill before any response" (conflicts with lean-by-default), and mandatory brainstorming before all creative work.

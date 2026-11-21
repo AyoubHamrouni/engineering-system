@@ -13,7 +13,7 @@ It targets Claude Code (full support) and Codex (rules, skills, agents, guard ho
 | Path | Purpose | Loaded |
 |---|---|---|
 | `core/AGENTS.md` | Global operating rules: judgment, depth tiers, evidence, recovery, authority, reporting | Always (~2.2k tokens) |
-| `skills/<name>/SKILL.md` | 18 situational skills (Agent Skills format) | Description always; body on demand |
+| `skills/<name>/SKILL.md` | 19 situational skills (Agent Skills format) | Description always; body on demand |
 | `skills/<name>/*.md` | Detail referenced by a skill | Only when the skill points to it |
 | `agents/` | `reviewer` and `investigator` subagent definitions (Claude Code format; adapters translate) | When delegated to |
 | `hooks/` | `guard-command` (ask-first commands) and `completion-check` (verify before stopping) | Event-driven |
@@ -22,7 +22,7 @@ It targets Claude Code (full support) and Codex (rules, skills, agents, guard ho
 | `evals/` | Scenarios, harness and results comparing against baseline agents | Validation |
 
 ## Skills
-18 skills: 14 model-invoked and 4 owner-invoked (marked).
+19 skills: 14 model-invoked and 5 owner-invoked (marked). Owner-invoked skills cost no context until typed; `deliver-change` calls the model-invoked ones by name, so they do not depend on routing. What gets in: `SCOPE.md`.
 | Phase | Skill | Use when |
 |---|---|---|
 | Define | `clarify-intent` (owner-invoked) | The owner wants to be interviewed or to shape an idea |
@@ -40,7 +40,8 @@ It targets Claude Code (full support) and Codex (rules, skills, agents, guard ho
 | Ship | `ship-release` | Commits, PRs, CI, release, observability |
 | Ship | `migrate-and-refactor` | Changes with live callers or stored data |
 | Run | `coordinate-agents` | Parallel or delegated work |
-| Run | `checkpoint-and-resume` | Pausing, handing off, resuming |
+| Run | `deliver-change` (owner-invoked) | Run a task end to end by tier, calling the skills by name |
+| Run | `checkpoint-and-resume` | Pausing, handing off, resuming, crossing a phase boundary |
 | Run | `setup-repo-verification` (owner-invoked) | One-time setup so agents can run and drive a repo |
 | Run | `improve-the-system` (owner-invoked) | Turning repeated mistakes into checks or rule edits |
 
