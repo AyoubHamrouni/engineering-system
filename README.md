@@ -22,7 +22,7 @@ It targets Claude Code (full support) and Codex (rules, skills, agents, guard ho
 | `evals/` | Scenarios, harness and results comparing against baseline agents | Validation |
 
 ## Skills
-22 skills: 14 model-invoked and 8 owner-invoked (marked). Owner-invoked skills cost no context until typed; `deliver-change` calls the model-invoked ones by name, so they do not depend on routing. What gets in: `SCOPE.md`.
+22 skills: 14 model-invoked and 8 owner-invoked (marked). Owner-invoked skills cost no context until typed; `deliver-change` calls the model-invoked ones by name, so they do not depend on routing. What gets in: `SCOPE.md`. New here: `QUICKSTART.md`.
 | Phase | Skill | Use when |
 |---|---|---|
 | Define | `clarify-intent` (owner-invoked) | The owner wants to be interviewed or to shape an idea |

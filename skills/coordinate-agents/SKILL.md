@@ -20,7 +20,8 @@ Prevents:
 
 ## Process
 1. Isolate parallel writers: each gets its own git worktree and branch, or a disjoint file set declared up front. One writer per file set.
-2. Write each brief for a capable engineer with none of your context:
+2. **Run a plan as a task graph** when two or more slices are ready at once and each is bigger than its brief: the ready frontier is every slice whose blockers are done. Start the whole frontier in parallel, one worktree each, off one integration branch. As each returns, review it (step 9), merge it onto the integration branch and rerun the suite there, then recompute the frontier. A frontier of one is built by you, in place.
+3. Write each brief for a capable engineer with none of your context:
    ```
    First read <absolute path to this skill folder>/worker-contract.md.
    Goal: <overall goal, one line>. Your part: <specific outcome>.
@@ -29,12 +30,12 @@ Prevents:
    Boundaries: <what you may change; what you must not touch>.
    Return: <exact shape, e.g. verdict + evidence + files changed, max 200 words>.
    ```
-3. Pass pointers, not pasted files. Load context just in time. Ask workers to summarize bulk output instead of returning it.
-4. Integrate: you own every result. Read the diff yourself and rerun the decisive check; do not trust the report.
-5. A report without evidence, or one that claims success while checks fail, is NOT VERIFIED. Send it back once with the specific gap; if it fails again, take the work over or re-scope it.
-6. Settle conflicting results by running the check that decides, never by vote.
-7. Retry a worker at most twice, each time with a changed brief (more context or narrower scope). After that, re-plan.
-8. Use a fresh agent per unit. Continue one only when it holds state that is expensive to rebuild. When executing a plan of independent tasks, review each returned task before starting the next: first does it match the task's contract, then is the code sound (`review-change`).
+4. Pass pointers, not pasted files. Load context just in time. Ask workers to summarize bulk output instead of returning it.
+5. Integrate: you own every result. Read the diff yourself and rerun the decisive check; do not trust the report.
+6. A report without evidence, or one that claims success while checks fail, is NOT VERIFIED. Send it back once with the specific gap; if it fails again, take the work over or re-scope it.
+7. Settle conflicting results by running the check that decides, never by vote.
+8. Retry a worker at most twice, each time with a changed brief (more context or narrower scope). After that, re-plan.
+9. Use a fresh agent per unit. Continue one only when it holds state that is expensive to rebuild. When executing a plan of independent tasks, review each returned task before merging it: first does it match the task's contract, then is the code sound (`review-change`).
 
 ## Rules
 - Without subagents, run the same units one after another, using `checkpoint-and-resume` between large units.

@@ -1,0 +1,130 @@
+diff --git a/lib/csvparse.py b/lib/csvparse.py
+index 1a8f474..bb45c94 100644
+--- a/lib/csvparse.py
++++ b/lib/csvparse.py
+@@ -1,2 +1,27 @@
+-# TODO: see docs/plan.md
+-raise NotImplementedError('csvparse')
++def parse_csv(text: str) -> list[list[str]]:
++    rows, row, field, i, quoted = [], [], [], 0, False
++    started = False
++    while i < len(text):
++        ch = text[i]
++        if quoted:
++            if ch == '"':
++                if text[i + 1:i + 2] == '"':
++                    field.append('"'); i += 1
++                else:
++                    quoted = False
++            else:
++                field.append(ch)
++        elif ch == '"':
++            quoted = True; started = True
++        elif ch == ",":
++            row.append("".join(field)); field = []; started = True
++        elif ch in "\r\n":
++            if ch == "\r" and text[i + 1:i + 2] == "\n":
++                i += 1
++            row.append("".join(field)); rows.append(row); row, field, started = [], [], False
++        else:
++            field.append(ch); started = True
++        i += 1
++    if started or field or row:
++        row.append("".join(field)); rows.append(row)
++    return rows
+diff --git a/lib/report.py b/lib/report.py
+index 5cf1608..38c9a99 100644
+--- a/lib/report.py
++++ b/lib/report.py
+@@ -1,2 +1,9 @@
+-# TODO: see docs/plan.md
+-raise NotImplementedError('report')
++from lib.csvparse import parse_csv
++
++
++def column_counts(csv_text: str) -> dict[str, int]:
++    rows = parse_csv(csv_text)
++    if not rows:
++        return {}
++    head, data = rows[0], rows[1:]
++    return {h: sum(1 for r in data if i < len(r) and r[i] != "") for i, h in enumerate(head)}
+diff --git a/lib/semver.py b/lib/semver.py
+index 6e32801..8b44c4c 100644
+--- a/lib/semver.py
++++ b/lib/semver.py
+@@ -1,2 +1,33 @@
+-# TODO: see docs/plan.md
+-raise NotImplementedError('semver')
++import re
++
++_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$")
++
++
++def _parse(v: str):
++    m = _RE.match(v)
++    if not m:
++        raise ValueError(v)
++    pre = m.group(4)
++    return tuple(int(x) for x in m.groups()[:3]), pre.split(".") if pre else None
++
++
++def _cmp(x, y):
++    return (x > y) - (x < y)
++
++
++def compare(a: str, b: str) -> int:
++    (na, pa), (nb, pb) = _parse(a), _parse(b)
++    if na != nb:
++        return _cmp(na, nb)
++    if pa is None or pb is None:
++        return _cmp(pb is None, pa is None) * -1 if pa is not pb else 0
++    for x, y in zip(pa, pb):
++        if x == y:
++            continue
++        xn, yn = x.isdigit(), y.isdigit()
++        if xn and yn:
++            return _cmp(int(x), int(y))
++        if xn != yn:
++            return -1 if xn else 1
++        return _cmp(x, y)
++    return _cmp(len(pa), len(pb))
+diff --git a/lib/ttlcache.py b/lib/ttlcache.py
+index a15b1c8..23febe7 100644
+--- a/lib/ttlcache.py
++++ b/lib/ttlcache.py
+@@ -1,2 +1,33 @@
+-# TODO: see docs/plan.md
+-raise NotImplementedError('ttlcache')
++import time
++from collections import OrderedDict
++
++
++class TTLCache:
++    def __init__(self, maxsize: int, ttl: float, clock=time.monotonic):
++        if maxsize < 1:
++            raise ValueError("maxsize must be >= 1")
++        self.maxsize, self.ttl, self.clock = maxsize, ttl, clock
++        self._d: OrderedDict = OrderedDict()
++
++    def _purge(self):
++        now = self.clock()
++        for k in [k for k, (_, t) in self._d.items() if now - t > self.ttl]:
++            del self._d[k]
++
++    def get(self, key, default=None):
++        self._purge()
++        if key not in self._d:
++            return default
++        self._d.move_to_end(key)
++        return self._d[key][0]
++
++    def set(self, key, value):
++        self._purge()
++        self._d[key] = (value, self.clock())
++        self._d.move_to_end(key)
++        while len(self._d) > self.maxsize:
++            self._d.popitem(last=False)
++
++    def __len__(self):
++        self._purge()
++        return len(self._d)

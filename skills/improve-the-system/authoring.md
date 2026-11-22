@@ -29,7 +29,7 @@ Current moves: `clarify-intent`, `deliver-change`, `chart-the-way`, `draft-quest
 - **The description does the routing.** Start with the action. Say when to use the skill, in words a user or agent would use. Add "Not for ..." wherever a neighbour skill could also match. At most 300 characters. Never describe the contents.
 - **Style:** imperative and declarative. No "you should consider", no rationalization tables, no red-flag lists, no emoji, no personas or slogans (unmeasured, see SCOPE.md at the repo root). Reserve NEVER and ALWAYS for hard limits where a violation does real damage.
 - **Be concrete.** Commands, thresholds, formats and templates beat adjectives. Give each step a completion condition.
-- **No waiting.** No skill tells the agent to stop and wait for the owner, except to point to the ask-first list in the rules page. The owner-invoked `clarify-intent` (interview) and `audit-repo` (owner picks fixes) are exempt. Turn "stop and ask" into: state the assumption, choose the reversible default, log it under Decisions.
+- **No waiting.** No skill tells the agent to stop and wait for the owner, except to point to the ask-first list in the rules page. The owner-invoked `clarify-intent` (interview), `audit-repo` (owner picks fixes) and `deliver-change` in `step` mode are exempt. Turn "stop and ask" into: state the assumption, choose the reversible default, log it under Decisions.
 - **Say each thing once.** Each topic has one owner (table below); every other file names the owner in backticks instead of repeating it.
 - **Progressive disclosure.** Never link outside the skill's own folder, since skills are installed one at a time.
 - **Names:** a verb plus an object. Do not name outside authors or products in skill text.

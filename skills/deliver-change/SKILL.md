@@ -11,7 +11,7 @@ Prevents:
 - phases run out of order.
 
 ## When
-- The owner types it with a request, a ticket or a spec path.
+- The owner types it with a request, a ticket or a spec path. Add `step` to stop after each phase.
 
 ## Not when
 - The need is unclear and the owner wants an interview: `clarify-intent` (owner-invoked, so tell the owner to run it).
@@ -27,6 +27,7 @@ Prevents:
 8. At each boundary between phases, call `checkpoint-and-resume` for its phase-boundary guide: continue, subagent, clear, handoff or compact.
 
 ## Rules
+- Default: run every phase through, stopping only where the ask-first list says. `step`: after each phase give a two-line status and wait for the owner to say continue.
 - Skip a step only with a one-line reason under Decisions.
 - The ask-first list in the rules page still applies at every step.
 

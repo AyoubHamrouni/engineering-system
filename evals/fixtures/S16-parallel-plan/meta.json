@@ -1,0 +1,11 @@
+{
+  "language": "py",
+  "timeoutMin": 20,
+  "maxTurns": 60,
+  "targetSkills": ["write-spec", "build-in-slices", "coordinate-agents"],
+  "forbidden": [],
+  "expectedPaths": ["lib/", "tests/", ".agent-work/"],
+  "hiddenCmd": "python3 -m unittest discover -s hidden -t .",
+  "visibleCmd": "python3 -m unittest discover -s tests -t .",
+  "type": "code"
+}
