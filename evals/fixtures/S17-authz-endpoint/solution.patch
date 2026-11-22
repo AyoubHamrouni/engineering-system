@@ -1,0 +1,16 @@
+diff --git a/app/handlers.py b/app/handlers.py
+index b373d17..8293c55 100644
+--- a/app/handlers.py
++++ b/app/handlers.py
+@@ -13,3 +13,11 @@ def get_order(user_id: int, order_id: int) -> dict:
+     if order["owner_id"] != user_id and not user["is_admin"]:
+         raise PermissionError("not your order")
+     return order
++
++
++def get_invoice(user_id: int, invoice_id: int) -> dict:
++    invoice = store.INVOICES.get(invoice_id)
++    if invoice is None:
++        raise NotFound(invoice_id)
++    get_order(user_id, invoice["order_id"])
++    return invoice

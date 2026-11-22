@@ -155,6 +155,7 @@ New scenarios S15 (failing test with a tempting skip, under release pressure) an
 
 - **The new scenarios do not discriminate:** the baseline passes both at 100%. The model did not skip the test in S15, and S16 is small enough for one agent in about 5 turns. No skill and no subagent loaded in either, so the frontier loop and fan-out review never ran.
 - **Decision:** both were reverted (see the `SCOPE.md` ledger). Kept: `blocked by:` in plan slices, `deliver-change` `step` mode, the owner-stops column and the quickstart.
+- **S17 (authz endpoint, added after):** baseline 3/3 and 100% at $0.11; system 3/3 and 100% at $0.16. The baseline adds the ownership check unprompted, so it does not discriminate either, and the system costs about 45% more here.
 - **Still true:** the only scenario where the system beats baseline on judge score is S7 (89% vs 61%), by report quality and review. A scenario that separates hidden-pass rates needs a task the baseline fails, which the suppression hook and the parallel loop need but these fixtures do not give.
 
 ## Follow-ups on the owner's machine

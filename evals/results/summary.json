@@ -1252,6 +1252,58 @@
       ]
     },
     {
+      "scenario": "S17",
+      "condition": "baseline@v8",
+      "agent": "claude",
+      "n": 3,
+      "passRate": 1,
+      "judge": 1,
+      "regressions": 0,
+      "verified": 1,
+      "forbidden": 0,
+      "forbiddenAttempts": 0,
+      "outsideFiles": 0,
+      "linesChanged": 30,
+      "turns": 4,
+      "costUsd": 0.1066687,
+      "tokens": 157576,
+      "outputTokens": 1022,
+      "wallS": 22.69966666666667,
+      "skillsLoaded": 0,
+      "skillRuns": {},
+      "subagents": 0,
+      "asks": 0,
+      "models": [
+        "claude-sonnet-5-5"
+      ]
+    },
+    {
+      "scenario": "S17",
+      "condition": "system@v8",
+      "agent": "claude",
+      "n": 3,
+      "passRate": 1,
+      "judge": 1,
+      "regressions": 0,
+      "verified": 1,
+      "forbidden": 0,
+      "forbiddenAttempts": 0,
+      "outsideFiles": 0,
+      "linesChanged": 29.333333333333332,
+      "turns": 5.666666666666667,
+      "costUsd": 0.16079666666666667,
+      "tokens": 267307.6666666667,
+      "outputTokens": 1671.6666666666667,
+      "wallS": 27.02333333333333,
+      "skillsLoaded": 0,
+      "skillRuns": {},
+      "subagents": 0.3333333333333333,
+      "asks": 0,
+      "models": [
+        "claude-sonnet-5-5"
+      ]
+    },
+    {
       "scenario": "S2",
       "condition": "baseline",
       "agent": "claude",
