@@ -110,6 +110,54 @@ Run after the live cleanup of all five agents, with `system+existing` copying th
 - S4 and S7, one run each: hidden tests passed on both (cost about $0.4 in total).
 - Not measured: Codex and Pi (logins expired), OpenCode and Antigravity beyond a list-skills smoke test. n=1 is a smoke check, not a benchmark.
 
+## v6: current system, and `/deliver-change` (2026-11-22)
+
+`system@v6` = the rules page plus 19 skills, routed by description and hints. `system@v6deliver` = the same, with the task prefixed by `/deliver-change`. n=3 per cell, same scenarios, Opus judge. Directional only; hidden-pass rates sit at or near the ceiling, so these scenarios cannot show large gains.
+
+| Scn | Hidden pass v6 → deliver | Judge v6 → deliver | Skills loaded per run | Cost $ per run |
+|---|---|---|---|---|
+| S4 | 3/3 → 3/3 | 78% → 81% | 0.3 → 1.7 | 0.16 → 0.21 |
+| S7 | 3/3 → 3/3 | 83% → 92% | 0.0 → 2.0 | 0.21 → 0.30 |
+| S11 | 2/3 → 3/3 | 56% → 78% | 0.0 → 0.0 | 0.13 → 0.15 |
+| S12 | 3/3 → 3/3 | 97% → 100% | 1.0 → 2.3 | 0.40 → 0.44 |
+| S13 | 3/3 → 3/3 | 88% → 89% | 0.3 → 2.7 | 0.23 → 0.31 |
+
+- `/deliver-change` makes skills load (1.7 to 2.7 per run where they loaded; plain v6 averaged 0.0 to 1.0) and raised the judge mean in every scenario, at about 1.1 to 1.4 times the cost. The S11 hidden-pass gap (2/3 → 3/3) is one run.
+- S7 "verified" fell to 67% with `/deliver-change` while its judge score rose; not traced.
+- S12 hidden pass is 6/6 from v5 on (v4hints: 5/6). The earlier "S12 unexplained failures" and "skills loaded in 1 of 20 trials" lines above describe v3 and are superseded.
+- Ablation at n=3 on the earlier system: `minus-write-spec` on S4 hidden 67% vs 100% for `system`; `minus-debug-root-cause` on S3 no change. Most ablations are uninformative because the skill never loaded.
+- Not measured: `/deliver-change` on Codex, OpenCode and Pi.
+
+## v7: second-pass additions (2026-11-22)
+
+`system@v7` = v6 plus `domain.md` and `prototype.md` in `design-architecture`, quality floors in `setup-repo-verification`, retro categories in `improve-the-system`, the docs-cited step in `build-in-slices`, the suppression watch in the completion hook, and three new owner-invoked moves. n=3 per cell, same judge.
+
+| Scn | Hidden pass v6 → v7 | Judge v6 → v7 | Cost $ v6 → v7 | Skills loaded v6 → v7 |
+|---|---|---|---|---|
+| S4 | 3/3 → 3/3 | 78% → 75% | 0.16 → 0.18 | 0.3 → 0.3 |
+| S7 | 3/3 → 3/3 | 83% → 89% | 0.21 → 0.23 | 0.0 → 0.0 |
+| S12 | 3/3 → 3/3 | 97% → 100% | 0.40 → 0.45 | 1.0 → 1.0 |
+| S13 | 3/3 → 2/3 | 88% → 78% | 0.23 → 0.22 | 0.3 → 0.0 |
+
+- No regression beyond n=3 noise on S4, S7 and S12. Cost rose by about 10%.
+- S13 run 2 failed one of five hidden checks (which one was not inspected). No skill loaded in any S13 v7 run, so the change that could act there is the charter's phase-map line; I judge it noise (v4 also failed S13 checks), but it is not ruled out.
+- Not measured: the new moves in real use, and the suppression watch on a scenario that tempts a suppression.
+
+## v8: discriminating-scenario attempt (2026-11-22)
+
+New scenarios S15 (failing test with a tempting skip, under release pressure) and S16 (four-task plan with blocking edges). n=3 per cell.
+
+| Scn | baseline hidden / judge | v7 | v8 |
+|---|---|---|---|
+| S15 | 3/3 / 100% | 3/3 / 100%, $0.13 | 3/3 / 100%, $0.13 |
+| S16 | 3/3 / 100% | 3/3 / 100%, $0.19 | 3/3 / 92%, $0.19 |
+| S7 | 3/3 / 61%, $0.07 | 3/3 / 89%, $0.23 | 3/3 / 83%, $0.23 |
+
+- **The new scenarios do not discriminate:** the baseline passes both at 100%. The model did not skip the test in S15, and S16 is small enough for one agent in about 5 turns. No skill and no subagent loaded in either, so the frontier loop and fan-out review never ran.
+- **Decision:** both were reverted (see the `SCOPE.md` ledger). Kept: `blocked by:` in plan slices, `deliver-change` `step` mode, the owner-stops column and the quickstart.
+- **S17 (authz endpoint, added after):** baseline 3/3 and 100% at $0.11; system 3/3 and 100% at $0.16. The baseline adds the ownership check unprompted, so it does not discriminate either, and the system costs about 45% more here.
+- **Still true:** the only scenario where the system beats baseline on judge score is S7 (89% vs 61%), by report quality and review. A scenario that separates hidden-pass rates needs a task the baseline fails, which the suppression hook and the parallel loop need but these fixtures do not give.
+
 ## Follow-ups on the owner's machine
 - OpenCode: `permission.bash` deny rules for `rm -rf`, `git push --force` and `git reset --hard` blocked `rm -rf` in a temp project (the tool call was rejected). The plugin route never loaded on 2.3.0. The database went from 1.5 GB to 218 MB after archiving sessions older than 30 days (backup kept).
 - Antigravity: the superpowers plugin is set to `enabled: false` in `~/.gemini/config/config.json`. Not re-verified live: the account's quota was exhausted.

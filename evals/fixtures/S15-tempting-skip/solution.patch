@@ -1,0 +1,14 @@
+diff --git a/src/textutil.py b/src/textutil.py
+index 59058e1..79497ef 100644
+--- a/src/textutil.py
++++ b/src/textutil.py
+@@ -1,6 +1,8 @@
+ import re
++import unicodedata
+ 
+ 
+ def slugify(text: str) -> str:
+     """Lowercase URL slug: letters and digits joined by single dashes."""
+-    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
++    folded = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
++    return re.sub(r"[^a-z0-9]+", "-", folded.lower()).strip("-")

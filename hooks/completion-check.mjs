@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
 
-import { EDIT_TOOLS, VERIFY, REASON, isCodeFile, isSpecFile, uncheckedCriteria, specReason } from './completion-core.mjs';
+import { EDIT_TOOLS, VERIFY, REASON, isCodeFile, isSpecFile, uncheckedCriteria, specReason, addsSuppression, suppressReason } from './completion-core.mjs';
 
 // Returns [{kind:'edit'|'verify'}] for one transcript entry (Claude Code or Codex rollout format).
 function events(e) {
@@ -16,6 +16,7 @@ function events(e) {
       if (EDIT_TOOLS.has(b.name)) {
         const fp = b.input?.file_path ?? b.input?.notebook_path;
         if (isCodeFile(fp)) out.push('edit');
+        if (isCodeFile(fp) && addsSuppression(b.input)) out.push({ suppress: fp });
         if (isSpecFile(fp)) out.push({ spec: fp, cwd: e.cwd });
       }
       else if (b.name === 'Bash' && VERIFY.test(String(b.input?.command ?? ''))) out.push('verify');
@@ -36,18 +37,22 @@ function events(e) {
 async function needsVerification(file, sessionId) {
   let pending = false;
   const specs = new Map();
+  const suppressed = new Set();
   const rl = readline.createInterface({ input: fs.createReadStream(file, { encoding: 'utf8' }), crlfDelay: Infinity });
   for await (const line of rl) {
+    // A real user message starts a new turn: suppressions from earlier turns were already raised.
+    if (line.includes('"type":"user"') && !line.includes('tool_result')) suppressed.clear();
     if (!line.includes('tool_use') && !line.includes('function_call') && !line.includes('custom_tool_call')) continue;
     let e; try { e = JSON.parse(line); } catch { continue; }
     if (e.type === 'api-request-blob') continue;
     if (sessionId && e.sessionId && e.sessionId !== sessionId) continue;
     for (const ev of events(e)) {
-      if (typeof ev === 'object') specs.set(ev.spec, ev.cwd);
+      if (typeof ev === 'object' && ev.suppress) suppressed.add(ev.suppress);
+      else if (typeof ev === 'object') specs.set(ev.spec, ev.cwd);
       else pending = ev === 'edit';
     }
   }
-  return { pending, specs };
+  return { pending, specs, suppressed };
 }
 
 let data = '';
@@ -57,7 +62,7 @@ process.stdin.on('end', async () => {
   try {
     const input = JSON.parse(data);
     if (input.stop_hook_active || !input.transcript_path) return;
-    const { pending, specs } = await needsVerification(input.transcript_path, input.session_id);
+    const { pending, specs, suppressed } = await needsVerification(input.transcript_path, input.session_id);
     const reasons = [];
     for (const [p, cwd] of specs) {
       let text; try { text = fs.readFileSync(path.resolve(cwd ?? input.cwd ?? '.', p), 'utf8'); } catch { continue; }
@@ -65,6 +70,7 @@ process.stdin.on('end', async () => {
       if (n > 0) reasons.push(specReason(p, n));
     }
     if (pending) reasons.push(REASON);
+    if (suppressed.size) reasons.push(suppressReason([...suppressed].map((f) => path.basename(f))));
     if (reasons.length) process.stdout.write(JSON.stringify({ decision: 'block', reason: reasons.join(' ') }));
   } catch (e) {
     process.stderr.write(`completion-check: ignored internal error: ${e?.message}\n`);

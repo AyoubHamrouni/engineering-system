@@ -14,7 +14,13 @@ Prevents:
 - The owner asks to edit the rules page or a skill.
 
 ## Process
-1. From the sessions in question list each mistake: what happened, what should have happened, and the evidence (transcript excerpt, commit, review comment).
+1. Read the primary sources: the session transcript (default: the current one), commits, review comments. For each mistake list what happened, what should have happened, and the evidence.
+   Look first for these failures of the environment:
+   - **Navigation:** the agent took long to find a file or missed a hidden dependency.
+   - **Missing check:** an automated check would have caught it. Read the repo's own check command first; an existing check that is unwired or broken is the finding.
+   - **Tool economy:** an expensive tool call a cheaper one could replace.
+   - **No-ops:** an instruction in a steering file that changed nothing the agent did.
+   - **Information access:** a fact the agent needed and could not reach (dev server logs, read-only access to a service).
 2. Group by root cause, not symptom. Note one-off mistakes that are unlikely to recur, then drop them.
 3. Choose the strongest fix that works, in this order:
    1. **Structure:** change the code so the mistake cannot be expressed (types, API shape, removing the footgun).

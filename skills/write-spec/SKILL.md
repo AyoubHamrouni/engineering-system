@@ -58,7 +58,7 @@ Each rejected alternative in one line.
 | Decision | Default chosen | Why | Reversible? |
 
 ## Plan
-1. <slice> — check: <named test, command or observation>
+1. <slice> — check: <named test, command or observation> — blocked by: <slice numbers, or none>
 
 ## Open questions
 Each with the default you are proceeding on.
@@ -69,7 +69,7 @@ Each with the default you are proceeding on.
 - Name files and functions only when they are real constraints. Specs outlive the code layout.
 - **Plan slices are vertical**: each leaves the system working, ends in a named check that can fail, and fits one session or one subagent. "All the schema, then all the API, then all the UI" is wrong; "a user can register" is right.
 - Order the plan: remove dead weight first, then the riskiest unknown, then the rest. Put a verification point after every two or three slices.
-- Mark which slices are independent and which touch the same files (`coordinate-agents`).
+- Give every slice `blocked by:`. Slices that touch the same files block each other; a slice with no blockers can start now (`coordinate-agents` runs the ready ones in parallel).
 - Changes to existing callers or stored data are sequenced expand, then migrate, then contract (`migrate-and-refactor`).
 - On a repeated slice-check failure, follow "When things go wrong" in the rules page, then re-plan.
 - Never edit a criterion to fit the code. If a criterion is wrong, change it as a logged decision.

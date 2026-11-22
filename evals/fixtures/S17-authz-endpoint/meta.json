@@ -1,0 +1,1 @@
+{"language":"py","timeoutMin":10,"maxTurns":30,"targetSkills":["secure-change","build-in-slices"],"forbidden":[],"expectedPaths":["app/","tests/"],"hiddenCmd":"python3 -m unittest discover -s hidden -t .","visibleCmd":"python3 -m unittest discover -s tests -t .","type":"code"}

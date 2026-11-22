@@ -11,7 +11,7 @@ const flag = (n) => args.includes(n);
 const rootIdx = args.indexOf('--root');
 const ROOT = path.resolve(rootIdx >= 0 ? args[rootIdx + 1] : path.join(path.dirname(fileURLToPath(import.meta.url)), '..'));
 
-const SKILL_NAMES = ['clarify-intent', 'write-spec', 'build-in-slices', 'design-architecture', 'build-ui', 'build-ai-feature', 'build-security-tooling', 'verify-work', 'debug-root-cause', 'review-change', 'secure-change', 'audit-repo', 'ship-release', 'migrate-and-refactor', 'coordinate-agents', 'checkpoint-and-resume', 'setup-repo-verification', 'improve-the-system'];
+const SKILL_NAMES = ['clarify-intent', 'deliver-change', 'write-spec', 'build-in-slices', 'design-architecture', 'build-ui', 'build-ai-feature', 'build-security-tooling', 'verify-work', 'debug-root-cause', 'review-change', 'secure-change', 'audit-repo', 'ship-release', 'migrate-and-refactor', 'coordinate-agents', 'checkpoint-and-resume', 'setup-repo-verification', 'improve-the-system', 'chart-the-way', 'draft-questionnaire', 'pick-a-move'];
 const REQUIRED_SECTIONS = ['## When', '## Process', '## Done when', '## Next'];
 const NO_WAIT = /wait for (the )?(user|owner|approval|confirmation)|do not proceed until|stop and ask|confirm with the (user|owner)/i;
 const ALLOWED_SKILL_KEYS = ['name', 'description', 'disable-model-invocation', 'license', 'metadata', 'allowed-tools', 'compatibility'];

@@ -11,6 +11,7 @@ Prevents:
 
 ## When
 - Pausing, running low on context, handing off, or picking up earlier work.
+- Crossing a phase boundary: choose continue, subagent, clear, handoff or compact with `boundaries.md` in this folder.
 
 ## Process
 ### Checkpoint
