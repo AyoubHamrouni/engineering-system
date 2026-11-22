@@ -26,7 +26,8 @@ Prevents:
 5. **Feature map:** one file per user-facing feature at `verify-<app>/features/<feature>.md` (what it does, how a user reaches it, exact steps, expected result, gotchas). Start with the 3 to 8 most important flows.
 6. **Security products:** record the product purpose, the authorized-use statement and the local lab targets used for testing, so agents neither refuse legitimate work nor touch real systems (`build-security-tooling`).
 7. **AI products:** record the eval command, the eval-set location and the model configuration file (`build-ai-feature`).
-8. **Prove each command runs.** Run the whole path once: start, health check, drive one feature, capture evidence, clean up, confirm the evidence remains. Fix the skill until it passes.
+8. **Set the bar once, with numbers.** Measure where the repo is today (coverage, lint warnings, type errors, bundle or response size) and record each as a floor in the repo's AGENTS.md. A floor only moves toward better; lowering one is an owner decision. Where the repo's linter allows it, ban new suppressions in code.
+9. **Prove each command runs.** Run the whole path once: start, health check, drive one feature, capture evidence, clean up, confirm the evidence remains. Fix the skill until it passes.
 
 ## Refresh mode
 Compare each feature file with the current code and drive the feature. Classify each failure: doc drift (fix the doc), harness gap (fix the helper), product regression (report it; never edit the doc to match broken behavior).

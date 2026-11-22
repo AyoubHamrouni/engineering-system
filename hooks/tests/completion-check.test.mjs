@@ -56,6 +56,21 @@ test('spec block respects stop_hook_active', () => {
   assert.equal(run([tool('Edit', { file_path: f })], { stop_hook_active: true }), null);
 });
 
+const sup = (n, o = '') => tool('Edit', { file_path: '/p/src/a.js', old_string: o, new_string: n });
+test('added suppression blocks, even after a test run', () => {
+  const r = run([text, sup('// @ts-ignore\nx()'), bash('npm test')]);
+  assert.equal(r?.decision, 'block'); assert.match(r.reason, /check suppression \(a\.js\)/);
+});
+test('suppression with shortcut comment, or already present, or from an earlier turn allows', () => {
+  assert.equal(run([sup('x() // eslint-disable-line shortcut: legacy api, remove with v2'), bash('npm test')]), null);
+  assert.equal(run([sup('// @ts-ignore\ny()', '// @ts-ignore\nx()'), bash('npm test')]), null);
+  assert.equal(run([sup('it.skip("a")'), bash('npm test'), text]), null);
+});
+test('MultiEdit suppression blocks', () => {
+  const m = tool('MultiEdit', { file_path: '/p/src/a.js', edits: [{ old_string: 'a', new_string: 'b' }, { old_string: 'c', new_string: '# noqa' }] });
+  assert.equal(run([text, m, bash('npm test')])?.decision, 'block');
+});
+
 test('runtime on a 5 MB transcript is under 300 ms', () => {
   const filler = JSON.stringify({ type: 'user', message: { role: 'user', content: 'x'.repeat(900) } });
   const lines = [];

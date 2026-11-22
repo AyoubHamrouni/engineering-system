@@ -19,6 +19,7 @@ Prevents:
 
 ## Process
 1. Discover how the repo runs one focused test and the full suite (scripts, Makefile, CI files). Use its own commands, not a default.
+   Framework or library code: read the installed version from the dependency file, then the official documentation page for that feature at that version, and follow it. Cite the page in the commit or report. Skip it where the version cannot change the answer.
 2. Take the smallest slice that works end to end: one vertical path, not one layer.
 3. Write the test first. Run it and confirm it fails for the right reason, not for a typo or a missing import.
 4. Write the minimum code that passes.

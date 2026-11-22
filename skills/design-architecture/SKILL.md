@@ -20,8 +20,8 @@ Prevents:
 
 ## Process
 1. **Trace what exists.** Map callers, data flow and who owns each piece of state. Check how the area changed recently (`git log -p --follow` on the busiest files). Write the current shape in 10 lines or fewer.
-2. **Data shape first.** Name the core types, their invariants, and who creates, changes and reads them. Where the language allows, make illegal states unrepresentable: tagged unions, enums, required fields, parsing into trusted types at the boundary.
-3. **Draft two genuinely different shapes**, differing on at least one axis: where state lives, sync or async, push or pull, one module or split, extend or replace.
+2. **Data shape first.** Name the core types (terms and decision records: `domain.md` in this folder), their invariants, and who creates, changes and reads them. Where the language allows, make illegal states unrepresentable: tagged unions, enums, required fields, parsing into trusted types at the boundary.
+3. **Draft two genuinely different shapes**, differing on at least one axis: where state lives, sync or async, push or pull, one module or split, extend or replace. If paper cannot separate them, build a throwaway prototype first (`prototype.md` in this folder).
 4. **Compare on four points:** what callers must know (less is better), how many places change for the next likely change, whether it can be tested at a real seam, how it behaves on failure. Pick one and write one line on why the other lost.
 5. **Classify each choice.** Two-way door: decide and move on. One-way door (public API, persisted format, external contract, vendor choice): record it, get an independent review per the rules page, and record business commitments that are not one-way doors under Decisions.
 

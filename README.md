@@ -13,7 +13,7 @@ It targets Claude Code (full support) and Codex (rules, skills, agents, guard ho
 | Path | Purpose | Loaded |
 |---|---|---|
 | `core/AGENTS.md` | Global operating rules: judgment, depth tiers, evidence, recovery, authority, reporting | Always (~2.2k tokens) |
-| `skills/<name>/SKILL.md` | 19 situational skills (Agent Skills format) | Description always; body on demand |
+| `skills/<name>/SKILL.md` | 22 situational skills (Agent Skills format) | Description always; body on demand |
 | `skills/<name>/*.md` | Detail referenced by a skill | Only when the skill points to it |
 | `agents/` | `reviewer` and `investigator` subagent definitions (Claude Code format; adapters translate) | When delegated to |
 | `hooks/` | `guard-command` (ask-first commands) and `completion-check` (verify before stopping) | Event-driven |
@@ -22,7 +22,7 @@ It targets Claude Code (full support) and Codex (rules, skills, agents, guard ho
 | `evals/` | Scenarios, harness and results comparing against baseline agents | Validation |
 
 ## Skills
-19 skills: 14 model-invoked and 5 owner-invoked (marked). Owner-invoked skills cost no context until typed; `deliver-change` calls the model-invoked ones by name, so they do not depend on routing. What gets in: `SCOPE.md`.
+22 skills: 14 model-invoked and 8 owner-invoked (marked). Owner-invoked skills cost no context until typed; `deliver-change` calls the model-invoked ones by name, so they do not depend on routing. What gets in: `SCOPE.md`.
 | Phase | Skill | Use when |
 |---|---|---|
 | Define | `clarify-intent` (owner-invoked) | The owner wants to be interviewed or to shape an idea |
@@ -42,10 +42,13 @@ It targets Claude Code (full support) and Codex (rules, skills, agents, guard ho
 | Run | `coordinate-agents` | Parallel or delegated work |
 | Run | `deliver-change` (owner-invoked) | Run a task end to end by tier, calling the skills by name |
 | Run | `checkpoint-and-resume` | Pausing, handing off, resuming, crossing a phase boundary |
+| Define | `chart-the-way` (owner-invoked) | Work too big for one session: a map of decision tickets |
+| Define | `draft-questionnaire` (owner-invoked) | A decision only someone else can answer |
+| Run | `pick-a-move` (owner-invoked) | Which owner-invoked move to run |
 | Run | `setup-repo-verification` (owner-invoked) | One-time setup so agents can run and drive a repo |
 | Run | `improve-the-system` (owner-invoked) | Turning repeated mistakes into checks or rule edits |
 
-Licensed under MIT (see `LICENSE`). Maintainers: see `skills/improve-the-system/authoring.md` and `templates/SKILL.md`.
+Licensed under MIT (see `LICENSE`); derived ideas are credited in `NOTICE`. Maintainers: see `skills/improve-the-system/authoring.md` and `templates/SKILL.md`.
 
 ## Install
 Nothing is installed automatically. The installer is a dry run by default and backs up every path it touches to `~/.engineering-system-backup/<timestamp>/`.

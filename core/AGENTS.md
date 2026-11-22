@@ -38,7 +38,7 @@ Acceptance criteria are checkboxes. Tick each one with its evidence before repor
 - Verify: prove it works, measure performance → `verify-work`; something broke → `debug-root-cause`.
 - Review: any change before handoff → `review-change`; security-sensitive → `secure-change`; whole-repo health → `audit-repo`.
 - Ship: commits, PRs, CI, release, observability → `ship-release`; callers or stored data affected → `migrate-and-refactor`.
-- Run: helper agents → `coordinate-agents`; context low, stopping or crossing a phase → `checkpoint-and-resume`; the owner types `deliver-change` to run a task end to end by tier.
+- Run: helper agents → `coordinate-agents`; context low, stopping or crossing a phase → `checkpoint-and-resume`; the owner types `deliver-change` to run a task end to end by tier; other moves: `chart-the-way`, `draft-questionnaire`, `pick-a-move`.
 
 Before Standard or Deep work in one of these situations, load its skill first: it holds the checks this work is judged by. Skip skills on Light work. Suggest the owner-invoked ones (`setup-repo-verification`, `improve-the-system`) when they fit.
 

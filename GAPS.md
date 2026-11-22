@@ -19,6 +19,19 @@ What the superpowers plugin had that these skills lacked, where it was added, an
 | Admission bar: observed failure plus measured gain | `SCOPE.md` | Not enforced by lint; the A/B runs are manual |
 | Context hygiene at phase boundaries | `checkpoint-and-resume/boundaries.md` | The 150k figure is an outside claim, unmeasured here |
 
+## Adopted from the second pass (2026-11-22)
+| Gap | Added in | Still different |
+|---|---|---|
+| Glossary and decision-record rules | `design-architecture/domain.md` | No multi-context tooling beyond a map file |
+| Throwaway prototype to answer a design question | `design-architecture/prototype.md` | No templates for the logic or UI variants |
+| Quality floors that only move up; suppression watch | `setup-repo-verification` step 8, `hooks/completion-check.mjs` | Edit/MultiEdit only; Write is not diffed |
+| Session retrospective categories | `improve-the-system` step 1 | No new move: it extends the existing one |
+| Docs-cited framework code | `build-in-slices` step 1 | No fetch tooling |
+| Map of decision tickets for large work | `chart-the-way` | Files in `.agent-work`, no issue tracker |
+| Questionnaire for someone else | `draft-questionnaire` | Does not send it |
+| Accessibility audit with pinned tools | `build-ui/accessibility.md` | No bundled script |
+| Router over the moves | `pick-a-move` | Static table |
+
 Not adopted, pending an A/B: anti-rationalization tables, red-flag lists, personas, Osmani's mandatory spec gate with a stop after each phase.
 
 Intentionally not copied: "invoke a skill before any response" (conflicts with lean-by-default), and mandatory brainstorming before all creative work.

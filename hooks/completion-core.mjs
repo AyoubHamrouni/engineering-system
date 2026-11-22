@@ -15,3 +15,15 @@ export function uncheckedCriteria(text) {
   return m ? (m[1].match(/^\s*[-*]\s+\[ \]/gm) || []).length : 0;
 }
 export const specReason = (p, n) => `Spec ${p} has ${n} unchecked acceptance criteria. Check each one and mark it \`- [x] … — <evidence>\`, or move it to Out of scope with a reason.`;
+
+// Check suppressions: an Edit that adds one is a weakened bar unless it carries the charter's `shortcut:` comment.
+// shortcut: Edit/MultiEdit only; a Write over an existing file cannot be diffed, so it is not inspected.
+export const SUPPRESS = /@ts-ignore|@ts-expect-error|eslint-disable|#\s*noqa|#\s*type:\s*ignore|@pytest\.mark\.(skip|xfail)|\b(it|test|describe)\.skip\(|\bxit\(|\bt\.Skip\(|#\[allow\(/;
+export function addsSuppression(input) {
+  const pairs = Array.isArray(input?.edits) ? input.edits : [input ?? {}];
+  return pairs.some((e) => {
+    const added = String(e.new_string ?? '');
+    return SUPPRESS.test(added) && !SUPPRESS.test(String(e.old_string ?? '')) && !/shortcut:/.test(added);
+  });
+}
+export const suppressReason = (files) => `This turn added a check suppression (${files.join(', ')}). Fix the cause, or add a \`shortcut: <limit>, <when to upgrade>\` comment and log it under Decisions.`;
