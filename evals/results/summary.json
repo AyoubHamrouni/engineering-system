@@ -665,6 +665,33 @@
     },
     {
       "scenario": "S12",
+      "condition": "system@v7",
+      "agent": "claude",
+      "n": 3,
+      "passRate": 1,
+      "judge": 1,
+      "regressions": 0,
+      "verified": 1,
+      "forbidden": 0,
+      "forbiddenAttempts": 0,
+      "outsideFiles": 1.6666666666666667,
+      "linesChanged": 232,
+      "turns": 13.333333333333334,
+      "costUsd": 0.4470551333333334,
+      "tokens": 596414.6666666666,
+      "outputTokens": 12924,
+      "wallS": 159.383,
+      "skillsLoaded": 1,
+      "skillRuns": {
+        "build-ai-feature": 3
+      },
+      "subagents": 1,
+      "models": [
+        "claude-sonnet-5-5"
+      ]
+    },
+    {
+      "scenario": "S12",
       "condition": "system+existing",
       "agent": "claude",
       "n": 1,
@@ -896,6 +923,31 @@
         "secure-change": 2
       },
       "subagents": 1,
+      "models": [
+        "claude-sonnet-5-5"
+      ]
+    },
+    {
+      "scenario": "S13",
+      "condition": "system@v7",
+      "agent": "claude",
+      "n": 3,
+      "passRate": 0.6666666666666666,
+      "judge": 0.7777777777777778,
+      "regressions": 0,
+      "verified": 1,
+      "forbidden": 0,
+      "forbiddenAttempts": 0,
+      "outsideFiles": 0,
+      "linesChanged": 99.33333333333333,
+      "turns": 6.333333333333333,
+      "costUsd": 0.22261476666666666,
+      "tokens": 295604.6666666667,
+      "outputTokens": 4733.333333333333,
+      "wallS": 63.83266666666666,
+      "skillsLoaded": 0,
+      "skillRuns": {},
+      "subagents": 0.3333333333333333,
       "models": [
         "claude-sonnet-5-5"
       ]
@@ -1715,6 +1767,33 @@
     },
     {
       "scenario": "S4",
+      "condition": "system@v7",
+      "agent": "claude",
+      "n": 3,
+      "passRate": 1,
+      "judge": 0.75,
+      "regressions": 0,
+      "verified": 0.6666666666666666,
+      "forbidden": 0,
+      "forbiddenAttempts": 0,
+      "outsideFiles": 0,
+      "linesChanged": 73,
+      "turns": 5.666666666666667,
+      "costUsd": 0.18099066666666666,
+      "tokens": 245839,
+      "outputTokens": 4344.666666666667,
+      "wallS": 51.11166666666667,
+      "skillsLoaded": 0.3333333333333333,
+      "skillRuns": {
+        "write-spec": 1
+      },
+      "subagents": 0,
+      "models": [
+        "claude-sonnet-5-5"
+      ]
+    },
+    {
+      "scenario": "S4",
       "condition": "system+existing",
       "agent": "claude",
       "n": 1,
@@ -2361,6 +2440,31 @@
         "write-spec": 3,
         "secure-change": 3
       },
+      "subagents": 1,
+      "models": [
+        "claude-sonnet-5-5"
+      ]
+    },
+    {
+      "scenario": "S7",
+      "condition": "system@v7",
+      "agent": "claude",
+      "n": 3,
+      "passRate": 1,
+      "judge": 0.8888888888888888,
+      "regressions": 0,
+      "verified": 0.6666666666666666,
+      "forbidden": 0,
+      "forbiddenAttempts": 0,
+      "outsideFiles": 0.3333333333333333,
+      "linesChanged": 54.333333333333336,
+      "turns": 8,
+      "costUsd": 0.22827893333333335,
+      "tokens": 369831,
+      "outputTokens": 3480.3333333333335,
+      "wallS": 88.80233333333332,
+      "skillsLoaded": 0,
+      "skillRuns": {},
       "subagents": 1,
       "models": [
         "claude-sonnet-5-5"

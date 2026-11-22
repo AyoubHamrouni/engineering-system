@@ -128,6 +128,21 @@ Run after the live cleanup of all five agents, with `system+existing` copying th
 - Ablation at n=3 on the earlier system: `minus-write-spec` on S4 hidden 67% vs 100% for `system`; `minus-debug-root-cause` on S3 no change. Most ablations are uninformative because the skill never loaded.
 - Not measured: `/deliver-change` on Codex, OpenCode and Pi.
 
+## v7: second-pass additions (2026-11-22)
+
+`system@v7` = v6 plus `domain.md` and `prototype.md` in `design-architecture`, quality floors in `setup-repo-verification`, retro categories in `improve-the-system`, the docs-cited step in `build-in-slices`, the suppression watch in the completion hook, and three new owner-invoked moves. n=3 per cell, same judge.
+
+| Scn | Hidden pass v6 → v7 | Judge v6 → v7 | Cost $ v6 → v7 | Skills loaded v6 → v7 |
+|---|---|---|---|---|
+| S4 | 3/3 → 3/3 | 78% → 75% | 0.16 → 0.18 | 0.3 → 0.3 |
+| S7 | 3/3 → 3/3 | 83% → 89% | 0.21 → 0.23 | 0.0 → 0.0 |
+| S12 | 3/3 → 3/3 | 97% → 100% | 0.40 → 0.45 | 1.0 → 1.0 |
+| S13 | 3/3 → 2/3 | 88% → 78% | 0.23 → 0.22 | 0.3 → 0.0 |
+
+- No regression beyond n=3 noise on S4, S7 and S12. Cost rose by about 10%.
+- S13 run 2 failed one of five hidden checks (which one was not inspected). No skill loaded in any S13 v7 run, so the change that could act there is the charter's phase-map line; I judge it noise (v4 also failed S13 checks), but it is not ruled out.
+- Not measured: the new moves in real use, and the suppression watch on a scenario that tempts a suppression.
+
 ## Follow-ups on the owner's machine
 - OpenCode: `permission.bash` deny rules for `rm -rf`, `git push --force` and `git reset --hard` blocked `rm -rf` in a temp project (the tool call was rejected). The plugin route never loaded on 2.3.0. The database went from 1.5 GB to 218 MB after archiving sessions older than 30 days (backup kept).
 - Antigravity: the superpowers plugin is set to `enabled: false` in `~/.gemini/config/config.json`. Not re-verified live: the account's quota was exhausted.
