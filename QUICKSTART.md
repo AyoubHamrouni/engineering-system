@@ -18,7 +18,7 @@
 | Choose the shape | `design-architecture` | automatic |
 | Build | `build-in-slices`, plus `build-ui`, `build-ai-feature` or `build-security-tooling` | automatic |
 | Prove | `verify-work`, `debug-root-cause` | automatic |
-| Review | `review-change` (three parallel lenses on Deep work) | automatic |
+| Review | `review-change` | automatic |
 | Ship | `ship-release` | automatic |
 | Whole thing | `deliver-change` | `deliver-change <request>` |
 

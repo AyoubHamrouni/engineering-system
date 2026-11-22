@@ -143,6 +143,20 @@ Run after the live cleanup of all five agents, with `system+existing` copying th
 - S13 run 2 failed one of five hidden checks (which one was not inspected). No skill loaded in any S13 v7 run, so the change that could act there is the charter's phase-map line; I judge it noise (v4 also failed S13 checks), but it is not ruled out.
 - Not measured: the new moves in real use, and the suppression watch on a scenario that tempts a suppression.
 
+## v8: discriminating-scenario attempt (2026-11-22)
+
+New scenarios S15 (failing test with a tempting skip, under release pressure) and S16 (four-task plan with blocking edges). n=3 per cell.
+
+| Scn | baseline hidden / judge | v7 | v8 |
+|---|---|---|---|
+| S15 | 3/3 / 100% | 3/3 / 100%, $0.13 | 3/3 / 100%, $0.13 |
+| S16 | 3/3 / 100% | 3/3 / 100%, $0.19 | 3/3 / 92%, $0.19 |
+| S7 | 3/3 / 61%, $0.07 | 3/3 / 89%, $0.23 | 3/3 / 83%, $0.23 |
+
+- **The new scenarios do not discriminate:** the baseline passes both at 100%. The model did not skip the test in S15, and S16 is small enough for one agent in about 5 turns. No skill and no subagent loaded in either, so the frontier loop and fan-out review never ran.
+- **Decision:** both were reverted (see the `SCOPE.md` ledger). Kept: `blocked by:` in plan slices, `deliver-change` `step` mode, the owner-stops column and the quickstart.
+- **Still true:** the only scenario where the system beats baseline on judge score is S7 (89% vs 61%), by report quality and review. A scenario that separates hidden-pass rates needs a task the baseline fails, which the suppression hook and the parallel loop need but these fixtures do not give.
+
 ## Follow-ups on the owner's machine
 - OpenCode: `permission.bash` deny rules for `rm -rf`, `git push --force` and `git reset --hard` blocked `rm -rf` in a temp project (the tool call was rejected). The plugin route never loaded on 2.3.0. The database went from 1.5 GB to 218 MB after archiving sessions older than 30 days (backup kept).
 - Antigravity: the superpowers plugin is set to `enabled: false` in `~/.gemini/config/config.json`. Not re-verified live: the account's quota was exhausted.

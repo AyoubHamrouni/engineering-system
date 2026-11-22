@@ -17,3 +17,5 @@ Append one row per rejected proposal, with the evidence.
 
 | Date | Change | Evidence | Outcome |
 |---|---|---|---|
+| 2026-11-22 | Task-graph frontier loop in `coordinate-agents` | S16 (4-task plan with edges), n=3: baseline, v7 and v8 all 100% hidden; no skill or subagent loaded; cost equal | Reverted. Needs a scenario too big for one session before it can show a gain. `blocked by:` stays in plans |
+| 2026-11-22 | Three-lens fan-out review in `review-change` | S7, n=3: v8 judge 83% vs v7 89%, one reviewer both times (the fan-out never fired); cost $0.23 both | Reverted. Unmeasured; revisit with a diff large enough to need it |
