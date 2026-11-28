@@ -1,7 +1,7 @@
 ---
 id: 2026-11-28-playbook-v1
-status: draft
-approved_by:
+status: approved
+approved_by: owner (chat, 2026-11-28)
 links:
   intent: docs/changes/2026-11-28-playbook-v1/intent.md
   reference: docs/analysis/2026-11-26-anthropic-sdlc-playbook.md
