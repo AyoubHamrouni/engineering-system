@@ -12,6 +12,8 @@ It targets Claude Code (full support) and Codex (rules, skills, agents, guard ho
 ## Layout
 | Path | Purpose | Loaded |
 |---|---|---|
+| `PLAYBOOK.md` | For people: the SDLC loop, principles, tiers, gates, evidence and roadmap | Never (not agent context) |
+| `docs/decisions/` | Decision records for one-way doors | Never |
 | `core/AGENTS.md` | Global operating rules: judgment, depth tiers, evidence, recovery, authority, reporting | Always (~2.2k tokens) |
 | `skills/<name>/SKILL.md` | 22 situational skills (Agent Skills format) | Description always; body on demand |
 | `skills/<name>/*.md` | Detail referenced by a skill | Only when the skill points to it |
