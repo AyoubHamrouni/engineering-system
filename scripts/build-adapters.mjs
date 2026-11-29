@@ -22,7 +22,10 @@ const json = (o) => JSON.stringify(o, null, 2) + '\n';
 // ---- Claude Code
 put('adapters/claude-code/settings.hooks.json', json({
   hooks: {
-    PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: `node ${PH}/hooks/guard-command.mjs` }] }],
+    PreToolUse: [
+      { matcher: 'Bash', hooks: [{ type: 'command', command: `node ${PH}/hooks/guard-command.mjs` }] },
+      { matcher: 'Edit|Write|MultiEdit|NotebookEdit', hooks: [{ type: 'command', command: `node ${PH}/hooks/guard-edit.mjs` }] },
+    ],
     Stop: [{ hooks: [{ type: 'command', command: `node ${PH}/hooks/completion-check.mjs` }] }],
     UserPromptSubmit: [{ hooks: [{ type: 'command', command: `node ${PH}/hooks/skill-hint.mjs` }] }],
   },
