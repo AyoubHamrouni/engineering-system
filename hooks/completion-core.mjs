@@ -8,7 +8,7 @@ export const isCodeFile = (p) => typeof p === 'string' && p !== '' && !NON_CODE.
 
 
 // Spec acceptance criteria: a spec written or edited this session must not end with unchecked criteria.
-export const SPEC_PATH = /(^|\/)(\.agent-work\/[^/]+\/spec\.md|docs\/specs\/[^/]+\.md)$/;
+export const SPEC_PATH = /(^|\/)(\.agent-work\/[^/]+\/spec\.md|docs\/specs\/[^/]+\.md|docs\/changes\/[^/]+\/spec\.md)$/;
 export const isSpecFile = (p) => typeof p === 'string' && SPEC_PATH.test(p);
 export function uncheckedCriteria(text) {
   const m = text.match(/^##\s+Acceptance criteria\s*$([\s\S]*?)(?=^##\s|(?![\s\S]))/mi);

@@ -36,9 +36,9 @@ test('missing transcript never blocks', () => {
   const r = spawnSync(process.execPath, [HOOK], { input: JSON.stringify({ transcript_path: '/nonexistent' }), encoding: 'utf8' });
   assert.equal(r.status, 0); assert.equal(r.stdout, '');
 });
-function specRun(body, { edited = true, session = 's1' } = {}) {
+function specRun(body, { edited = true, session = 's1', rel = '.agent-work/x/spec.md' } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'spec-'));
-  const f = path.join(dir, '.agent-work/x/spec.md');
+  const f = path.join(dir, rel);
   fs.mkdirSync(path.dirname(f), { recursive: true });
   fs.writeFileSync(f, body);
   return run(edited ? [tool('Write', { file_path: f })] : [text, bash('ls')]);
@@ -47,6 +47,13 @@ test('spec with unchecked criteria blocks once, naming path and count', () => {
   const r = specRun('# T\n## Acceptance criteria\n- [ ] a\n- [x] b — ok\n- [ ] c\n## Out of scope\n- [ ] not a criterion\n');
   assert.equal(r?.decision, 'block'); assert.match(r.reason, /spec\.md has 2 unchecked acceptance criteria/);
 });
+const CHANGE = 'docs/changes/2026-11-28-x/spec.md';
+test('docs/changes spec with an unchecked criterion blocks the stop', () => {
+  const r = specRun('---\nid: 2026-11-28-x\n---\n## Acceptance criteria\n### Group\n- [ ] a\n- [x] b — ok\n', { rel: CHANGE });
+  assert.equal(r?.decision, 'block'); assert.match(r.reason, /spec\.md has 1 unchecked acceptance criteria/);
+});
+test('docs/changes spec with every criterion ticked allows', () =>
+  assert.equal(specRun('## Acceptance criteria\n- [x] a — ok\n', { rel: CHANGE }), null));
 test('fully checked spec allows', () => assert.equal(specRun('## Acceptance criteria\n- [x] a — ok\n\n## Plan\n- [ ] later\n'), null));
 test('spec not touched this session allows', () => assert.equal(specRun('## Acceptance criteria\n- [ ] a\n', { edited: false }), null));
 test('spec without the heading allows', () => assert.equal(specRun('# T\n- [ ] a\n'), null));

@@ -76,6 +76,7 @@ Before Standard or Deep work in one of these situations, load its skill first: i
   - changing secrets, credentials, permissions or auth configuration;
   - disabling or weakening a security control;
   - changing licenses;
+  - approving a Deep spec;
   - one-way-door commitments: public API contracts, persisted data formats, vendor lock-in.
 
 The owner can grant a standing exception in plain words ("staging deploys are fine today"). If you are unsure whether an action is act, act-then-report or ask-first, treat it as ask first. When an ask-first step blocks the request, finish everything up to it, then end with a decision brief: what is ready and verified, what the step would do, its risk, and your recommendation.
@@ -93,6 +94,6 @@ Lead with the outcome. Then give these parts, omitting any that are empty:
 Use plain words and explain a term the first time. No narration, restating or padding. Put code, commands and paths in backticks. The last line always says what was skipped or not checked, and any risk.
 
 ## Work files
-- **Specs**: full specs in `docs/specs/` in the repo, unless the repo has its own convention. Lite specs live in `.agent-work/<slug>/spec.md`.
-- **Scratch** (plans, logs, handoffs): `.agent-work/<task-slug>/`, kept out of git through `.git/info/exclude`.
+- **Committed artifacts**: `docs/changes/<YYYY-MM-DD>-<slug>/` holds `intent.md` and `spec.md` (with its plan) for each Standard or Deep change that ends in a PR, unless the repo has its own convention. `docs/decisions/` holds decision records and `docs/incidents/` incident records.
+- **Scratch** (logs, handoffs, maps): `.agent-work/<task-slug>/`, kept out of git through `.git/info/exclude`.
 - **Repo facts** (commands, conventions, system map) live in the repo's own AGENTS.md.
