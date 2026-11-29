@@ -1,12 +1,15 @@
 # The Playbook
 
-How this system runs software delivery with AI agents, and why. This page is written for people. Agents load `core/AGENTS.md` and the skills instead, and nothing on this page is in their context.
+The master design of this engineering system: the stages, the plays in each stage, and for each play its artifact, gate, skill, deterministic control and measure.
 
-Where it is heading: a reference for an AI-native SDLC (software development lifecycle) that can grow, step by step, into a software factory. In a factory, stages run as automated jobs, and humans hold the gates.
+## 1. What this is
+This page is the design. The skills, the rules page (`core/AGENTS.md`), hooks, CI and the repo kit are how agents carry it out. Agents load the skills and the rules page, never this file. A skill, rule or hook exists because a play needs it (`SCOPE.md`).
 
-Background reading: `docs/analysis/2026-11-26-anthropic-sdlc-playbook.md` compares this system with Anthropic's "AI-Native SDLC Playbook". Ideas from it are adopted below only where they hold up.
+Where it is heading: an AI-native SDLC (software development lifecycle) that grows, step by step, into a software factory. In a factory, stages run as automated jobs and humans hold the gates. Claude Code is the first-class runtime. Other agents get the rules and skills, best effort (`adapters/CAPABILITIES.md`).
 
-## 1. Principles
+Background: `docs/analysis/2026-11-26-anthropic-sdlc-playbook.md` compares this system with Anthropic's "AI-Native SDLC Playbook". Ideas are adopted only where they hold up (`GAPS.md`), and the rest is logged in `SCOPE.md`.
+
+## 2. Principles
 Each principle comes with the reason it is here.
 
 1. **Writing code is cheap, so the work moves to the edges of it.** The slow parts are now deciding what to build, proving it works, and approving it, so that is where the process spends its effort.
@@ -17,89 +20,171 @@ Each principle comes with the reason it is here.
 6. **The strongest boundary is capability.** Command filters can be worked around. An agent that holds no production credentials cannot deploy to production. Guards are a convenience on top of that boundary, not a replacement for it.
 7. **Humans own judgment, and agents own execution.** The owner sets goals and makes the decisions that are hard to reverse. Agents do everything local and reversible without asking, and the authority list says exactly where they must stop.
 8. **Separation of duties survives automation.** The agent that writes a change does not approve it. Review uses a reviewer with fresh context (and another vendor's model when one is available), and approval stays with a human.
-9. **Nothing joins the system without evidence.** A new rule or skill needs an observed failure and a measured gain over a bare agent (`SCOPE.md`). Most additions to agent instructions do nothing, and this system's own evals show it (`VALIDATION.md`).
+9. **Nothing joins the system without a reason and a check.** A skill exists because a play needs it. Evals then check that its wording works and that it causes no regression. Most additions to agent instructions do nothing, and this system's own evals show it (`VALIDATION.md`).
 10. **Fix the environment before adding instructions.** When a mistake repeats, the first choice is a change in structure, then a lint, then a test, and only last a sentence of prose.
 
-## 2. The loop
-Software moves through six stages. The loop closes when something learned in production, or in the system's own runs, becomes the next intent.
+## 3. Roles
+| Role | Does | Where it is named |
+|---|---|---|
+| Owner | Sets goals; decides what is hard to reverse | the rules page |
+| Intent author | States the need in their own words | `intent.md` |
+| Spec approver | Approves a Deep spec | `approved_by` in the spec's front matter |
+| Code owner | Merges; no agent merges | CODEOWNERS and branch protection |
+| Release approver | Approves production deploys | the PR, and the deploy note |
 
-| Stage | What happens | Artifact | Gate | Skills and controls | Status today |
+When working solo, the owner holds every role. Roles are named in artifacts, so adding a teammate needs no redesign.
+
+## 4. The plays
+Six stages: Plan, Design, Build, Verify, Review, Ship, then Maintain closes the loop (what is learned in production becomes the next intent). Setup and Improve sit beside the loop. One table lists the plays. Each play then has a short section with its trigger, deterministic backing and measure.
+
+| # | Play | Stage | Skill(s) | Artifact | Gate |
 |---|---|---|---|---|---|
-| Plan | Shape the need with the owner | intent | Owner answers the interview; no formal acceptance yet | `clarify-intent`, `chart-the-way`, `draft-questionnaire` | In session. The brief is a scratch file in `.agent-work/`, not yet a committed intent |
-| Design | Define done; choose the shape | spec with its plan; a decision record for any one-way door None today: the agent proceeds on logged defaults and surfaces them in its report (target: owner accepts the spec) | `write-spec`, `design-architecture` | In session. Lite specs are scratch; full specs go to `docs/specs/` |
-| Build | Code and tests in thin vertical slices | the diff and its tests | Command guard on risky commands | `build-in-slices`, `build-ui`, `build-ai-feature`, `build-security-tooling`, `migrate-and-refactor`, `coordinate-agents`; `guard-command` hook | In session. `deliver-change` runs the phases by name |
-| Test | Prove each acceptance criterion on the real surface | evidence: ticked criteria and command output | The agent cannot stop with unverified edits or unticked criteria | `verify-work`, `debug-root-cause`, `setup-repo-verification`; `completion-check` hook | In session; the hook enforces it on Claude Code |
-| Review and ship | Independent review, then commit, PR and CI | review findings, PR with evidence and rollback | Merge to the default branch and deploys are ask-first | `review-change`, `secure-change`, `ship-release`; `reviewer` agent | In session. No CI integration and no headless review |
-| Maintain | Watch what shipped; turn problems into new intent | incident record, new intent | Owner triages | `ship-release` observability notes; `audit-repo` | **Missing for products.** For the system itself, `improve-the-system` and the eval harness play this role |
+| 1 | Capture intent | Plan | `clarify-intent` | `docs/changes/<id>/intent.md` | Accepted when the intent author is not the builder |
+| 2 | Chart large work | Plan | `chart-the-way` | map and tickets (scratch); decisions go into specs and records | none |
+| 3 | Define done | Design | `write-spec` | `docs/changes/<id>/spec.md` | Deep: spec approval (ask-first) |
+| 4 | Choose the shape | Design | `design-architecture` | `docs/decisions/NNN-*.md` for one-way doors | Independent review of one-way doors |
+| 5 | Build in slices | Build | `build-in-slices`, `build-ui`, `build-ai-feature`, `build-security-tooling`, `migrate-and-refactor`, `secure-change` | commits at green points | `guard-command`, `guard-edit` |
+| 6 | Run work in parallel | Build | `coordinate-agents` | worktrees, branches | one writer per file set |
+| 7 | Prove it | Verify | `verify-work`, `debug-root-cause` | ticked criteria with evidence | `completion-check` |
+| 8 | Review | Review | `review-change`, `reviewer` agent, `REVIEW.md`, agent-review job | findings | Must-fix resolved |
+| 9 | Ship the change | Ship | `ship-release` | PR with evidence and rollback | Human merge (branch protection) |
+| 10 | Deploy and watch | Ship | `deploy-release` | deploy note in the PR, watch window | Production deploy is ask-first; the agent holds no production credentials |
+| 11 | Triage a signal | Maintain | `triage-incident`, agent-triage job | `docs/incidents/<id>.md`, then a fix PR or a new intent, plus a regression test or eval | Production rollback is ask-first |
+| 12 | Set up a repo | Setup | `setup-repo` | AGENTS.md, verify skill, `REVIEW.md`, project hooks, CI, policy skills | none |
+| 13 | Improve the system | Improve | `improve-the-system`, `audit-repo`, evals | a check or a skill edit, with eval evidence | `SCOPE.md` |
 
-Today every stage starts with the owner typing in a session. The target is a loop where accepting an artifact (merging an intent or a spec) starts the next stage as a headless job, while the owner still holds the same gates.
+### Running the plays
+`deliver-change` runs plays 3 to 10 by tier, and takes a request, an intent path or a spec path. `checkpoint-and-resume` handles each boundary between plays: continue, subagent, clear, or hand off. Headless (no human in the session), a run that meets a gate writes the decision brief into the PR body or the report and ends there.
 
-## 3. Tiers: how much of the loop a change gets
+### Play 1. Capture intent
+- **Trigger:** a need that someone other than the builder states, or a Deep change with unclear goals.
+- **Backing:** the completion hook reads the intent's sibling spec; the template fixes the sections.
+- **Measure:** time from intent to approved spec (speed), paired with spec rewrites after approval (quality).
+
+### Play 2. Chart large work
+- **Trigger:** work too big for one session, with several decisions still open.
+- **Backing:** none; the map is scratch in `.agent-work/`.
+- **Measure:** decisions resolved per session (speed), paired with decisions reopened later (quality).
+
+### Play 3. Define done
+- **Trigger:** any Standard or Deep change that ends in a PR.
+- **Backing:** `completion-check` blocks the stop while a criterion in the spec is unticked.
+- **Measure:** time from intent to approved spec (speed), paired with criteria changed during the build (quality).
+
+### Play 4. Choose the shape
+- **Trigger:** a change that crosses modules, adds an API, a schema or a persisted format.
+- **Backing:** decision records are committed files; a one-way door gets an independent review.
+- **Measure:** decisions recorded (speed), paired with decisions reversed within a quarter (quality).
+
+### Play 5. Build in slices
+- **Trigger:** the build step of any change.
+- **Backing:** `guard-command` (risky commands) and `guard-edit` (protected paths, secrets in content), plus the repo's own tests and lint.
+- **Measure:** first-pass CI rate (speed), paired with rework after review (quality).
+
+### Play 6. Run work in parallel
+- **Trigger:** independent slices on separate file sets.
+- **Backing:** git worktrees and branches; one writer per file set.
+- **Measure:** wall-clock time per change (speed), paired with merge conflicts (quality).
+
+### Play 7. Prove it
+- **Trigger:** before any "done" claim, and any failing check.
+- **Backing:** `completion-check` (verification after edits, ticked spec criteria, no new check suppressions).
+- **Measure:** time from last edit to verified (speed), paired with defects found after merge (quality).
+
+### Play 8. Review
+- **Trigger:** Deep, security-sensitive or one-way-door work, and every PR through the agent-review job.
+- **Backing:** `REVIEW.md` in the repo; the CI agent-review job posts comments only; a human merges.
+- **Measure:** time to first review (speed), paired with defects that escaped review (quality).
+
+### Play 9. Ship the change
+- **Trigger:** work ready to leave the working tree.
+- **Backing:** CI and branch protection; no agent merges.
+- **Measure:** PR cycle time (speed), paired with reverts (quality).
+
+### Play 10. Deploy and watch
+- **Trigger:** a merged change that must reach an environment.
+- **Backing:** environment tiers (dev free, staging act-then-report, production ask-first); no production credentials for the agent.
+- **Measure:** merge-to-production time (speed), paired with rollbacks within the watch window (quality).
+
+### Play 11. Triage a signal
+- **Trigger:** production errors, alerts, an error spike after a deploy, a user bug report without a repro, a failing-CI trend.
+- **Backing:** the CI agent-triage job posts a read-only diagnosis; production rollback is ask-first.
+- **Measure:** time from signal to diagnosis (speed), paired with incidents that recur (quality).
+
+### Play 12. Set up a repo
+- **Trigger:** a repo with no verification commands, review policy or CI that agents can rely on.
+- **Backing:** the kit it writes: `REVIEW.md`, `.agent-protected-paths`, CI workflows, policy skills.
+- **Measure:** time to a green first agent change (speed), paired with checks the kit added that never fire (quality).
+
+### Play 13. Improve the system
+- **Trigger:** a failure observed in a real session or an eval trial, or a new play that needs a skill.
+- **Backing:** lint, the test suite, the eval harness, and `SCOPE.md`.
+- **Measure:** routing accuracy and trial results against the last round (speed of change), paired with regressions on touched scenarios (quality).
+
+Measures are defined now. Collecting them from git is the next plan.
+
+## 5. Tiers: how much of the loop a change gets
 The agent picks a tier from the highest of risk, uncertainty and size, and re-tiers when the evidence changes.
 
-| Tier | Typical change | Artifacts | Review |
-|---|---|---|---|
-| Light | Clear, local, reversible: a typo, a small fix, a config tweak | none; a 1–3 line report | the narrowest check |
-| Standard | A behavior change across a few files | lite spec and plan; `git diff` read before reporting | self-review against the spec |
-| Deep | Cross-cutting, data, security, ambiguous or long-running | full spec, decision records for one-way doors, checkpoints | independent `reviewer`, plus another vendor's model when available |
+| Tier | Typical change | Plays | Artifacts | Review |
+|---|---|---|---|---|
+| Light | Clear, local, reversible: a typo, a small fix, a config tweak | 5, 7 | none; a 1 to 3 line report | the narrowest check |
+| Standard | A behavior change across a few files | 3, 5, 7, 9 | lite spec (25 lines or fewer) with its plan | self-review against the spec |
+| Deep | Cross-cutting, data, security, ambiguous or long-running | 1 (when the author is not the builder), 3 (gated), 4, 5, 7, 8, 9, and 10 when deploying | intent, full spec, decision records, checkpoints | independent `reviewer`, plus another vendor's model when available |
 
-Durable artifacts live in `docs/changes/<YYYY-MM-DD>-<slug>/`, as decided in `docs/decisions/001-artifact-home.md`. Skills write there from step 2 of the roadmap on.
+## 6. Artifacts
+The chain: intent, spec (with its plan), commits, PR, deploy note, incident record, and a new intent. The chain of commits is the audit trail.
 
-## 4. Authority and controls
-**Authority** (full list in `core/AGENTS.md`):
-- **Act:** anything local and reversible.
-- **Act, then report:** feature branches, PRs, dependencies, CI config, writing migrations.
-- **Ask first:** merging to the default branch, deploying, destructive operations on non-local data, secrets and permissions, spending money, messaging people, one-way doors.
+| Artifact | Path |
+|---|---|
+| Intent | `docs/changes/<YYYY-MM-DD>-<slug>/intent.md` |
+| Spec and plan | `docs/changes/<YYYY-MM-DD>-<slug>/spec.md` |
+| Decision record | `docs/decisions/NNN-<slug>.md` |
+| Incident record | `docs/incidents/<YYYY-MM-DD>-<slug>.md` |
+| Scratch (logs, handoffs, maps, evidence captures) | `.agent-work/<task-slug>/`, git-excluded |
 
-When an ask-first step blocks the work, the agent finishes everything before it and ends with a decision brief.
+Front matter, formats and the reasoning are in `docs/decisions/001-artifact-home.md` and `docs/decisions/002-incident-records.md`. The `write-spec` template owns the front matter. Paths with `<...>` are created in product repos.
 
-**Controls, by strength:**
+## 7. Controls
+**Authority** (full list in `core/AGENTS.md`): act on anything local and reversible; act, then report for feature branches, PRs, dependencies and CI config; ask first for merging, deploying, destructive operations on non-local data, secrets and permissions, spending, messaging people, approving a Deep spec and one-way doors. When an ask-first step blocks the work, the agent finishes everything before it and ends with a decision brief.
+
+**Controls, from advisory to capability:**
 
 | Layer | Kind | Here |
 |---|---|---|
 | Rules page and skills | advisory | `core/AGENTS.md`, `skills/` |
 | Hint hook | advisory, makes the right skill load | `skill-hint` (Claude Code) |
 | Command guard | deterministic, string-level | `guard-command` (Claude Code; Codex variant unverified) |
-| Completion check | deterministic | `completion-check` (Claude Code): verification after edits, ticked spec criteria, no new check suppressions |
-| Tests, lint, quality floors | deterministic | per repo, via `setup-repo-verification` |
-| Branch protection, CI, no production credentials | deterministic, capability | per repo; **not yet set up by this system** |
+| Edit guard | deterministic | `guard-edit`: asks before edits to `.agent-protected-paths`, denies content with high-confidence secrets |
+| Completion check | deterministic | `completion-check`: verification after edits, ticked spec criteria, no new check suppressions |
+| Tests, lint, quality floors | deterministic | per repo, via `setup-repo` |
+| CI in this repo | deterministic | `.github/workflows/ci.yml`: lint, adapters check, full tests |
+| Read-only agent jobs | advisory output, read-only power | `templates/ci/agent-review.yml`, `templates/ci/agent-triage.yml`; they only post comments |
+| Branch protection, CODEOWNERS, no production credentials | capability | per repo; owner actions, listed in the PR that introduced them |
 
-## 5. Evidence and measurement
-- **Per change:** every acceptance criterion is ticked with its evidence, and the report ends with what was not checked.
-- **For the system itself:** `evals/run.mjs` runs real agents on fixture repos with and without the system, graded by hidden tests plus a blind judge. Results are in `VALIDATION.md`. Samples are small (n=1 to 3), so the numbers show direction, not proof.
-- **Lesson so far:** fixtures saturate. A bare model passes most of the single-session scenarios, so the evals that matter next span several stages (intent to merged PR), where a bare agent actually fails.
-- **For delivery (planned):** read speed metrics from git (time from intent to spec to merge, first-pass CI, rework) and always pair them with a quality counter-metric. Faster review on its own may only mean rubber-stamping.
-- **Usage:** `scripts/usage-report.mjs` shows which skills are actually used. An idle skill is a candidate for removal, not proof that it has no value.
+## 8. Measures
+Each play has a speed measure paired with a quality counter-metric (section 4). Faster review on its own may only mean rubber-stamping. For the system itself, `evals/run.mjs` runs real agents on fixture repos with and without the system, graded by hidden tests plus a blind judge (`VALIDATION.md`). Samples are small (n=1 to 3), so the numbers show direction, not proof. Fixtures saturate: a bare model passes most single-session scenarios. `scripts/usage-report.mjs` shows which skills are actually used. An idle skill is a candidate for removal, not proof that it has no value. Delivery metrics from git are defined here and collected by the next plan.
 
-## 6. How the system changes itself
-1. A failure is observed in a real session or an eval trial.
+## 9. The loop and automation
+Runs headless today: the CI `agent-review` and `agent-triage` jobs. Both are read-only and only post comments, and both skip without an API key. Everything else starts with a person in a session.
+
+Next plan: triggers between plays (a merged intent starts a spec job), delivery metrics from git, multi-stage evals (intent to merged PR on a fixture), and a Maintain loop with metric bands.
+
+## 10. Not adopted, and why
+Ten proposals from Anthropic's playbook are deliberately not adopted yet (a separate `plan.md`, a verifier subagent, plan-sync hooks, a test-file lock, an intent for every change, a string-matching deploy gate, managed settings, a chat on-call agent, metric bands, stage-to-stage triggers). Each has a row in the `SCOPE.md` ledger with the reason and when to revisit.
+
+## 11. How the system changes itself
+1. A failure is observed in a real session or an eval trial, or a play lacks a skill.
 2. `improve-the-system` picks the strongest fix: structure, then lint, then test, then a repo instruction, then a system instruction.
-3. A system edit follows `skills/improve-the-system/authoring.md` and must clear the `SCOPE.md` bar: an observed failure plus a measured gain.
-4. Rejected proposals are logged in `SCOPE.md` with their evidence, so they are not re-proposed blind.
+3. An edit follows `skills/improve-the-system/authoring.md` and the admission rule in `SCOPE.md`.
+4. Rejected proposals are logged in `SCOPE.md` with their evidence.
 
-## 7. Layers and roadmap
-| Layer | Contents | Status |
-|---|---|---|
-| 0. Doctrine | This page | done (step 1) |
-| 1. Agent runtime | Rules, skills, subagents, hooks, adapters (`adapters/CAPABILITIES.md`) | mature |
-| 2. Artifact contracts | intent and spec templates with `id`, `status`, `links` | decided (001); templates are step 2 |
-| 3. Repo kit | What a product repo receives: AGENTS.md, a review policy, verify commands, project hooks, an eval scaffold, CI | partial (`setup-repo-verification`) |
-| 4. Orchestration | Trigger → stage runner that loads each stage's skills by name → gate → next stage | missing; `deliver-change` is the in-session prototype |
-| 5. Measurement | System evals; delivery metrics from git | system evals exist; delivery metrics missing |
-
-Next steps, in order:
-1. ~~Doctrine and artifact home~~ (done).
-2. Artifact contract: templates, `clarify-intent` and `write-spec` writing to `docs/changes/`, completion hook path.
-3. CI for this repo: lint and tests first, then a cost-capped eval subset when skills, rules or hooks change.
-4. Repo kit: review policy, project hooks (test-file lock during fixes, protected paths, secret scan).
-5. First headless stage, read-only: review or CI triage.
-6. Gates as artifacts: a merged intent or spec starts the next stage.
-7. Multi-stage evals.
-8. Maintain loop on a process metric first (CI failure rate, PR cycle time).
+The playbook itself changes only by owner decision.
 
 ## Glossary
 - **Artifact:** a committed file a later stage reads (intent, spec, evidence, review, incident).
-- **Gate:** a point where work stops until a named approval exists, either in chat or, later, as a merge.
+- **Gate:** a point where work stops until a named approval exists, in chat or as a merge.
 - **Headless:** an agent run started by a trigger (CI, schedule, webhook) with no person in the session.
 - **Owner:** the person who sets goals and holds the gates.
+- **Play:** one repeatable piece of the loop, with an artifact, a gate, a skill, a control and a measure.
 - **Tier:** Light, Standard or Deep: how much of the loop a change gets.
