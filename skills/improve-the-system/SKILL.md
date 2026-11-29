@@ -20,6 +20,7 @@ Prevents:
    - **Missing check:** an automated check would have caught it. Read the repo's own check command first; an existing check that is unwired or broken is the finding.
    - **Tool economy:** an expensive tool call a cheaper one could replace.
    - **No-ops:** an instruction in a steering file that changed nothing the agent did.
+   - **Incident:** a production signal that `triage-incident` recorded: the fix is a regression test or an eval case, not a sentence.
    - **Information access:** a fact the agent needed and could not reach (dev server logs, read-only access to a service).
 2. Group by root cause, not symptom. Note one-off mistakes that are unlikely to recur, then drop them.
 3. Choose the strongest fix that works, in this order:
@@ -29,7 +30,7 @@ Prevents:
    4. **Repo instruction:** a line in the repo's AGENTS.md, for repo-specific facts.
    5. **System instruction:** an edit to a skill or the rules page, for something that applies across repos.
 4. Prove a check works: it fails on the original mistake and passes on the correct version.
-5. For a system edit, follow `authoring.md` in this folder. Name the observed failure each edit addresses, prefer changing a line to adding one, delete instructions a check now enforces, and add a new skill only for a recurring situation no skill covers, with evidence from two sessions.
+5. For a system edit, follow `authoring.md` in this folder. Name the observed failure each edit addresses, prefer changing a line to adding one, delete instructions a check now enforces, and add a skill only when a play in the playbook (PLAYBOOK.md at the repo root) needs it, citing the play, or, for a line serving no play, an observed failure with a measured gain (SCOPE.md at the repo root).
 6. After any skill edit, rerun the harmony review (`node scripts/lint.mjs`, and the cross-skill review described in `authoring.md`) and the eval scenarios relevant to the change, before and after.
 
 ## Output

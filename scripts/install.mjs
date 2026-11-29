@@ -45,7 +45,9 @@ function runUninstall() {
       const dst = path.join(HOME, p);
       fs.rmSync(dst, { recursive: true, force: true });
       fs.mkdirSync(path.dirname(dst), { recursive: true });
-      fs.cpSync(path.join(dir, 'files', p), dst, { recursive: true, verbatimSymlinks: true, preserveTimestamps: true });
+      const src = path.join(dir, 'files', p);
+      if (lst(src).isSymbolicLink()) fs.symlinkSync(fs.readlinkSync(src), dst); // cpSync fails on a dangling link
+      else fs.cpSync(src, dst, { recursive: true, verbatimSymlinks: true, preserveTimestamps: true });
     });
     for (const { from, to } of m.moved) act(`move back ${from}`, () => { fs.mkdirSync(path.dirname(path.join(HOME, from)), { recursive: true }); fs.rmSync(path.join(HOME, from), { recursive: true, force: true }); fs.renameSync(path.join(dir, 'moved', to), path.join(HOME, from)); });
     for (const d of [...m.createdDirs].reverse()) act(`remove empty dir ${d}`, () => { try { fs.rmdirSync(path.join(HOME, d)); } catch { /* not empty: leave */ } });
@@ -81,7 +83,16 @@ if (disableConflicting) {
 const symlink = (target, p) => ops.push({ kind: 'symlink', path: p, target });
 const copy = (src, p) => ops.push({ kind: 'copy', path: p, content: resolvePh(fs.readFileSync(src, 'utf8')) });
 const mergeHooks = (src, p) => ops.push({ kind: 'merge-hooks', path: p, hooks: JSON.parse(resolvePh(fs.readFileSync(src, 'utf8'))).hooks });
-const skillLinks = (dir) => { for (const s of systemSkills) symlink(path.join(ROOT, 'skills', s), path.join(HOME, dir, s)); };
+const skillLinks = (dir) => {
+  for (const s of systemSkills) symlink(path.join(ROOT, 'skills', s), path.join(HOME, dir, s));
+  // Links this system made earlier for skills that were since removed or renamed would dangle.
+  for (const n of list(path.join(HOME, dir))) {
+    const p = path.join(HOME, dir, n), cur = lst(p);
+    if (systemSkills.includes(n) || !cur?.isSymbolicLink()) continue;
+    const t = fs.readlinkSync(p);
+    if (t.startsWith(path.join(ROOT, 'skills') + path.sep) && !fs.existsSync(t)) ops.push({ kind: 'prune', path: p });
+  }
+};
 const copyDir = (srcDir, dstDir, ext) => { for (const f of list(srcDir).filter((x) => x.endsWith(ext))) copy(path.join(srcDir, f), path.join(dstDir, f)); };
 const A = (n) => path.join(ROOT, 'adapters', n);
 
@@ -131,7 +142,11 @@ function backup(p) {
   const r = rel(p);
   if (backedUp.has(r) || !lst(p)) return;
   backedUp.add(r);
-  if (apply) { const dst = path.join(BDIR, 'files', r); fs.mkdirSync(path.dirname(dst), { recursive: true }); fs.cpSync(p, dst, { recursive: true, verbatimSymlinks: true, preserveTimestamps: true }); }
+  if (apply) { const dst = path.join(BDIR, 'files', r); fs.mkdirSync(path.dirname(dst), { recursive: true }); 
+    // cpSync fails on a dangling symlink, so copy a symlink as a symlink.
+    if (lst(p).isSymbolicLink()) fs.symlinkSync(fs.readlinkSync(p), dst);
+    else fs.cpSync(p, dst, { recursive: true, verbatimSymlinks: true, preserveTimestamps: true });
+  }
   manifest.backedUp.push(r);
 }
 function createdOrBackup(p) { if (lst(p)) backup(p); else manifest.created.push(rel(p)); }
@@ -155,7 +170,11 @@ if (disableConflicting) {
 
 for (const op of ops) {
   const p = op.path;
-  if (op.kind === 'symlink') {
+  if (op.kind === 'prune') {
+    say(`  prune   ${rel(p)} (dangling link to a removed skill, backed up)`);
+    backup(p);
+    if (apply) fs.rmSync(p, { force: true });
+  } else if (op.kind === 'symlink') {
     const cur = lst(p);
     if (cur?.isSymbolicLink() && fs.readlinkSync(p) === op.target) { say(`  ok      ${rel(p)} (already linked)`); continue; }
     say(`  symlink ${rel(p)} -> ${op.target}${cur ? '   (existing backed up)' : ''}`);
@@ -203,10 +222,10 @@ else say('\nUninstall: node scripts/install.mjs uninstall --apply');
 say('\nNext steps:');
 const next = {
   'claude-code': 'Claude Code: restart the session. Check with /memory (charter import), /agents (reviewer, investigator) and /hooks.',
-  codex: 'Codex: restart codex, then review and trust the new hooks in /hooks. WARNING: Codex hook loading is unverified (see adapters/CAPABILITIES.md); until /hooks lists engineering-guard as trusted, the guard is not active on Codex. Check that AGENTS.md loads and the skills list shows all 18 skills.',
-  opencode: 'OpenCode: rules and skills only (no guard plugin, no subagents). Restart, then check that AGENTS.md loads and the skills list shows all 18 skills.',
-  antigravity: 'Antigravity: rules and skills only (no hooks). Restart, run /skills reload in the CLI, and check that AGENTS.md loads and the skills list shows all 18 skills.',
-  pi: 'Pi: rules and skills only (no guard extension, no subagents). Restart pi, then check that AGENTS.md loads and the skills list shows all 18 skills.',
+  codex: 'Codex: restart codex, then review and trust the new hooks in /hooks. WARNING: Codex hook loading is unverified (see adapters/CAPABILITIES.md); until /hooks lists engineering-guard as trusted, the guard is not active on Codex. Check that AGENTS.md loads and the skills list shows all ' + systemSkills.length + ' skills.',
+  opencode: 'OpenCode: rules and skills only (no guard plugin, no subagents). Restart, then check that AGENTS.md loads and the skills list shows all ' + systemSkills.length + ' skills.',
+  antigravity: 'Antigravity: rules and skills only (no hooks). Restart, run /skills reload in the CLI, and check that AGENTS.md loads and the skills list shows all ' + systemSkills.length + ' skills.',
+  pi: 'Pi: rules and skills only (no guard extension, no subagents). Restart pi, then check that AGENTS.md loads and the skills list shows all ' + systemSkills.length + ' skills.',
 };
 for (const a of agents) say('  - ' + next[a]);
 if (agents.includes('claude-code') && (agents.includes('opencode') || agents.length > 1))

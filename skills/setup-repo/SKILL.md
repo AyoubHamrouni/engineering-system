@@ -1,9 +1,9 @@
 ---
-name: setup-repo-verification
-description: Equip a repo so any agent can build, run, drive and verify it: the repo's AGENTS.md facts and a project-local verify skill with a feature map. Use when starting long-term work in a repo without this, or to refresh it after the app changed. Not for CI changes (`ship-release`).
+name: setup-repo
+description: Equip a repo for agents: build, run and verify facts, a verify skill, review policy, protected paths, CI and operate commands. Use when starting long-term work in a repo without this, or to refresh it. Not for one CI fix in a PR (`ship-release`).
 disable-model-invocation: true
 ---
-# Set up repo verification
+# Set up a repo
 
 Prevents:
 - agents that do not know how to build, run, drive and verify this particular app.

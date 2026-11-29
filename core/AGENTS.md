@@ -37,10 +37,11 @@ Acceptance criteria are checkboxes. Tick each one with its evidence before repor
 - Build: code in slices, tests → `build-in-slices`; user interface → `build-ui`; LLM or AI features → `build-ai-feature`; security tooling → `build-security-tooling`.
 - Verify: prove it works, measure performance → `verify-work`; something broke → `debug-root-cause`.
 - Review: any change before handoff → `review-change`; security-sensitive → `secure-change`; whole-repo health → `audit-repo`.
-- Ship: commits, PRs, CI, release, observability → `ship-release`; callers or stored data affected → `migrate-and-refactor`.
-- Run: helper agents → `coordinate-agents`; context low, stopping or crossing a phase → `checkpoint-and-resume`; the owner types `deliver-change` to run a task end to end by tier; other moves: `chart-the-way`, `draft-questionnaire`, `pick-a-move`.
+- Ship: commits, PRs, CI → `ship-release`; deploy, rollout, rollback, observability → `deploy-release`; callers or stored data affected → `migrate-and-refactor`.
+- Maintain: production errors, alerts, bug reports without a repro → `triage-incident`.
+- Run: helper agents → `coordinate-agents`; context low, stopping or crossing a phase → `checkpoint-and-resume`; the owner types `deliver-change` to run a task end to end by tier; other moves: `chart-the-way`.
 
-Before Standard or Deep work in one of these situations, load its skill first: it holds the checks this work is judged by. Skip skills on Light work. Suggest the owner-invoked ones (`setup-repo-verification`, `improve-the-system`) when they fit.
+Before Standard or Deep work in one of these situations, load its skill first: it holds the checks this work is judged by. Skip skills on Light work. Suggest the owner-invoked ones (`setup-repo`, `improve-the-system`) when they fit.
 
 ## Evidence
 - "Done" means the goal is met and verified, not that code was written.
@@ -94,6 +95,6 @@ Lead with the outcome. Then give these parts, omitting any that are empty:
 Use plain words and explain a term the first time. No narration, restating or padding. Put code, commands and paths in backticks. The last line always says what was skipped or not checked, and any risk.
 
 ## Work files
-- **Committed artifacts**: `docs/changes/<YYYY-MM-DD>-<slug>/` holds `intent.md` and `spec.md` (with its plan) for each Standard or Deep change that ends in a PR, unless the repo has its own convention. `docs/decisions/` holds decision records and `docs/incidents/` incident records.
+- **Committed artifacts**: `docs/changes/<YYYY-MM-DD>-<slug>/` holds `intent.md` and `spec.md` (with its plan) for each Standard or Deep change that ends in a PR. `docs/decisions/` holds decision records and `docs/incidents/` incident records.
 - **Scratch** (logs, handoffs, maps): `.agent-work/<task-slug>/`, kept out of git through `.git/info/exclude`.
 - **Repo facts** (commands, conventions, system map) live in the repo's own AGENTS.md.

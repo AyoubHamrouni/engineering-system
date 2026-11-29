@@ -31,3 +31,4 @@ Append one row per rejected proposal, with the evidence.
 | 2026-11-28 | Chat on-call agent (Slack) | Vendor-specific; no chat workflow yet | Not adopted. Revisit when the team runs incidents in chat |
 | 2026-11-28 | Metric bands and autonomous Maintain | No metrics store or traffic baseline yet | Next plan |
 | 2026-11-28 | Stage-to-stage triggers | Owner chose read-only jobs first | Next plan |
+| 2026-11-28 | Keep `pick-a-move` and `draft-questionnaire` as separate moves | Only six moves remain, and QUICKSTART.md and PLAYBOOK.md list them; the questionnaire is one way of capturing intent (play 1) | Removed; `draft-questionnaire` merged into `clarify-intent` step 8 |

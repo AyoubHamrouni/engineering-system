@@ -24,13 +24,13 @@ What the superpowers plugin had that these skills lacked, where it was added, an
 |---|---|---|
 | Glossary and decision-record rules | `design-architecture/domain.md` | No multi-context tooling beyond a map file |
 | Throwaway prototype to answer a design question | `design-architecture/prototype.md` | No templates for the logic or UI variants |
-| Quality floors that only move up; suppression watch | `setup-repo-verification` step 8, `hooks/completion-check.mjs` | Edit/MultiEdit only; Write is not diffed |
+| Quality floors that only move up; suppression watch | `setup-repo` (was `setup-repo-verification`) step 8, `hooks/completion-check.mjs` | Edit/MultiEdit only; Write is not diffed |
 | Session retrospective categories | `improve-the-system` step 1 | No new move: it extends the existing one |
 | Docs-cited framework code | `build-in-slices` step 1 | No fetch tooling |
 | Map of decision tickets for large work | `chart-the-way` | Files in `.agent-work`, no issue tracker |
-| Questionnaire for someone else | `draft-questionnaire` | Does not send it |
+| Questionnaire for someone else | `clarify-intent` step 8 (the `draft-questionnaire` move was merged into it, 2026-11-28) | Does not send it |
 | Accessibility audit with pinned tools | `build-ui/accessibility.md` | No bundled script |
-| Router over the moves | `pick-a-move` | Static table |
+| Router over the moves | removed 2026-11-28: `pick-a-move` (six moves remain, listed in QUICKSTART.md and PLAYBOOK.md) | n/a |
 
 Not adopted, pending an A/B: anti-rationalization tables, red-flag lists, personas, Osmani's mandatory spec gate with a stop after each phase.
 

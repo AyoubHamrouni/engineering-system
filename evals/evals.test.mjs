@@ -134,8 +134,8 @@ for (const id of fs.readdirSync(FX).sort()) {
 test('routing set shape', () => {
   const p = JSON.parse(fs.readFileSync(path.join(HERE, 'routing/prompts.json'), 'utf8'));
   const skills = new Set(fs.readdirSync(path.join(HERE, '../skills')));
-  assert.equal(p.length, 43);
-  assert.equal(p.filter((x) => x.expect === 'none').length, 15);
+  assert.equal(p.length, 49);
+  assert.equal(p.filter((x) => x.expect === 'none').length, 17);
   for (const x of p) assert.ok(x.expect === 'none' || skills.has(x.expect), x.expect);
 });
 

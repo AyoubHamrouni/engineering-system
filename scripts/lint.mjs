@@ -11,12 +11,12 @@ const flag = (n) => args.includes(n);
 const rootIdx = args.indexOf('--root');
 const ROOT = path.resolve(rootIdx >= 0 ? args[rootIdx + 1] : path.join(path.dirname(fileURLToPath(import.meta.url)), '..'));
 
-const SKILL_NAMES = ['clarify-intent', 'deliver-change', 'write-spec', 'build-in-slices', 'design-architecture', 'build-ui', 'build-ai-feature', 'build-security-tooling', 'verify-work', 'debug-root-cause', 'review-change', 'secure-change', 'audit-repo', 'ship-release', 'migrate-and-refactor', 'coordinate-agents', 'checkpoint-and-resume', 'setup-repo-verification', 'improve-the-system', 'chart-the-way', 'draft-questionnaire', 'pick-a-move'];
+const SKILL_NAMES = ['clarify-intent', 'deliver-change', 'write-spec', 'build-in-slices', 'design-architecture', 'build-ui', 'build-ai-feature', 'build-security-tooling', 'verify-work', 'debug-root-cause', 'review-change', 'secure-change', 'audit-repo', 'ship-release', 'migrate-and-refactor', 'coordinate-agents', 'checkpoint-and-resume', 'setup-repo', 'improve-the-system', 'chart-the-way', 'deploy-release', 'triage-incident'];
 const REQUIRED_SECTIONS = ['## When', '## Process', '## Done when', '## Next'];
 const NO_WAIT = /wait for (the )?(user|owner|approval|confirmation)|do not proceed until|stop and ask|confirm with the (user|owner)/i;
 const ALLOWED_SKILL_KEYS = ['name', 'description', 'disable-model-invocation', 'license', 'metadata', 'allowed-tools', 'compatibility'];
 const EXEMPT_PREFIXES = ['.agent-work/', 'docs/', 'src/', 'tests/', 'test/', 'lib/', 'app/', 'scripts/', 'packages/', 'config/', 'db/', 'migrations/', 'node_modules/', '.github/', '.claude/', '.codex/', '.agents/', '.opencode/', '.pi/', 'http:', 'https:', 'a/', 'b/', 'origin/', 'HEAD/'];
-const EXEMPT_NAMES = new Set(['CLAUDE.md', 'AGENTS.md', 'README.md', 'CHANGELOG.md', 'package.json', 'tsconfig.json', 'GEMINI.md']);
+const EXEMPT_NAMES = new Set(['CLAUDE.md', 'AGENTS.md', 'README.md', 'CHANGELOG.md', 'REVIEW.md', 'package.json', 'tsconfig.json', 'GEMINI.md']);
 const PATH_EXT = /\.(md|mjs|js|ts|json|yml|yaml|txt|sh|toml|sha256)$/;
 
 const issues = [];

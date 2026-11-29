@@ -1,33 +1,38 @@
 ---
 name: deliver-change
-description: Run a task end to end by tier, calling each skill by name. The owner types it with a request, ticket or spec path.
+description: Run a task end to end by tier, calling each play's skill by name. The owner types it with a request, an intent path or a spec path.
 disable-model-invocation: true
 ---
 # Deliver a change
 
 Prevents:
-- skipped phases on Standard or Deep work;
+- skipped plays on Standard or Deep work;
 - depending on skill routing to fire;
-- phases run out of order.
+- plays run out of order;
+- a Deep build that starts before its spec is approved.
 
 ## When
-- The owner types it with a request, a ticket or a spec path. Add `step` to stop after each phase.
+- The owner types it with a request, an intent path, a spec path or a ticket. Add `step` to stop after each play.
 
 ## Not when
 - The need is unclear and the owner wants an interview: `clarify-intent` (owner-invoked, so tell the owner to run it).
 
 ## Process
 1. Pick the tier from Depth in the rules page. Light: build, run the narrowest check, report, stop.
-2. Call the Skill tool with each skill below, by name, at its step. Do not work from memory of a skill.
-3. Standard or Deep: `write-spec`. A boundary, schema, public API or one-way door: `design-architecture` before building.
-4. Build with `build-in-slices`, plus the skill for the kind of work: `build-ui`, `build-ai-feature`, `build-security-tooling`. Auth, input, secrets, file or network access, payments, personal data or a new dependency: `secure-change`. Callers or stored data affected: `migrate-and-refactor`.
-5. `verify-work` before reporting. A failing check: `debug-root-cause`.
-6. Deep, security-sensitive or one-way-door work: `review-change`.
-7. Commit, PR, CI: `ship-release`.
-8. At each boundary between phases, call `checkpoint-and-resume` for its phase-boundary guide: continue, subagent, clear, handoff or compact.
+2. Call the Skill tool with each skill below, by name, at its step. Do not work from memory of a skill. A path to an intent or spec resumes at the play after it.
+3. Deep, with an outside author: the intent exists (`docs/changes/<id>/intent.md`) or is written from the request.
+4. Standard or Deep: `write-spec`, writing to the change folder. Deep: the spec approval is ask-first, unless the spec already says `status: approved`. End with the decision brief and run no later step.
+5. A boundary, schema, public API or one-way door: `design-architecture` before building.
+6. Build with `build-in-slices`, plus the skill for the kind of work: `build-ui`, `build-ai-feature`, `build-security-tooling`. Auth, input, secrets, file or network access, payments, personal data or a new dependency: `secure-change`. Callers or stored data affected: `migrate-and-refactor`. Independent slices: `coordinate-agents`.
+7. `verify-work` before reporting. A failing check: `debug-root-cause`.
+8. Deep, security-sensitive or one-way-door work: `review-change`.
+9. Commit, PR, CI: `ship-release`.
+10. Only when the request includes deploying: `deploy-release`.
+11. At each boundary between plays, call `checkpoint-and-resume` for its boundary guide: continue, subagent, clear, handoff or compact.
 
 ## Rules
-- Default: run every phase through, stopping only where the ask-first list says. `step`: after each phase give a two-line status and wait for the owner to say continue.
+- Default: run every play through, stopping only where the ask-first list says. `step`: after each play give a two-line status and wait for the owner to say continue.
+- Headless (no person in the session): at any gate, write the decision brief into the PR body or the report and end the run there.
 - Skip a step only with a one-line reason under Decisions.
 - The ask-first list in the rules page still applies at every step.
 

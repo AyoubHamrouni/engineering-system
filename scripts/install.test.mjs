@@ -142,3 +142,17 @@ test('antigravity gets rules at ~/.gemini/AGENTS.md and skills in ~/.gemini/conf
   assert.equal(run(h, 'uninstall', '--apply').status, 0);
   assert.equal(diff(h, before).stdout, '');
 });
+
+test('a later install removes links to skills that no longer exist, and uninstall brings them back', () => {
+  const h = fs.mkdtempSync(path.join(os.tmpdir(), 'inst-home-'));
+  const gone = path.join(ROOT, 'skills', 'removed-old-skill'); // never exists: stands for a removed skill
+  fs.mkdirSync(path.join(h, '.claude/skills'), { recursive: true });
+  fs.symlinkSync(gone, path.join(h, '.claude/skills/removed-old-skill'));
+  fs.symlinkSync('/somewhere/else/entirely', path.join(h, '.claude/skills/not-ours'));
+  assert.equal(run(h, '--agent', 'claude-code', '--apply').status, 0);
+  assert.equal(real(path.join(h, '.claude/skills/removed-old-skill')), undefined);
+  assert.ok(real(path.join(h, '.claude/skills/not-ours'))?.isSymbolicLink(), 'a foreign dangling link is left alone');
+  for (const n of fs.readdirSync(path.join(h, '.claude/skills'))) assert.ok(fs.existsSync(path.join(h, '.claude/skills', n)) || n === 'not-ours', `dangling: ${n}`);
+  assert.equal(run(h, 'uninstall', '--apply').status, 0);
+  assert.ok(real(path.join(h, '.claude/skills/removed-old-skill'))?.isSymbolicLink());
+});

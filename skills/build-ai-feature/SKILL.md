@@ -32,7 +32,7 @@ Prevents:
    - encode model output before rendering or executing it;
    - delimiters and "ignore instructions" text are not a defense. When untrusted input can change a decision (label, severity, allow), add a code-side guard (detect instruction-like input and fail safe, or never let the model alone downgrade risk) and an injection case in the evals with an obedient stub.
 7. **Tests:** unit tests stub the model at the client boundary with recorded responses. The live-model eval suite is a separate command, because it costs money.
-8. **Tracing:** per the observability guidance in `ship-release`.
+8. **Tracing:** per the observability guidance in `deploy-release`.
 
 ## Done when
 - The eval suite ran, with pass rate, spread and baseline comparison in the report.
