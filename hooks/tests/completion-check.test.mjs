@@ -54,6 +54,18 @@ test('docs/changes spec with an unchecked criterion blocks the stop', () => {
 });
 test('docs/changes spec with every criterion ticked allows', () =>
   assert.equal(specRun('## Acceptance criteria\n- [x] a — ok\n', { rel: CHANGE }), null));
+const OPEN = '## Acceptance criteria\n- [ ] a\n', PROGRAM = { rel: 'docs/specs/002-x.md' };
+test('docs/specs draft waits for approval and allows', () => {
+  assert.equal(specRun('# T\nStatus: draft (outline)\n' + OPEN, PROGRAM), null);
+  assert.equal(specRun('---\nstatus: draft\n---\n' + OPEN, PROGRAM), null);
+});
+test('docs/specs approved, or without a status, still blocks', () => {
+  assert.equal(specRun('# T\nStatus: approved\n' + OPEN, PROGRAM)?.decision, 'block');
+  assert.equal(specRun('# T\n' + OPEN, PROGRAM)?.decision, 'block');
+  assert.equal(specRun('Status: approved\n' + OPEN + 'Status: draft\n', PROGRAM)?.decision, 'block');
+});
+test('a Standard spec is built while draft, so it still blocks', () =>
+  assert.equal(specRun('---\nstatus: draft\n---\n' + OPEN, { rel: CHANGE })?.decision, 'block'));
 test('fully checked spec allows', () => assert.equal(specRun('## Acceptance criteria\n- [x] a — ok\n\n## Plan\n- [ ] later\n'), null));
 test('spec not touched this session allows', () => assert.equal(specRun('## Acceptance criteria\n- [ ] a\n', { edited: false }), null));
 test('spec without the heading allows', () => assert.equal(specRun('# T\n- [ ] a\n'), null));

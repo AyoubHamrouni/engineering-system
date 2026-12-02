@@ -14,6 +14,9 @@ export function uncheckedCriteria(text) {
   const m = text.match(/^##\s+Acceptance criteria\s*$([\s\S]*?)(?=^##\s|(?![\s\S]))/mi);
   return m ? (m[1].match(/^\s*[-*]\s+\[ \]/gm) || []).length : 0;
 }
+// A program spec in docs/specs/ is not built until the owner approves it, so a draft has nothing to tick yet.
+// Standard specs (docs/changes, .agent-work) are built while still draft and stay checked.
+export const awaitsApproval = (p, text) => /(^|\/)docs\/specs\//.test(p) && /^draft\b/i.test(text.match(/^status:\s*(.*)$/mi)?.[1] ?? '');
 export const specReason = (p, n) => `Spec ${p} has ${n} unchecked acceptance criteria. Check each one and mark it \`- [x] … — <evidence>\`, or move it to Out of scope with a reason.`;
 
 // Check suppressions: an Edit that adds one is a weakened bar unless it carries the charter's `shortcut:` comment.
