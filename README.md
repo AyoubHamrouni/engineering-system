@@ -15,7 +15,7 @@ It targets Claude Code (full support) and Codex (rules, skills, agents, guard ho
 | `PLAYBOOK.md` | The master design, for people: stages, the 13 plays with artifact, gate, skill, control and measure | Never (not agent context) |
 | `docs/decisions/`, `docs/changes/`, `docs/incidents/` | Decision records, each change's intent and spec, incident records | Never |
 | `core/AGENTS.md` | Global operating rules: judgment, depth tiers, evidence, recovery, authority, reporting | Always (~2.2k tokens) |
-| `skills/<name>/SKILL.md` | 22 situational skills (Agent Skills format) | Description always; body on demand |
+| `skills/<name>/SKILL.md` | 23 situational skills (Agent Skills format) | Description always; body on demand |
 | `skills/<name>/*.md` | Detail referenced by a skill | Only when the skill points to it |
 | `agents/` | `reviewer` and `investigator` subagent definitions (Claude Code format; adapters translate) | When delegated to |
 | `hooks/` | `guard-command` (ask-first commands), `guard-edit` (protected paths, secrets), `completion-check` (verify before stopping), `skill-hint` | Event-driven |
@@ -26,7 +26,7 @@ It targets Claude Code (full support) and Codex (rules, skills, agents, guard ho
 | `evals/` | Scenarios, harness and results comparing against baseline agents | Validation |
 
 ## Skills
-22 skills: 16 model-invoked and 6 owner-invoked (marked). Owner-invoked skills cost no context until typed; `deliver-change` calls the model-invoked ones by name, so they do not depend on routing. What gets in: `SCOPE.md`. New here: `QUICKSTART.md`.
+23 skills: 16 model-invoked and 7 owner-invoked (marked). Owner-invoked skills cost no context until typed; `deliver-change` calls the model-invoked ones by name, so they do not depend on routing. What gets in: `SCOPE.md`. New here: `QUICKSTART.md`.
 | Phase | Skill | Use when |
 |---|---|---|
 | Define | `clarify-intent` (owner-invoked) | Interview, write the intent, or draft a questionnaire for someone else |
@@ -49,6 +49,7 @@ It targets Claude Code (full support) and Codex (rules, skills, agents, guard ho
 | Run | `deliver-change` (owner-invoked) | Run a task end to end by tier, calling the skills by name |
 | Run | `checkpoint-and-resume` | Pausing, handing off, resuming, crossing a phase boundary |
 | Define | `chart-the-way` (owner-invoked) | Work too big for one session: a map of decision tickets |
+| Define | `challenge-direction` (owner-invoked) | Test a direction's assumptions against evidence and rewrite the decisions, specs and docs it overturns |
 | Run | `setup-repo` (owner-invoked) | One-time repo kit: verify skill, review policy, protected paths, CI, operate commands |
 | Run | `improve-the-system` (owner-invoked) | Turning repeated mistakes into checks or rule edits |
 

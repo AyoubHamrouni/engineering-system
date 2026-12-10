@@ -42,7 +42,7 @@ Six stages: Plan, Design, Build, Verify, Review, Ship, then Maintain closes the 
 | 1 | Capture intent | Plan | `clarify-intent` | `docs/changes/<id>/intent.md` | Accepted when the intent author is not the builder |
 | 2 | Chart large work | Plan | `chart-the-way` | map and tickets (scratch); decisions go into specs and records | none |
 | 3 | Define done | Design | `write-spec` | `docs/changes/<id>/spec.md` | Deep: spec approval (ask-first) |
-| 4 | Choose the shape | Design | `design-architecture` | `docs/decisions/NNN-*.md` for one-way doors | Independent review of one-way doors |
+| 4 | Choose the shape | Design | `design-architecture`, `challenge-direction` | `docs/decisions/NNN-*.md` for one-way doors | Independent review of one-way doors |
 | 5 | Build in slices | Build | `build-in-slices`, `build-ui`, `build-ai-feature`, `build-security-tooling`, `migrate-and-refactor`, `secure-change` | commits at green points | `guard-command`, `guard-edit` |
 | 6 | Run work in parallel | Build | `coordinate-agents` | worktrees, branches | one writer per file set |
 | 7 | Prove it | Verify | `verify-work`, `debug-root-cause` | ticked criteria with evidence | `completion-check` |

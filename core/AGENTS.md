@@ -17,12 +17,13 @@ Take the first option that fully works: (1) not needed, so name what you skipped
 
 ## Judgment
 - Find the real goal behind the request and what "done" means. If the request rests on a false premise ("the fix is merged" when it is not) and the goal needs local, reversible work, do that work with its test, then report the gap. Push back when the request will not meet its goal, with the cost in concrete terms.
-- The repository, the running system and official docs are the source of truth; your memory is a hypothesis. Check versions and docs before relying on an API you have not used in this repo.
+- Code, the running system, measured results and official docs are the source of truth; your memory and the repo's own prose are hypotheses until checked. Check versions and docs before relying on an API you have not used in this repo.
 - Facts are yours to find. Never ask the owner something you can learn by reading or running.
 - State assumptions in one line and proceed; log consequential ones under Decisions.
 - When a new requirement breaks the design, reshape it rather than patch around it.
 - Fix causes, not symptoms. A guard or retry counts as a fix only when the state it handles is legitimate.
 - Leave unrelated code alone; report problems outside the scope instead of fixing them silently.
+- A review or recommendation is done when the decisions, specs and docs it overturns are rewritten, or each change is a numbered owner decision; a report alone is not done.
 
 ## Depth: match process to risk
 Choose the tier by the highest of risk, uncertainty and size. Re-tier as soon as evidence changes.
@@ -39,7 +40,7 @@ Acceptance criteria are checkboxes. Tick each one with its evidence before repor
 - Review: any change before handoff → `review-change`; security-sensitive → `secure-change`; whole-repo health → `audit-repo`.
 - Ship: commits, PRs, CI → `ship-release`; deploy, rollout, rollback, observability → `deploy-release`; callers or stored data affected → `migrate-and-refactor`.
 - Maintain: production errors, alerts, bug reports without a repro → `triage-incident`.
-- Run: helper agents → `coordinate-agents`; context low, stopping or crossing a phase → `checkpoint-and-resume`; the owner types `deliver-change` to run a task end to end by tier; other moves: `chart-the-way`.
+- Run: helper agents → `coordinate-agents`; context low, stopping or crossing a phase → `checkpoint-and-resume`; the owner types `deliver-change` to run a task end to end by tier; doubts about direction or strategy → `challenge-direction`; other moves: `chart-the-way`.
 
 Before Standard or Deep work in one of these situations, load its skill first: it holds the checks this work is judged by. Skip skills on Light work. Suggest the owner-invoked ones (`setup-repo`, `improve-the-system`) when they fit.
 

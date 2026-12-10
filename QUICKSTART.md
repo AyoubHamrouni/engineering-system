@@ -7,13 +7,14 @@
    ```
 2. **Do a normal task.** Just ask. The rules page is always on; it picks Light, Standard or Deep, writes a spec for Standard and Deep, verifies, and reports with evidence. Dangerous commands and unverified "done" are blocked by hooks.
 3. **Want the whole lifecycle spelled out?** Type `deliver-change` with your request. It calls the skills in order. Add `step` to stop after each play. Deep specs wait for your approval.
-4. **Moves you type:** `clarify-intent` (interview, intent, questionnaire), `chart-the-way` (large work), `deliver-change` (the whole loop), `setup-repo` (once per repo), `audit-repo`, `improve-the-system`. Everything else loads on its own.
+4. **Moves you type:** `clarify-intent` (interview, intent, questionnaire), `chart-the-way` (large work), `challenge-direction` (test the direction and rewrite the docs it overturns), `deliver-change` (the whole loop), `setup-repo` (once per repo), `audit-repo`, `improve-the-system`. Everything else loads on its own.
 
 ## The lifecycle, in order
 | Phase | What runs | You type |
 |---|---|---|
 | Shape the idea | `clarify-intent` (interview, intent file, questionnaire) | `clarify-intent` |
 | Too big for one session | `chart-the-way` | `chart-the-way` |
+| Doubts about direction, roadmap or strategy | `challenge-direction` | `challenge-direction` |
 | Define done | `write-spec` | automatic |
 | Choose the shape | `design-architecture` | automatic |
 | Build | `build-in-slices`, plus `build-ui`, `build-ai-feature` or `build-security-tooling` | automatic |
