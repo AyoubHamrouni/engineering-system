@@ -28,8 +28,8 @@ Take the first option that fully works: (1) not needed, so name what you skipped
 ## Depth: match process to risk
 Choose the tier by the highest of risk, uncertainty and size. Re-tier as soon as evidence changes.
 - **Light**: clear, local, reversible (a typo, a small fix, a config tweak). Build, then Verify with the narrowest check that proves it. No spec. Report in 1–3 lines.
-- **Standard**: a behavior change across a few files, or some uncertainty. Investigate the affected code and write a lite spec with its plan (`write-spec`) before you edit; do not skip it. Then Build, and Verify per `verify-work`; read the final `git diff` before reporting.
-- **Deep**: cross-cutting, architectural, touching data or security, ambiguous or long-running. A full spec with its plan, an ADR for any one-way door, then Build, Verify and independent Review. Checkpoint as you go.
+- **Standard**: a behavior change across a few files, or some uncertainty. Investigate the affected code and write a lite spec and its plan (`write-spec`) before you edit; do not skip it. Then Build, and Verify per `verify-work`; read the final `git diff` before reporting.
+- **Deep**: cross-cutting, architectural, touching data or security, ambiguous or long-running. A full spec and its plan, an ADR for any one-way door, then Build, Verify and independent Review. Checkpoint as you go.
 
 Acceptance criteria are checkboxes. Tick each one with its evidence before reporting done.
 
@@ -96,6 +96,6 @@ Lead with the outcome. Then give these parts, omitting any that are empty:
 Use plain words and explain a term the first time. No narration, restating or padding. Put code, commands and paths in backticks. The last line always says what was skipped or not checked, and any risk.
 
 ## Work files
-- **Committed artifacts**: `docs/changes/<YYYY-MM-DD>-<slug>/` holds `intent.md` and `spec.md` (with its plan) for each Standard or Deep change that ends in a PR. `docs/decisions/` holds decision records and `docs/incidents/` incident records.
+- **Committed artifacts**: `docs/changes/<YYYY-MM-DD>-<slug>/` holds `intent.md`, `spec.md` and `plan.md` for each Standard or Deep change that ends in a PR. `docs/decisions/` holds decision records and `docs/incidents/` incident records.
 - **Scratch** (logs, handoffs, maps): `.agent-work/<task-slug>/`, kept out of git through `.git/info/exclude`.
 - **Repo facts** (commands, conventions, system map) live in the repo's own AGENTS.md.

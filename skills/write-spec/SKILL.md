@@ -24,19 +24,23 @@ Prevents:
 ## Process
 1. Read the code, data, existing specs and tests the change touches. Record facts, not guesses.
 2. Sort the unknowns. Facts you can find: go and find them. Owner decisions (product intent, business rules, money, risk appetite): pick a recommended default, mark it as a default, and list it under Decisions. Do not wait for an answer.
-3. Size the spec. Both go in the change folder `docs/changes/<YYYY-MM-DD>-<slug>/spec.md`, committed with the change when it ends in a PR (the repo's own convention wins; work that never reaches a PR keeps its spec in `.agent-work/<slug>/`). If `docs/changes/<id>/intent.md` exists, link it.
-   - **Standard**: a lite spec of 25 lines or fewer. Goal, Acceptance criteria, Out of scope, Plan.
-   - **Deep, or anything others depend on** (public API, schema, persisted format, user-facing flow): the full template below.
-4. Write it with the template below. A Deep spec starts as `status: draft`. Approving it is ask-first: end with a decision brief, and on the owner's yes record `status: approved` and `approved_by`. Light and Standard specs never wait for approval.
+3. Size the spec. One change folder, `docs/changes/<YYYY-MM-DD>-<slug>/`, holds `spec.md` and `plan.md` side by side, committed with the change when it ends in a PR (the repo's own folder convention wins, keeping the two files side by side; work that never reaches a PR keeps them in `.agent-work/<slug>/`). If `intent.md` exists in the folder, link it.
+   - **Standard**: a lite spec of 20 lines or fewer (Goal, Acceptance criteria, Out of scope) and a short `plan.md`.
+   - **Deep, or anything others depend on** (public API, schema, persisted format, user-facing flow): the full templates below.
+4. Write `spec.md`, then `plan.md`, with the templates below. A Deep spec starts as `status: draft` and becomes `planned` once its plan exists. Approving is ask-first and covers the spec and its plan together: end with a decision brief, and on the owner's yes set both to `status: approved` and record `approved_by` on the spec. Light and Standard specs never wait for approval.
 5. Check each acceptance criterion: a fresh agent can decide pass or fail without asking anyone, and it traces to the Goal. Every part of the Goal is covered by some criterion.
-6. Build from the Plan (`build-in-slices`). If you deviate, change the spec first and log one line under Decisions.
+6. Build from `plan.md` (`build-in-slices`); the spec moves to `building`. If you deviate, change the spec or plan first and log one line under Decisions.
 
-## Template
-This template owns the front matter format; `clarify-intent` writes the intent file with the same fields.
+## Templates
+These templates own the front matter format; `clarify-intent` writes the intent file with the same fields.
+
+Status lifecycle of a spec: `draft` → `planned` (plan written) → `approved` (owner's yes to spec and plan together; Deep only) → `building` → `implemented`, or `superseded` at any point. The completion hook checks criteria only on an `implemented` spec.
+
+`spec.md`:
 ```markdown
 ---
 id: <YYYY-MM-DD>-<slug>   # equals the folder name
-status: draft | approved | implemented   # approved applies to Deep only
+status: draft | planned | approved | building | implemented | superseded   # approved: Deep only
 approved_by: <name> (<chat|PR review>, <date>)   # Deep only
 links: { intent: <path>, issue: <url>, pr: <url> }
 ---
@@ -63,11 +67,19 @@ Each rejected alternative in one line.
 ## Decisions
 | Decision | Default chosen | Why | Reversible? |
 
-## Plan
-1. <slice> — check: <named test, command or observation> — blocked by: <slice numbers, or none>
-
 ## Open questions
 Each with the default you are proceeding on.
+```
+
+`plan.md`, beside it:
+```markdown
+---
+spec: <id of the spec beside it>
+status: draft | approved | superseded   # approved together with the spec
+---
+# Plan: <Title>
+
+1. <slice> — check: <named test, command or observation> — blocked by: <slice numbers, or none> — closes: <criteria>
 ```
 
 ## Rules
@@ -82,7 +94,7 @@ Each with the default you are proceeding on.
 
 ## Done when
 - Every acceptance criterion is checkable and has a mapped check.
-- Every plan slice ends in a named check.
+- Every plan slice ends in a named check, and every acceptance criterion is closed by some slice.
 - Decisions lists each default the owner may care about, so the report can surface it.
 - Later, `verify-work` ticks each criterion with evidence and `review-change` reviews against the spec. Set `status: implemented` when all are ticked.
 

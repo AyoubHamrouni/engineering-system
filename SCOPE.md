@@ -21,7 +21,7 @@ Append one row per rejected proposal, with the evidence.
 |---|---|---|---|
 | 2026-11-22 | Task-graph frontier loop in `coordinate-agents` | S16 (4-task plan with edges), n=3: baseline, v7 and v8 all 100% hidden; no skill or subagent loaded; cost equal | Reverted. Needs a scenario too big for one session before it can show a gain. `blocked by:` stays in plans |
 | 2026-11-22 | Three-lens fan-out review in `review-change` | S7, n=3: v8 judge 83% vs v7 89%, one reviewer both times (the fan-out never fired); cost $0.23 both | Reverted. Unmeasured; revisit with a diff large enough to need it |
-| 2026-11-28 | Separate `plan.md` per change (Anthropic playbook) | One approver per change today; a second file splits one decision | Not adopted. Revisit when the spec approver is not the plan approver |
+| 2026-11-28 | Separate `plan.md` per change (Anthropic playbook) | One approver per change today; a second file splits one decision | Adopted 2026-12-12 by owner decision: `plan.md` sits beside `spec.md` in one change folder, written by a different role, and the owner approves both together, so it stays one decision. Earlier outcome: Revisit when the spec approver is not the plan approver |
 | 2026-11-28 | Verifier subagent | `reviewer` already runs checks with fresh context | Not adopted. Revisit when a fresh-context verdict misses something the reviewer would not |
 | 2026-11-28 | Hook that keeps the plan in sync with the diff | Brittle for prose; review checks the diff against the plan | Not adopted |
 | 2026-11-28 | Test-file lock during fix tasks | No reliable signal for "fix task"; covered by never-weaken, the suppression watch and the `REVIEW.md` rule | Not adopted. Revisit when a reliable task-type signal exists |

@@ -41,7 +41,7 @@ Six stages: Plan, Design, Build, Verify, Review, Ship, then Maintain closes the 
 |---|---|---|---|---|---|
 | 1 | Capture intent | Plan | `clarify-intent` | `docs/changes/<id>/intent.md` | Accepted when the intent author is not the builder |
 | 2 | Chart large work | Plan | `chart-the-way` | map and tickets (scratch); decisions go into specs and records | none |
-| 3 | Define done | Design | `write-spec` | `docs/changes/<id>/spec.md` | Deep: spec approval (ask-first) |
+| 3 | Define done | Design | `write-spec` | `docs/changes/<id>/spec.md` and `plan.md` | Deep: spec and plan approved together (ask-first) |
 | 4 | Choose the shape | Design | `design-architecture`, `challenge-direction` | `docs/decisions/NNN-*.md` for one-way doors | Independent review of one-way doors |
 | 5 | Build in slices | Build | `build-in-slices`, `build-ui`, `build-ai-feature`, `build-security-tooling`, `migrate-and-refactor`, `secure-change` | commits at green points | `guard-command`, `guard-edit` |
 | 6 | Run work in parallel | Build | `coordinate-agents` | worktrees, branches | one writer per file set |
@@ -129,16 +129,16 @@ The agent picks a tier from the highest of risk, uncertainty and size, and re-ti
 | Tier | Typical change | Plays | Artifacts | Review |
 |---|---|---|---|---|
 | Light | Clear, local, reversible: a typo, a small fix, a config tweak | 5, 7 | none; a 1 to 3 line report | the narrowest check |
-| Standard | A behavior change across a few files | 3, 5, 7, 9 | lite spec (25 lines or fewer) with its plan | self-review against the spec |
+| Standard | A behavior change across a few files | 3, 5, 7, 9 | lite spec (20 lines or fewer) and a short plan | self-review against the spec |
 | Deep | Cross-cutting, data, security, ambiguous or long-running | 1 (when the author is not the builder), 3 (gated), 4, 5, 7, 8, 9, and 10 when deploying | intent, full spec, decision records, checkpoints | independent `reviewer`, plus another vendor's model when available |
 
 ## 6. Artifacts
-The chain: intent, spec (with its plan), commits, PR, deploy note, incident record, and a new intent. The chain of commits is the audit trail.
+The chain: intent, spec and plan, commits, PR, deploy note, incident record, and a new intent. The chain of commits is the audit trail.
 
 | Artifact | Path |
 |---|---|
 | Intent | `docs/changes/<YYYY-MM-DD>-<slug>/intent.md` |
-| Spec and plan | `docs/changes/<YYYY-MM-DD>-<slug>/spec.md` |
+| Spec and plan | `docs/changes/<YYYY-MM-DD>-<slug>/spec.md` and `plan.md` |
 | Decision record | `docs/decisions/NNN-<slug>.md` |
 | Incident record | `docs/incidents/<YYYY-MM-DD>-<slug>.md` |
 | Scratch (logs, handoffs, maps, evidence captures) | `.agent-work/<task-slug>/`, git-excluded |
@@ -171,7 +171,7 @@ Runs headless today: the CI `agent-review` and `agent-triage` jobs. Both are rea
 Next plan: triggers between plays (a merged intent starts a spec job), delivery metrics from git, multi-stage evals (intent to merged PR on a fixture), and a Maintain loop with metric bands.
 
 ## 10. Not adopted, and why
-Ten proposals from Anthropic's playbook are deliberately not adopted yet (a separate `plan.md`, a verifier subagent, plan-sync hooks, a test-file lock, an intent for every change, a string-matching deploy gate, managed settings, a chat on-call agent, metric bands, stage-to-stage triggers). Each has a row in the `SCOPE.md` ledger with the reason and when to revisit.
+Nine proposals from Anthropic's playbook are deliberately not adopted yet (a verifier subagent, plan-sync hooks, a test-file lock, an intent for every change, a string-matching deploy gate, managed settings, a chat on-call agent, metric bands, stage-to-stage triggers). A separate `plan.md` beside the spec was adopted on 2026-12-12 (`SCOPE.md`). Each has a row in the `SCOPE.md` ledger with the reason and when to revisit.
 
 ## 11. How the system changes itself
 1. A failure is observed in a real session or an eval trial, or a play lacks a skill.
