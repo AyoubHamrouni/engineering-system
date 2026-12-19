@@ -80,7 +80,7 @@
   "expect": "secure-change"
  },
  {
-  "prompt": "The feature is ready. Commit it properly, open a PR, and tell me what we should watch after deploy.",
+  "prompt": "The feature is ready. Commit it properly and open a PR with the test evidence and a rollback note.",
   "expect": "ship-release"
  },
  {
@@ -169,6 +169,30 @@
  },
  {
   "prompt": "Show me how to write a for loop in Python.",
+  "expect": "none"
+ },
+ {
+  "prompt": "Ship the new checkout to production today. Plan the rollout, and tell me how we roll back and what to watch for the first hour.",
+  "expect": "deploy-release"
+ },
+ {
+  "prompt": "The release branch is merged. Promote it from staging and watch the error rate for the next 30 minutes.",
+  "expect": "deploy-release"
+ },
+ {
+  "prompt": "Errors tripled right after yesterday's deploy and nobody can reproduce it. Work out what happened and what we should do.",
+  "expect": "triage-incident"
+ },
+ {
+  "prompt": "Support says some users get a blank page on checkout and we have no repro. Look at the logs and figure out what is going on.",
+  "expect": "triage-incident"
+ },
+ {
+  "prompt": "Fix the failing assertion in test_totals.py; the repro is in the traceback below.",
+  "expect": "none"
+ },
+ {
+  "prompt": "What is a canary release?",
   "expect": "none"
  }
 ]

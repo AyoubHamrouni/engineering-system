@@ -21,7 +21,7 @@ Prevents:
    ```markdown
    # Handoff: <task>
    Goal: <owner's goal and done-condition; spec path if any>
-   State: branch <name> @ <sha>; tree clean|dirty; last check: <what> → <verdict>
+   State: branch <name> @ <sha> in <worktree path (base: <branch>)>; tree clean|dirty; last check: <what> → <verdict>
    Done: <units completed, each with its verification>
    Next: <the very next action, concrete enough to start without re-deriving it>
    Then: <remaining units in order>

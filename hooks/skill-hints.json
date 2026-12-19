@@ -40,8 +40,16 @@
     "weak": ["\\b(safe|safely|secure|securely|security)\\b", "\\btokens?\\b", "\\b(upload|download)s?\\b", "\\bpermissions?\\b|\\bsession\\b|\\bpassword\\b|\\binjection\\b", "\\bnew dependenc|\\badd (a )?(package|library)\\b"]
   },
   "ship-release": {
-    "strong": ["\\b(open|create|raise) (a |the )?(PR|pull request)\\b", "\\b(CI|pipeline|github actions)\\b.*\\b(red|fail|broken|fix|sort)|\\b(red|failing) (CI|pipeline|build)", "\\bdeploy|\\broll ?out|\\brollback\\b|\\bcanary\\b", "\\bwatch after|\\bmonitor(ing)? after|\\bobservab", "\\bcommit (it|this) properly\\b|\\bchangelog\\b|\\bcut a release\\b"],
-    "weak": ["\\b(commit|branch|merge|release|tag)\\b.*\\b(it|this|properly|ready|now|version)\\b", "\\b(CI|pipeline|workflow)\\b", "\\bfeature flag\\b"]
+    "strong": ["\\b(open|create|raise) (a |the )?(PR|pull request)\\b", "\\b(CI|pipeline|github actions)\\b.*\\b(red|fail|broken|fix|sort)|\\b(red|failing) (CI|pipeline|build)", "\\bcommit (it|this) properly\\b|\\bchangelog\\b"],
+    "weak": ["\\b(commit|branch|merge|tag)\\b.*\\b(it|this|properly|ready|now)\\b", "\\b(CI|pipeline|workflow)\\b"]
+  },
+  "deploy-release": {
+    "strong": ["\\bdeploy(ing|ed)?\\b|\\bpromote\\b.*\\b(prod|production|staging)|\\bto production\\b", "\\broll ?out\\b|\\brollback\\b|\\broll back\\b|\\bcanary\\b", "\\bwatch (the )?(error|signals?|metrics)|\\bmonitor(ing)? after|\\bobservab", "\\bcut a release\\b|\\bstaged? rollout\\b"],
+    "weak": ["\\brelease\\b", "\\bfeature flag\\b", "\\bstaging\\b|\\bproduction\\b"]
+  },
+  "triage-incident": {
+    "strong": ["\\bincident\\b|\\bpost.?mortem\\b", "\\b(errors?|failures?|latency) (spiked?|tripled|doubled|jumped)|\\bspike in errors?\\b", "\\bright after (the |yesterday's |last )?deploy\\b|\\bsince (the )?(deploy|release)\\b", "\\bno repro\\b|\\bcan.?t reproduce\\b|\\bnobody can reproduce\\b", "\\balert (fired|is firing)\\b|\\bpaged\\b|\\bon.?call\\b"],
+    "weak": ["\\bproduction\\b.*\\b(error|bug|broken|down)\\b", "\\bblank page\\b|\\b500s?\\b", "\\bwhat (happened|is going on)\\b", "\\buser(s)? (report|are seeing|get)\\b"]
   },
   "migrate-and-refactor": {
     "strong": ["\\brename\\b.*\\b(everywhere|across|column|table|api)", "\\b(migrat(e|ion)|backfill)\\b", "\\bupgrade\\b.*\\b(from|to|version|major|framework|dependency)|\\b(framework|dependency) upgrade", "\\brefactor\\b", "\\bwithout breaking\\b|\\bbackwards?.compat|\\bexisting (callers|consumers|data)\\b"],

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Installer. Dry run by default. Usage:
 //   install.mjs [--agent claude-code,codex (default)|opencode|pi|antigravity|all] [--apply] [--disable-conflicting] [--home DIR]
+//   install.mjs --check [--agent ...]   (read-only: report missing, stale or dangling entries; exit 1 if any)
 //   install.mjs uninstall [--home DIR]
 import fs from 'node:fs';
 import os from 'node:os';
@@ -13,6 +14,7 @@ const argv = process.argv.slice(2);
 const uninstall = argv[0] === 'uninstall';
 const opt = (n, d) => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : d; };
 const apply = argv.includes('--apply');
+const check = argv.includes('--check');
 const disableConflicting = argv.includes('--disable-conflicting');
 const HOME = path.resolve(opt('--home', os.homedir()));
 const BACKUP_ROOT = path.join(HOME, '.engineering-system-backup');
@@ -45,7 +47,9 @@ function runUninstall() {
       const dst = path.join(HOME, p);
       fs.rmSync(dst, { recursive: true, force: true });
       fs.mkdirSync(path.dirname(dst), { recursive: true });
-      fs.cpSync(path.join(dir, 'files', p), dst, { recursive: true, verbatimSymlinks: true, preserveTimestamps: true });
+      const src = path.join(dir, 'files', p);
+      if (lst(src).isSymbolicLink()) fs.symlinkSync(fs.readlinkSync(src), dst); // cpSync fails on a dangling link
+      else fs.cpSync(src, dst, { recursive: true, verbatimSymlinks: true, preserveTimestamps: true });
     });
     for (const { from, to } of m.moved) act(`move back ${from}`, () => { fs.mkdirSync(path.dirname(path.join(HOME, from)), { recursive: true }); fs.rmSync(path.join(HOME, from), { recursive: true, force: true }); fs.renameSync(path.join(dir, 'moved', to), path.join(HOME, from)); });
     for (const d of [...m.createdDirs].reverse()) act(`remove empty dir ${d}`, () => { try { fs.rmdirSync(path.join(HOME, d)); } catch { /* not empty: leave */ } });
@@ -81,7 +85,16 @@ if (disableConflicting) {
 const symlink = (target, p) => ops.push({ kind: 'symlink', path: p, target });
 const copy = (src, p) => ops.push({ kind: 'copy', path: p, content: resolvePh(fs.readFileSync(src, 'utf8')) });
 const mergeHooks = (src, p) => ops.push({ kind: 'merge-hooks', path: p, hooks: JSON.parse(resolvePh(fs.readFileSync(src, 'utf8'))).hooks });
-const skillLinks = (dir) => { for (const s of systemSkills) symlink(path.join(ROOT, 'skills', s), path.join(HOME, dir, s)); };
+const skillLinks = (dir) => {
+  for (const s of systemSkills) symlink(path.join(ROOT, 'skills', s), path.join(HOME, dir, s));
+  // Links this system made earlier for skills that were since removed or renamed would dangle.
+  for (const n of list(path.join(HOME, dir))) {
+    const p = path.join(HOME, dir, n), cur = lst(p);
+    if (systemSkills.includes(n) || !cur?.isSymbolicLink()) continue;
+    const t = fs.readlinkSync(p);
+    if (t.startsWith(path.join(ROOT, 'skills') + path.sep) && !fs.existsSync(t)) ops.push({ kind: 'prune', path: p });
+  }
+};
 const copyDir = (srcDir, dstDir, ext) => { for (const f of list(srcDir).filter((x) => x.endsWith(ext))) copy(path.join(srcDir, f), path.join(dstDir, f)); };
 const A = (n) => path.join(ROOT, 'adapters', n);
 
@@ -112,8 +125,112 @@ for (const a of agents) {
 }
 // Skill placement: Codex and Pi read ~/.agents/skills; Claude Code reads ~/.claude/skills (and not ~/.agents/skills);
 // OpenCode reads both, so it gets no directory of its own unless it is the only target.
+const opencodeOwnDir = agents.includes('opencode') && !sharedSkills.size && !agents.includes('claude-code');
 if (sharedSkills.size) skillLinks('.agents/skills');
-if (agents.includes('opencode') && !sharedSkills.size && !agents.includes('claude-code')) skillLinks('.config/opencode/skills');
+if (opencodeOwnDir) skillLinks('.config/opencode/skills');
+// When OpenCode gets skills from the shared/claude dirs, any system-skill links left in its
+// own dir are duplicates from an earlier OpenCode-only install: prune them (and dangling ones).
+if (agents.includes('opencode') && !opencodeOwnDir) {
+  const dir = path.join(HOME, '.config/opencode/skills');
+  for (const n of list(dir)) {
+    const p = path.join(dir, n), cur = lst(p);
+    if (!cur?.isSymbolicLink()) continue;
+    const t = fs.readlinkSync(p);
+    if (t.startsWith(path.join(ROOT, 'skills') + path.sep)) ops.push({ kind: 'prune', path: p });
+  }
+}
+// Portable launcher so skills can inspect a workspace from any repo.
+symlink(path.join(ROOT, 'scripts/workspace.mjs'), path.join(HOME, '.engineering-system/bin/workspace'));
+
+// ---------- check ----------
+if (check) runCheck();
+
+function agentOf(p) {
+  const r = rel(p);
+  if (r.startsWith('.claude')) return 'claude-code';
+  if (r.startsWith('.codex')) return 'codex';
+  if (r.startsWith('.config/opencode')) return 'opencode';
+  if (r.startsWith('.pi')) return 'pi';
+  if (r.startsWith('.gemini')) return 'antigravity';
+  if (r.startsWith('.agents')) return 'shared';
+  return 'shared';
+}
+
+function hookCountToAdd(op) {
+  let cur = {};
+  if (lst(op.path)) { try { cur = JSON.parse(fs.readFileSync(op.path, 'utf8')); } catch { return 'invalid JSON'; } }
+  const have = new Set(JSON.stringify(cur.hooks ?? {}).match(/"command":"[^"]*"/g) ?? []);
+  let added = 0;
+  for (const entries of Object.values(op.hooks)) for (const e of entries) if (!e.hooks.every((h) => have.has(`"command":${JSON.stringify(h.command)}`))) added++;
+  return added;
+}
+
+function runCheck() {
+  const groups = new Map();
+  const add = (agent, ok, label, detail) => { if (!groups.has(agent)) groups.set(agent, []); groups.get(agent).push({ ok, label, detail }); };
+  const seen = new Set();
+  let issues = 0;
+  const issue = (agent, label, detail) => { issues++; add(agent, false, label, detail); };
+  for (const op of ops) {
+    const p = op.path, r = rel(p), cur = lst(p), agent = agentOf(p), seenPath = p;
+    seen.add(seenPath);
+    if (op.kind === 'prune') { issue(agent, r, 'stale system skill link (would prune)'); continue; }
+    if (op.kind === 'symlink') {
+      if (!cur) { issue(agent, r, `missing link -> ${op.target}`); continue; }
+      if (!cur.isSymbolicLink()) { issue(agent, r, `not a symlink (expected -> ${op.target})`); continue; }
+      const t = fs.readlinkSync(p);
+      if (t !== op.target) issue(agent, r, `stale link -> ${t} (expected ${op.target})`);
+      else if (!fs.existsSync(p)) issue(agent, r, `dangling link -> ${t}`);
+      else add(agent, true, r, 'ok');
+    } else if (op.kind === 'copy') {
+      if (!cur) issue(agent, r, 'missing file');
+      else if (cur.isSymbolicLink() || fs.readFileSync(p, 'utf8') !== op.content) issue(agent, r, 'stale file');
+      else add(agent, true, r, 'ok');
+    } else if (op.kind === 'import-line') {
+      const text = cur ? fs.readFileSync(p, 'utf8') : '';
+      if (text.split('\n').some((l) => l.trim() === op.line)) add(agent, true, r, 'import present');
+      else issue(agent, r, 'missing import line');
+    } else if (op.kind === 'merge-hooks') {
+      const n = hookCountToAdd(op);
+      if (n === 'invalid JSON') issue(agent, r, 'invalid JSON');
+      else if (n) issue(agent, r, `missing ${n} hook entr${n > 1 ? 'ies' : 'y'}`);
+      else add(agent, true, r, 'hooks present');
+    }
+  }
+  // Report dangling links anywhere under managed skill dirs, including ones we do not own.
+  for (const a of agents) {
+    const dirs = {
+      'claude-code': ['.claude/skills', '.claude/agents'],
+      codex: ['.codex/agents'],
+      opencode: ['.config/opencode/skills', '.config/opencode/agents'],
+      pi: ['.pi/agent/agents'],
+      antigravity: ['.gemini/config/skills'],
+    }[a] ?? [];
+    if (a === 'codex' || a === 'antigravity' || a === 'pi' || a === 'opencode') dirs.push('.agents/skills');
+    for (const d of dirs) for (const n of list(path.join(HOME, d))) {
+      const p = path.join(HOME, d, n);
+      if (seen.has(p)) continue;
+      const cur = lst(p);
+      if (!cur?.isSymbolicLink()) continue;
+      const t = fs.readlinkSync(p), abs = path.resolve(path.dirname(p), t);
+      if (!fs.existsSync(p)) { seen.add(p); issue('shared', rel(p), `dangling link -> ${t}`); }
+      else if (abs === ROOT || abs.startsWith(ROOT + path.sep)) { seen.add(p); issue('shared', rel(p), `unexpected link -> ${t}`); }
+    }
+  }
+  console.log(`CHECK ONLY: no files will be changed. Home: ${HOME}`);
+  console.log(`Agents: ${agents.join(', ')}\n`);
+  const order = [...ALL, 'shared'];
+  let okCount = 0;
+  for (const a of order) {
+    const rows = groups.get(a);
+    if (!rows) continue;
+    rows.sort((x, y) => (x.label < y.label ? -1 : x.label > y.label ? 1 : 0));
+    console.log(`${a}:`);
+    for (const r of rows) { if (r.ok) okCount++; console.log(`  ${r.ok ? 'ok     ' : 'ISSUE  '} ${r.label}  (${r.detail})`); }
+  }
+  console.log(issues ? `\ncheck found ${issues} issue(s) across ${agents.length} agent(s).` : `\ncheck passed: ${okCount} item(s) current.`);
+  process.exit(issues ? 1 : 0);
+}
 
 // ---------- execute ----------
 const stamp = new Date().toISOString().replace(/[:.]/g, '-');
@@ -131,7 +248,11 @@ function backup(p) {
   const r = rel(p);
   if (backedUp.has(r) || !lst(p)) return;
   backedUp.add(r);
-  if (apply) { const dst = path.join(BDIR, 'files', r); fs.mkdirSync(path.dirname(dst), { recursive: true }); fs.cpSync(p, dst, { recursive: true, verbatimSymlinks: true, preserveTimestamps: true }); }
+  if (apply) { const dst = path.join(BDIR, 'files', r); fs.mkdirSync(path.dirname(dst), { recursive: true }); 
+    // cpSync fails on a dangling symlink, so copy a symlink as a symlink.
+    if (lst(p).isSymbolicLink()) fs.symlinkSync(fs.readlinkSync(p), dst);
+    else fs.cpSync(p, dst, { recursive: true, verbatimSymlinks: true, preserveTimestamps: true });
+  }
   manifest.backedUp.push(r);
 }
 function createdOrBackup(p) { if (lst(p)) backup(p); else manifest.created.push(rel(p)); }
@@ -155,7 +276,11 @@ if (disableConflicting) {
 
 for (const op of ops) {
   const p = op.path;
-  if (op.kind === 'symlink') {
+  if (op.kind === 'prune') {
+    say(`  prune   ${rel(p)} (stale system skill link, backed up)`);
+    backup(p);
+    if (apply) fs.rmSync(p, { force: true });
+  } else if (op.kind === 'symlink') {
     const cur = lst(p);
     if (cur?.isSymbolicLink() && fs.readlinkSync(p) === op.target) { say(`  ok      ${rel(p)} (already linked)`); continue; }
     say(`  symlink ${rel(p)} -> ${op.target}${cur ? '   (existing backed up)' : ''}`);
@@ -203,10 +328,10 @@ else say('\nUninstall: node scripts/install.mjs uninstall --apply');
 say('\nNext steps:');
 const next = {
   'claude-code': 'Claude Code: restart the session. Check with /memory (charter import), /agents (reviewer, investigator) and /hooks.',
-  codex: 'Codex: restart codex, then review and trust the new hooks in /hooks. WARNING: Codex hook loading is unverified (see adapters/CAPABILITIES.md); until /hooks lists engineering-guard as trusted, the guard is not active on Codex. Check that AGENTS.md loads and the skills list shows all 18 skills.',
-  opencode: 'OpenCode: rules and skills only (no guard plugin, no subagents). Restart, then check that AGENTS.md loads and the skills list shows all 18 skills.',
-  antigravity: 'Antigravity: rules and skills only (no hooks). Restart, run /skills reload in the CLI, and check that AGENTS.md loads and the skills list shows all 18 skills.',
-  pi: 'Pi: rules and skills only (no guard extension, no subagents). Restart pi, then check that AGENTS.md loads and the skills list shows all 18 skills.',
+  codex: 'Codex: restart codex, then review and trust the new hooks in /hooks. WARNING: Codex hook loading is unverified (see adapters/CAPABILITIES.md); until /hooks lists engineering-guard as trusted, the guard is not active on Codex. Check that AGENTS.md loads and the skills list shows all ' + systemSkills.length + ' skills.',
+  opencode: 'OpenCode: rules and skills only (no guard plugin, no subagents). Restart, then check that AGENTS.md loads and the skills list shows all ' + systemSkills.length + ' skills.',
+  antigravity: 'Antigravity: rules and skills only (no hooks). Restart, run /skills reload in the CLI, and check that AGENTS.md loads and the skills list shows all ' + systemSkills.length + ' skills.',
+  pi: 'Pi: rules and skills only (no guard extension, no subagents). Restart pi, then check that AGENTS.md loads and the skills list shows all ' + systemSkills.length + ' skills.',
 };
 for (const a of agents) say('  - ' + next[a]);
 if (agents.includes('claude-code') && (agents.includes('opencode') || agents.length > 1))

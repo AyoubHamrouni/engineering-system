@@ -157,8 +157,14 @@ test('14 no-wait language', () => {
   r = run(fixture(skill('alpha-skill', '', GOOD + 'Do not proceed until done.\n')));
   assert.equal(r.code, 1);
   r = run(fixture(skill('alpha-skill', '', GOOD + 'Confirm with the user per the ask-first list.\n')));
+  assert.equal(r.code, 1); assert.match(r.out, /ERROR no-wait/);
+  r = run(fixture(skill('alpha-skill', '', GOOD + 'Wait for the owner; the ask-first list applies.\n')));
+  assert.equal(r.code, 1); assert.match(r.out, /ERROR no-wait/);
+  r = run(fixture(skill('deliver-change', '', GOOD + '- Default: run every play through, stopping only where the ask-first list says. `step`: after each play give a two-line status and wait for the owner to say continue.\n')));
   assert.equal(r.code, 0, r.out);
   r = run(fixture(skill('alpha-skill', '', GOOD + 'Wait for approval; see the rules page.\n')));
+  assert.equal(r.code, 1); assert.match(r.out, /ERROR no-wait/);
+  r = run(fixture(skill('alpha-skill', '', GOOD + 'Light specs never wait for approval.\n')));
   assert.equal(r.code, 0, r.out);
 });
 

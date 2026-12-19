@@ -40,7 +40,7 @@ Prevents:
 
 ## Record it
 - Default: the spec's Design notes and Decisions.
-- A one-way door gets a record in `docs/decisions/NNN-slug.md`: Context, Decision, Alternatives rejected, Consequences, eight lines at most. Never delete an old record; supersede it. Any other choice stays in Design notes.
+- A one-way door gets a record in `docs/decisions/NNN-slug.md`: Context, Decision, Alternatives rejected, Consequences, eight lines at most. Keep one current record per concern: when the decision changes, rewrite that record in place and date the rewrite; git keeps the earlier text. Never file a superseding record beside it. Any other choice stays in Design notes.
 
 ## Done when
 - The output states the current shape, the chosen data and interfaces, the rejected alternative and why, the door type, and the risks, in under a page.

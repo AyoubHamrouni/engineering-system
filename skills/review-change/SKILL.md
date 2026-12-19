@@ -16,17 +16,18 @@ Prevents:
 
 ## Process
 1. **Set up an independent reviewer.** Use the `reviewer` subagent where available; otherwise do a separate pass that re-reads only the materials below. Give it the spec or contract, the diff (`git diff <base>...HEAD`) and the callers of changed code. Do not give it your reasoning, your summary or your confidence: it forms its own view from the artifact. One-way doors and security work also get a read-only review by a different vendor's model when its CLI exists; otherwise label it "same-model review".
-2. **Understand first.** Read the diff, then the code it touches: callers of every changed function, what it calls, the tests, the README. Trace the real flow of data. When a signature, return value or behavior changes, grep every caller. Find the expected load in the repo (README, deploy config) and say which load you assumed. For someone else's PR, check out the branch and run the checks.
-3. **Look in this order of importance:** correct, safe, holds at the expected load, tested, fast, lean.
+2. **Apply the repo's review policy.** If `REVIEW.md` exists at the repo root, follow it: its passes, its Must-fix versus nit meanings, its nit cap and its do-not-report list. Without one, use the order and groups below.
+3. **Understand first.** Read the diff, then the code it touches: callers of every changed function, what it calls, the tests, the README. Trace the real flow of data. When a signature, return value or behavior changes, grep every caller. Find the expected load in the repo (README, deploy config) and say which load you assumed. For someone else's PR, check out the branch and run the checks.
+4. **Look in this order of importance:** correct, safe, holds at the expected load, tested, fast, lean.
    - **Bug:** wrong result, crash, missed edge case (empty, zero, last item, rounding, time zones), a broken caller, a fix applied in one caller while the shared function stays broken.
    - **Risk:** injection, weak randomness, secrets, unchecked user input, swallowed errors, writes in the wrong order, no transaction.
    - **Scale:** check-then-write races, work repeated per process, unbounded memory, a query per item, O(n^2) on big input.
-   - **Missing test:** risky new logic (a branch, a parser, money, security, data writes, a bug fix) with no test that fails when it breaks.
+   - **Missing test:** risky new logic (a branch, a parser, money, security, data writes, a bug fix) with no test that fails when it breaks. A bug-fix diff that edits a pre-existing test assertion is Must fix, unless the spec logs why the old assertion was wrong.
    - **Speed:** big slowdowns are findings; small wins are suggestions.
    - **Lean:** delete (dead code, unused options), reuse (name the existing helper), standard library, yagni (one-implementation abstractions), merge (near-copies), split (one function with unrelated jobs, split by job and never by line count).
-4. **Check before you report.** Every finding needs a concrete case: this input or situation leads to this wrong result. No case, no finding. Re-read the lines to confirm the caller exists, the value can really be empty, the code really is unused. A `shortcut:` comment that names its limit is a decision, not a finding, unless the expected load already crosses it.
-5. **Write the report** in the format below. Propose the smallest fix; prefer fixes that delete code.
-6. **Act on it.** Reproduce each must-fix by running its evidence, then fix it or record why you rejected it. Fix should-fix items unless clearly out of scope. Run at most 2 review rounds. A disagreement that survives two rounds goes to a decisive check; otherwise take the safer option and log it under Decisions.
+5. **Check before you report.** Every finding needs a concrete case: this input or situation leads to this wrong result. No case, no finding. Re-read the lines to confirm the caller exists, the value can really be empty, the code really is unused. A `shortcut:` comment that names its limit is a decision, not a finding, unless the expected load already crosses it.
+6. **Write the report** in the format below. Propose the smallest fix; prefer fixes that delete code.
+7. **Act on it.** Reproduce each must-fix by running its evidence, then fix it or record why you rejected it. Fix should-fix items unless clearly out of scope. Run at most 2 review rounds. A disagreement that survives two rounds goes to a decisive check; otherwise take the safer option and log it under Decisions.
 
 ## Finding format
 Start with `What this change does:` in two or three sentences. Group findings as **Must fix** (bug, security, data loss, breaks at load), **Should fix** (untested risky code, real slowness, duplication, mixed jobs) and **Nice to have**. Skip empty groups. Number findings across all groups so the owner can say "fix 2 and 5". Each finding has:

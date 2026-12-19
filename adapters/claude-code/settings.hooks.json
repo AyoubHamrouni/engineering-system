@@ -9,6 +9,15 @@
             "command": "node ${ENGINEERING_SYSTEM}/hooks/guard-command.mjs"
           }
         ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ${ENGINEERING_SYSTEM}/hooks/guard-edit.mjs"
+          }
+        ]
       }
     ],
     "Stop": [

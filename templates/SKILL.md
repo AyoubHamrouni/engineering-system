@@ -7,6 +7,8 @@ description: <≤300 chars. Action first. When to use. "Not for …" where a nei
 Prevents:
 - <a failure mode a frontier model shows without this skill>
 
+<!-- The play in PLAYBOOK.md this skill carries out is named in that file's plays table. Add the skill there. -->
+
 ## When
 <!-- Situations that trigger the skill. One line each. -->
 

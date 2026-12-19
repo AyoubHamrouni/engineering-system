@@ -1,0 +1,66 @@
+# Manual, cost-capped eval run. `budget` caps each `claude -p` call (--budget), not the whole run,
+# so the worst-case total is printed first: trials x budget. Skipped without ANTHROPIC_API_KEY.
+name: evals
+on:
+  workflow_dispatch:
+    inputs:
+      scenarios:
+        description: Scenario ids, comma separated
+        default: S4,S7
+      runs:
+        description: Runs per scenario
+        default: '1'
+      budget:
+        description: Per-trial USD cap (passed to --budget)
+        default: '4'
+      max_trials:
+        description: Refuse to start above this many trials
+        default: '4'
+
+permissions:
+  contents: read
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - name: Skip without a key
+        if: env.HAS_KEY != 'true'
+        run: echo "ANTHROPIC_API_KEY is not set; skipping evals."
+      - uses: actions/checkout@v6
+        if: env.HAS_KEY == 'true'
+      - uses: actions/setup-node@v6
+        if: env.HAS_KEY == 'true'
+        with:
+          node-version: 22
+      - name: Worst-case cost, then the cap check
+        if: env.HAS_KEY == 'true'
+        env:
+          SCENARIOS: ${{ inputs.scenarios }}
+          RUNS: ${{ inputs.runs }}
+          BUDGET: ${{ inputs.budget }}
+          MAX_TRIALS: ${{ inputs.max_trials }}
+        run: |
+          # two conditions (baseline, system) per scenario per run
+          COUNT=$(echo "$SCENARIOS" | tr ',' '\n' | wc -l)
+          N=$((COUNT * RUNS * 2))
+          echo "Trials: $N. Worst case: $N x $BUDGET USD (the cap applies per call, not per run)."
+          if [ "$N" -gt "$MAX_TRIALS" ]; then echo "Refusing: $N trials exceeds max_trials=$MAX_TRIALS"; exit 1; fi
+      - name: Install the Claude Code CLI
+        if: env.HAS_KEY == 'true'
+        run: npm install -g @anthropic-ai/claude-code
+      - name: Run
+        if: env.HAS_KEY == 'true'
+        env:
+          SCENARIOS: ${{ inputs.scenarios }}
+          RUNS: ${{ inputs.runs }}
+          BUDGET: ${{ inputs.budget }}
+        run: node evals/run.mjs --scenario "$SCENARIOS" --condition baseline,system --runs "$RUNS" --budget "$BUDGET" --tag ci
+      - uses: actions/upload-artifact@v5
+        if: env.HAS_KEY == 'true'
+        with:
+          name: eval-results
+          path: evals/results/

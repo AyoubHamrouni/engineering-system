@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
 
-import { EDIT_TOOLS, VERIFY, REASON, isCodeFile, isSpecFile, uncheckedCriteria, specReason, addsSuppression, suppressReason } from './completion-core.mjs';
+import { EDIT_TOOLS, VERIFY, REASON, isCodeFile, isSpecFile, uncheckedCriteria, awaitsApproval, specReason, addsSuppression, suppressReason } from './completion-core.mjs';
 
 // Returns [{kind:'edit'|'verify'}] for one transcript entry (Claude Code or Codex rollout format).
 function events(e) {
@@ -66,6 +66,7 @@ process.stdin.on('end', async () => {
     const reasons = [];
     for (const [p, cwd] of specs) {
       let text; try { text = fs.readFileSync(path.resolve(cwd ?? input.cwd ?? '.', p), 'utf8'); } catch { continue; }
+      if (awaitsApproval(p, text)) continue;
       const n = uncheckedCriteria(text);
       if (n > 0) reasons.push(specReason(p, n));
     }

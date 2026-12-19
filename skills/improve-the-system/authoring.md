@@ -1,6 +1,6 @@
 # Writing instructions for agents
 
-The maintainer's reference for editing the rules page (the rules page) and the skills. What gets in at all: SCOPE.md in the repo root.
+The maintainer's reference for editing the rules page (the rules page) and the skills. What gets in at all: SCOPE.md in the repo root (a skill exists because a play in PLAYBOOK.md needs it).
 
 ## The governing rule
 A line earns its place only if it does one of two things:
@@ -23,7 +23,7 @@ Delete textbook definitions, generic best practice, motivation paragraphs and "w
 - **Discipline** (model-invoked): reached by its description or by an explicit call from a move. Carries a checked process.
 - **Reference**: shared vocabulary or format that several skills point to. Keep it inside the one skill that owns it; skills are installed one at a time.
 
-Current moves: `clarify-intent`, `deliver-change`, `chart-the-way`, `draft-questionnaire`, `pick-a-move`, `audit-repo`, `setup-repo-verification`, `improve-the-system`. A new move also goes in the `pick-a-move` table. Everything else is a discipline.
+Current moves: `clarify-intent`, `deliver-change`, `chart-the-way`, `challenge-direction`, `audit-repo`, `setup-repo`, `improve-the-system`. A new move also goes in the move lists in PLAYBOOK.md and QUICKSTART.md. Everything else is a discipline.
 
 ## Writing rules
 - **The description does the routing.** Start with the action. Say when to use the skill, in words a user or agent would use. Add "Not for ..." wherever a neighbour skill could also match. At most 300 characters. Never describe the contents.
@@ -38,10 +38,10 @@ Current moves: `clarify-intent`, `deliver-change`, `chart-the-way`, `draft-quest
 Every `SKILL.md` follows the skill template: frontmatter (`name` equal to the folder, `description`), a title, a `Prevents:` list, then `## When`, `## Not when` (optional), `## Process`, `## Rules` (optional), `## Done when`, `## Next`. Moves set `disable-model-invocation: true`.
 
 ## Budgets
-- Rules page: 2,300 tokens or fewer (characters divided by 4); lint warns above 2,300 and fails above 2,800.
+- Rules page: 2,400 tokens or fewer (characters divided by 4); lint warns above 2,400 and fails above 2,800.
 - Skill body: 150 lines or fewer; supporting files 70 to 250 lines.
 - Descriptions: 300 characters or fewer each; the total of model-invoked descriptions stays under 4,500.
-- Skill body budgets: `clarify-intent` 60, `deliver-change` 50, `chart-the-way` 60, `draft-questionnaire` 40, `pick-a-move` 40, `write-spec` 120, `build-in-slices` 110, `design-architecture` 100, `build-ui` 100, `build-ai-feature` 120, `build-security-tooling` 120, `verify-work` 100, `debug-root-cause` 90, `review-change` 110, `secure-change` 80, `audit-repo` 110, `ship-release` 110, `migrate-and-refactor` 100, `coordinate-agents` 90, `checkpoint-and-resume` 70, `setup-repo-verification` 90, `improve-the-system` 80.
+- Skill body budgets: `clarify-intent` 70, `deliver-change` 60, `chart-the-way` 60, `challenge-direction` 60, `write-spec` 120, `build-in-slices` 110, `design-architecture` 100, `build-ui` 100, `build-ai-feature` 120, `build-security-tooling` 120, `verify-work` 100, `debug-root-cause` 90, `review-change` 110, `secure-change` 80, `audit-repo` 110, `ship-release` 80, `deploy-release` 100, `triage-incident` 90, `migrate-and-refactor` 100, `coordinate-agents` 90, `checkpoint-and-resume` 70, `setup-repo` 110, `improve-the-system` 80.
 
 ## Topic owners
 | Topic | Owner |
@@ -51,12 +51,14 @@ Every `SKILL.md` follows the skill template: frontmatter (`name` equal to the fo
 | Writing code in slices; writing tests | `build-in-slices` |
 | Proving a change works; the evidence ladder; measuring performance | `verify-work` |
 | Review procedure and finding format | `review-change` |
-| Commits, branches, PRs, CI, release, observability | `ship-release` |
+| Commits, branches, PRs, CI | `ship-release` |
+| Deploy, rollout, rollback, observability, deploy notes | `deploy-release` |
+| Incident diagnosis, incident records, regression prevention | `triage-incident` |
+| Front matter of intents, specs and records | `write-spec` template |
 | Changes with existing callers or stored data | `migrate-and-refactor` |
 | Helper agents and their contract | `coordinate-agents` |
 | Phase boundaries: continue, subagent, clear, handoff, compact | `checkpoint-and-resume` |
 | Run order of the skills for a task | `deliver-change` |
-| Which move to run | `pick-a-move` |
 | Terms, glossary and decision records | `design-architecture` |
 | LLM features: models, prompts, evals, agent tools, prompt injection in AI code | `build-ai-feature` |
 | Security products: scope enforcement, lab targets, detection quality, findings data | `build-security-tooling` |

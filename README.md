@@ -12,20 +12,24 @@ It targets Claude Code (full support) and Codex (rules, skills, agents, guard ho
 ## Layout
 | Path | Purpose | Loaded |
 |---|---|---|
+| `PLAYBOOK.md` | The master design, for people: stages, the 13 plays with artifact, gate, skill, control and measure | Never (not agent context) |
+| `docs/decisions/`, `docs/changes/`, `docs/incidents/` | Decision records, each change's intent and spec, incident records | Never |
 | `core/AGENTS.md` | Global operating rules: judgment, depth tiers, evidence, recovery, authority, reporting | Always (~2.2k tokens) |
-| `skills/<name>/SKILL.md` | 22 situational skills (Agent Skills format) | Description always; body on demand |
+| `skills/<name>/SKILL.md` | 23 situational skills (Agent Skills format) | Description always; body on demand |
 | `skills/<name>/*.md` | Detail referenced by a skill | Only when the skill points to it |
 | `agents/` | `reviewer` and `investigator` subagent definitions (Claude Code format; adapters translate) | When delegated to |
-| `hooks/` | `guard-command` (ask-first commands) and `completion-check` (verify before stopping) | Event-driven |
+| `hooks/` | `guard-command` (ask-first commands), `guard-edit` (protected paths, secrets), `completion-check` (verify before stopping), `skill-hint` | Event-driven |
 | `adapters/` | Generated per-agent glue. Do not edit; run `scripts/build-adapters.mjs` | At install |
-| `scripts/` | `lint.mjs`, `build-adapters.mjs`, `install.mjs` and `packs.mjs` (dry-run by default) | Maintenance |
+| `scripts/` | `lint.mjs`, `build-adapters.mjs`, `install.mjs`, `workspace.mjs` and `packs.mjs` (dry-run by default) | Maintenance |
+| `templates/` | The skill template and read-only CI agent jobs for product repos (`templates/ci/`) | Copied by `setup-repo` |
+| `.github/workflows/` | CI for this repo: checks on every push, manual evals, agent PR review | CI |
 | `evals/` | Scenarios, harness and results comparing against baseline agents | Validation |
 
 ## Skills
-22 skills: 14 model-invoked and 8 owner-invoked (marked). Owner-invoked skills cost no context until typed; `deliver-change` calls the model-invoked ones by name, so they do not depend on routing. What gets in: `SCOPE.md`. New here: `QUICKSTART.md`.
+23 skills: 16 model-invoked and 7 owner-invoked (marked). Owner-invoked skills cost no context until typed; `deliver-change` calls the model-invoked ones by name, so they do not depend on routing. What gets in: `SCOPE.md`. New here: `QUICKSTART.md`.
 | Phase | Skill | Use when |
 |---|---|---|
-| Define | `clarify-intent` (owner-invoked) | The owner wants to be interviewed or to shape an idea |
+| Define | `clarify-intent` (owner-invoked) | Interview, write the intent, or draft a questionnaire for someone else |
 | Define | `write-spec` | Standard or Deep work: the spec and plan define "done" |
 | Define | `design-architecture` | Boundaries, data models, interfaces, one-way doors |
 | Build | `build-in-slices` | Writing code and tests in verified slices |
@@ -37,15 +41,16 @@ It targets Claude Code (full support) and Codex (rules, skills, agents, guard ho
 | Review | `review-change` | Independent review of a change, and PR reviews |
 | Review | `secure-change` | Auth, input, secrets, data, dependencies |
 | Review | `audit-repo` (owner-invoked) | Whole-repo audit, bloat and shortcut ledger |
-| Ship | `ship-release` | Commits, PRs, CI, release, observability |
+| Ship | `ship-release` | Commits, branches, PRs, CI |
+| Ship | `deploy-release` | Deploy, rollout, rollback, post-launch watch, observability |
+| Maintain | `triage-incident` | Production errors, alerts, bug reports without a repro |
 | Ship | `migrate-and-refactor` | Changes with live callers or stored data |
 | Run | `coordinate-agents` | Parallel or delegated work |
 | Run | `deliver-change` (owner-invoked) | Run a task end to end by tier, calling the skills by name |
 | Run | `checkpoint-and-resume` | Pausing, handing off, resuming, crossing a phase boundary |
 | Define | `chart-the-way` (owner-invoked) | Work too big for one session: a map of decision tickets |
-| Define | `draft-questionnaire` (owner-invoked) | A decision only someone else can answer |
-| Run | `pick-a-move` (owner-invoked) | Which owner-invoked move to run |
-| Run | `setup-repo-verification` (owner-invoked) | One-time setup so agents can run and drive a repo |
+| Define | `challenge-direction` (owner-invoked) | Test a direction's assumptions against evidence and rewrite the decisions, specs and docs it overturns |
+| Run | `setup-repo` (owner-invoked) | One-time repo kit: verify skill, review policy, protected paths, CI, operate commands |
 | Run | `improve-the-system` (owner-invoked) | Turning repeated mistakes into checks or rule edits |
 
 Licensed under MIT (see `LICENSE`); derived ideas are credited in `NOTICE`. Maintainers: see `skills/improve-the-system/authoring.md` and `templates/SKILL.md`.
@@ -57,9 +62,12 @@ Nothing is installed automatically. The installer is a dry run by default and ba
 node scripts/build-adapters.mjs                      # regenerate adapters (lint runs --check)
 node scripts/install.mjs --disable-conflicting   # dry run (default agents: claude-code,codex): prints every action and the keep/move list
 node scripts/install.mjs --disable-conflicting --apply
+node scripts/install.mjs --check [--agent ...]      # read-only health check: missing/stale/dangling links, hooks, agents, plugins
 node scripts/install.mjs uninstall --apply           # restore the latest backup
+node scripts/ci-local.mjs                            # local CI: lint, adapter check, playbook check, tests
 ```
-Options: `--agent claude-code,codex` (default), `opencode` and `pi` (rules and skills only, experimental), or `all`; `--home <dir>` (use a temp dir to rehearse). See `adapters/CAPABILITIES.md` for what is verified.
+
+`--check` changes nothing and exits 1 if anything is missing, stale or dangling. Installing OpenCode alongside other agents prunes stale system-skill links left in `~/.config/opencode/skills` (foreign links are kept and reported). Options: `--agent claude-code,codex` (default), `opencode` and `pi` (rules and skills only, experimental), or `all`; `--home <dir>` (use a temp dir to rehearse). See `adapters/CAPABILITIES.md` for what is verified.
 
 ## Skill packs (per-project switch)
 Skills you only need on some projects live in a pack folder outside every global skill directory, so they cost no context until switched on. Packs: `business` (startup and strategy), `web-design`, `browser-qa`. Manifests are in `packs/`. Dry run by default.
@@ -79,7 +87,7 @@ Keep one owner per topic. If another pack already has a skill for a topic below,
 |---|---|---|
 | `review-change` | PR-review, code-review | Keep ours; drop the other, or call it by hand |
 | `debug-root-cause` | investigate, debug | Keep one |
-| `ship-release` | ship, deploy, land | Keep one; do not run two release flows |
+| `ship-release`, `deploy-release` | ship, deploy, land | Keep one; do not run two release flows |
 | `write-spec` | spec | Keep one |
 | `secure-change` | security-review, CSO | Keep ours for changes; a separate audit tool is fine by hand |
 | `checkpoint-and-resume` | context-save, context-restore | Keep one |
@@ -87,7 +95,7 @@ Keep one owner per topic. If another pack already has a skill for a topic below,
 | `audit-repo`, `verify-work` | health, QA | Keep ours; browser QA tools stay |
 | `improve-the-system` | learn, retro | Keep one |
 
-**After installing:** run `/context` to see the skill description budget, and `/hooks` to confirm the three hooks (guard, completion check, skill hint).
+**After installing:** run `/context` to see the skill description budget, and `/hooks` to confirm the four hooks (command guard, edit guard, completion check, skill hint).
 
 **Install order:**
 1. Claude Code first: `node scripts/install.mjs --agent claude-code --dry-run`, then apply.

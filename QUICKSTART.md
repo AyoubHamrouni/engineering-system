@@ -4,26 +4,30 @@
    ```bash
    node scripts/install.mjs --disable-conflicting
    node scripts/install.mjs --disable-conflicting --apply
+   node scripts/install.mjs --check    # read-only: reports missing, stale or dangling items; exits 1 if any
    ```
 2. **Do a normal task.** Just ask. The rules page is always on; it picks Light, Standard or Deep, writes a spec for Standard and Deep, verifies, and reports with evidence. Dangerous commands and unverified "done" are blocked by hooks.
-3. **Want the whole lifecycle spelled out?** Type `deliver-change` with your request. It calls the skills in order. Add `step` to stop after each phase.
-4. **Not sure which move to run?** Type `pick-a-move`.
+3. **Want the whole lifecycle spelled out?** Type `deliver-change` with your request. It calls the skills in order. Add `step` to stop after each play. Deep specs wait for your approval.
+4. **Moves you type:** `clarify-intent` (interview, intent, questionnaire), `chart-the-way` (large work), `challenge-direction` (test the direction and rewrite the docs it overturns), `deliver-change` (the whole loop), `setup-repo` (once per repo), `audit-repo`, `improve-the-system`. Everything else loads on its own.
 
 ## The lifecycle, in order
 | Phase | What runs | You type |
 |---|---|---|
-| Shape the idea | `clarify-intent` (interview) | `clarify-intent` |
+| Shape the idea | `clarify-intent` (interview, intent file, questionnaire) | `clarify-intent` |
 | Too big for one session | `chart-the-way` | `chart-the-way` |
+| Doubts about direction, roadmap or strategy | `challenge-direction` | `challenge-direction` |
 | Define done | `write-spec` | automatic |
 | Choose the shape | `design-architecture` | automatic |
 | Build | `build-in-slices`, plus `build-ui`, `build-ai-feature` or `build-security-tooling` | automatic |
 | Prove | `verify-work`, `debug-root-cause` | automatic |
 | Review | `review-change` | automatic |
-| Ship | `ship-release` | automatic |
+| Ship the change | `ship-release` | automatic |
+| Deploy and watch | `deploy-release` | automatic (production is ask-first) |
+| Triage a signal | `triage-incident` | automatic |
 | Whole thing | `deliver-change` | `deliver-change <request>` |
 
 ## Once per repo
-`setup-repo-verification` teaches agents how to build, run and verify that repo, and records quality floors.
+`setup-repo` teaches agents how to build, run and verify that repo, records quality floors, and writes the repo kit (review policy, protected paths, CI, operate commands).
 
 ## When agents keep making the same mistake
 `improve-the-system` turns it into a check, not another paragraph.
