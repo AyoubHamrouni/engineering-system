@@ -19,10 +19,11 @@ Prevents:
 - Tightly coupled changes to the same files, tasks smaller than their brief, or decisions that need the whole picture. One owner with full context beats a team.
 
 ## Process
-1. Isolate parallel writers: each gets its own git worktree and branch, or a disjoint file set declared up front. One writer per file set.
+1. Isolate parallel writers: each gets its own git worktree and branch (`git worktree add ../<repo>-<slug> -b <branch>`), or a disjoint file set declared up front. One writer per file set. Run `node ~/.engineering-system/bin/workspace status` to see existing worktrees; after integrating, `workspace sweep` removes only clean merged worktrees/branches.
 2. Write each brief for a capable engineer with none of your context:
    ```
    First read <absolute path to this skill folder>/worker-contract.md.
+   Worktree: <absolute path>   Branch: <name>   Base: <branch>
    Goal: <overall goal, one line>. Your part: <specific outcome>.
    Context: <file paths and spec sections to read; do not paste their content>.
    Done when: <checkable criteria>. Verify with: <commands>.

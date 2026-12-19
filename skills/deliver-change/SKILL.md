@@ -29,6 +29,7 @@ Prevents:
 9. Commit, PR, CI: `ship-release`.
 10. Only when the request includes deploying: `deploy-release`.
 11. At each boundary between plays, call `checkpoint-and-resume` for its boundary guide: continue, subagent, clear, handoff or compact.
+12. Before the final report, run `workspace status` (via `node ~/.engineering-system/bin/workspace status` or `node scripts/workspace.mjs status`). Run `workspace sweep` first without `--apply`; apply it only for clean merged worktrees and merged branches. Leave dirty, unmerged, stashed or `.agent-work` items and name them in the report.
 
 ## Rules
 - Default: run every play through, stopping only where the ask-first list says. `step`: after each play give a two-line status and wait for the owner to say continue.

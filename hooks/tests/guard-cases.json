@@ -131,6 +131,33 @@
     "setup": "echo x > dirty.txt"
   },
   {
+    "command": "git stash drop",
+    "expected": "ask"
+  },
+  {
+    "command": "git stash clear",
+    "expected": "ask"
+  },
+  {
+    "command": "git worktree remove --force .wt-dirty",
+    "expected": "ask",
+    "setup": "git worktree add -q .wt-dirty -b dirty-wt && echo x > .wt-dirty/dirty.txt"
+  },
+  {
+    "command": "git worktree remove -f .wt-clean",
+    "expected": "allow",
+    "setup": "git worktree add -q .wt-clean -b clean-wt"
+  },
+  {
+    "command": "git worktree remove --force ./missing-worktree",
+    "expected": "ask"
+  },
+  {
+    "command": "git worktree remove .wt-dirty",
+    "expected": "allow",
+    "setup": "git worktree add -q .wt-dirty -b dirty-wt"
+  },
+  {
     "command": "git stash",
     "expected": "allow",
     "setup": "echo x > dirty.txt"

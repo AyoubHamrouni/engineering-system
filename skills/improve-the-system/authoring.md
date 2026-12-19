@@ -38,7 +38,7 @@ Current moves: `clarify-intent`, `deliver-change`, `chart-the-way`, `challenge-d
 Every `SKILL.md` follows the skill template: frontmatter (`name` equal to the folder, `description`), a title, a `Prevents:` list, then `## When`, `## Not when` (optional), `## Process`, `## Rules` (optional), `## Done when`, `## Next`. Moves set `disable-model-invocation: true`.
 
 ## Budgets
-- Rules page: 2,300 tokens or fewer (characters divided by 4); lint warns above 2,300 and fails above 2,800.
+- Rules page: 2,400 tokens or fewer (characters divided by 4); lint warns above 2,400 and fails above 2,800.
 - Skill body: 150 lines or fewer; supporting files 70 to 250 lines.
 - Descriptions: 300 characters or fewer each; the total of model-invoked descriptions stays under 4,500.
 - Skill body budgets: `clarify-intent` 70, `deliver-change` 60, `chart-the-way` 60, `challenge-direction` 60, `write-spec` 120, `build-in-slices` 110, `design-architecture` 100, `build-ui` 100, `build-ai-feature` 120, `build-security-tooling` 120, `verify-work` 100, `debug-root-cause` 90, `review-change` 110, `secure-change` 80, `audit-repo` 110, `ship-release` 80, `deploy-release` 100, `triage-incident` 90, `migrate-and-refactor` 100, `coordinate-agents` 90, `checkpoint-and-resume` 70, `setup-repo` 110, `improve-the-system` 80.

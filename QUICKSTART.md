@@ -4,6 +4,7 @@
    ```bash
    node scripts/install.mjs --disable-conflicting
    node scripts/install.mjs --disable-conflicting --apply
+   node scripts/install.mjs --check    # read-only: reports missing, stale or dangling items; exits 1 if any
    ```
 2. **Do a normal task.** Just ask. The rules page is always on; it picks Light, Standard or Deep, writes a spec for Standard and Deep, verifies, and reports with evidence. Dangerous commands and unverified "done" are blocked by hooks.
 3. **Want the whole lifecycle spelled out?** Type `deliver-change` with your request. It calls the skills in order. Add `step` to stop after each play. Deep specs wait for your approval.

@@ -35,7 +35,7 @@ Each principle comes with the reason it is here.
 When working solo, the owner holds every role. Roles are named in artifacts, so adding a teammate needs no redesign.
 
 ## 4. The plays
-Six stages: Plan, Design, Build, Verify, Review, Ship, then Maintain closes the loop (what is learned in production becomes the next intent). Setup and Improve sit beside the loop. One table lists the plays. Each play then has a short section with its trigger, deterministic backing and measure.
+Seven stages: Plan, Design, Build, Verify, Review, Ship, Maintain closes the loop (what is learned in production becomes the next intent). Setup and Improve sit beside the loop. One table lists the plays. Each play then has a short section with its trigger, deterministic backing and measure.
 
 | # | Play | Stage | Skill(s) | Artifact | Gate |
 |---|---|---|---|---|---|

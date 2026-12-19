@@ -61,6 +61,7 @@ test('apply then uninstall restores the tree byte-for-byte', () => {
     assert.equal(link(`.agents/skills/${s}`), path.join(ROOT, 'skills', s));
   }
   assert.ok(real(path.join(h, '.claude/agents/reviewer.md'))?.isSymbolicLink());
+  assert.equal(link('.engineering-system/bin/workspace'), path.join(ROOT, 'scripts/workspace.mjs'));
   // no skill directory for OpenCode of its own, so it does not see duplicates beyond the two shared dirs
   assert.equal(real(path.join(h, '.config/opencode/skills')), undefined);
   // OpenCode and Pi: rules and skills only, no plugin, extension or agents installed
@@ -155,4 +156,55 @@ test('a later install removes links to skills that no longer exist, and uninstal
   for (const n of fs.readdirSync(path.join(h, '.claude/skills'))) assert.ok(fs.existsSync(path.join(h, '.claude/skills', n)) || n === 'not-ours', `dangling: ${n}`);
   assert.equal(run(h, 'uninstall', '--apply').status, 0);
   assert.ok(real(path.join(h, '.claude/skills/removed-old-skill'))?.isSymbolicLink());
+});
+
+test('--check is read-only, reports missing and stale links, and exits clean after install', () => {
+  const h = fakeHome();
+  fs.symlinkSync(path.join(ROOT, 'skills', 'gone-skill'), path.join(h, '.claude/skills/stale-link'));
+  fs.symlinkSync(path.join(ROOT, 'core'), path.join(h, '.claude/skills/write-spec'));
+  const snap = fs.mkdtempSync(path.join(os.tmpdir(), 'inst-snap-'));
+  fs.cpSync(h, snap, { recursive: true, verbatimSymlinks: true });
+  const r = run(h, '--agent', 'claude-code', '--check');
+  assert.equal(r.status, 1, r.stderr + r.stdout);
+  assert.match(r.stdout, /CHECK ONLY: no files will be changed/);
+  assert.match(r.stdout, /ISSUE\s+\.claude\/skills\/stale-link/);
+  assert.match(r.stdout, /ISSUE\s+\.claude\/skills\/write-spec\s+\(stale link/);
+  assert.match(r.stdout, /missing link/);
+  assert.equal(diff(h, snap).stdout, '');
+  assert.equal(real(path.join(h, '.engineering-system-backup')), undefined);
+  assert.ok(real(path.join(h, '.claude/skills/stale-link'))?.isSymbolicLink());
+  assert.equal(run(h, '--agent', 'claude-code', '--apply').status, 0);
+  const clean = run(h, '--agent', 'claude-code', '--check');
+  assert.equal(clean.status, 0, clean.stdout);
+  assert.match(clean.stdout, /check passed/);
+  assert.equal(real(path.join(h, '.claude/skills/stale-link')), undefined);
+  // A foreign dangling link is reported as dangling and left untouched by install.
+  fs.symlinkSync('/somewhere/else', path.join(h, '.claude/skills/foreign-dangling'));
+  const bad = run(h, '--agent', 'claude-code', '--check');
+  assert.equal(bad.status, 1);
+  assert.match(bad.stdout, /\.claude\/skills\/foreign-dangling\s+\(dangling link/);
+  assert.equal(run(h, '--agent', 'claude-code', '--apply').status, 0);
+  assert.ok(real(path.join(h, '.claude/skills/foreign-dangling'))?.isSymbolicLink());
+});
+
+test('installing opencode with another agent prunes its own system skill links, keeping foreign entries', () => {
+  const h = fs.mkdtempSync(path.join(os.tmpdir(), 'inst-home-'));
+  fs.mkdirSync(path.join(h, '.config/opencode/skills'), { recursive: true });
+  fs.symlinkSync(path.join(ROOT, 'skills/write-spec'), path.join(h, '.config/opencode/skills/write-spec'));
+  fs.symlinkSync(path.join(ROOT, 'skills', 'removed-long-ago'), path.join(h, '.config/opencode/skills/removed-long-ago'));
+  fs.symlinkSync(os.tmpdir(), path.join(h, '.config/opencode/skills/foreign-link'));
+  fs.mkdirSync(path.join(h, '.config/opencode/skills/my-own'), { recursive: true });
+
+  const c = run(h, '--agent', 'opencode,claude-code', '--check');
+  assert.equal(c.status, 1);
+  assert.match(c.stdout, /stale system skill link \(would prune\)/);
+  assert.equal(real(path.join(h, '.config/opencode/skills/write-spec'))?.isSymbolicLink(), true);
+
+  const r = run(h, '--agent', 'opencode,claude-code', '--apply');
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(real(path.join(h, '.config/opencode/skills/write-spec')), undefined);
+  assert.equal(real(path.join(h, '.config/opencode/skills/removed-long-ago')), undefined);
+  assert.ok(real(path.join(h, '.config/opencode/skills/foreign-link'))?.isSymbolicLink());
+  assert.ok(real(path.join(h, '.config/opencode/skills/my-own'))?.isDirectory());
+  assert.ok(real(path.join(h, '.claude/skills/write-spec'))?.isSymbolicLink());
 });

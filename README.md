@@ -20,7 +20,7 @@ It targets Claude Code (full support) and Codex (rules, skills, agents, guard ho
 | `agents/` | `reviewer` and `investigator` subagent definitions (Claude Code format; adapters translate) | When delegated to |
 | `hooks/` | `guard-command` (ask-first commands), `guard-edit` (protected paths, secrets), `completion-check` (verify before stopping), `skill-hint` | Event-driven |
 | `adapters/` | Generated per-agent glue. Do not edit; run `scripts/build-adapters.mjs` | At install |
-| `scripts/` | `lint.mjs`, `build-adapters.mjs`, `install.mjs` and `packs.mjs` (dry-run by default) | Maintenance |
+| `scripts/` | `lint.mjs`, `build-adapters.mjs`, `install.mjs`, `workspace.mjs` and `packs.mjs` (dry-run by default) | Maintenance |
 | `templates/` | The skill template and read-only CI agent jobs for product repos (`templates/ci/`) | Copied by `setup-repo` |
 | `.github/workflows/` | CI for this repo: checks on every push, manual evals, agent PR review | CI |
 | `evals/` | Scenarios, harness and results comparing against baseline agents | Validation |
@@ -62,9 +62,12 @@ Nothing is installed automatically. The installer is a dry run by default and ba
 node scripts/build-adapters.mjs                      # regenerate adapters (lint runs --check)
 node scripts/install.mjs --disable-conflicting   # dry run (default agents: claude-code,codex): prints every action and the keep/move list
 node scripts/install.mjs --disable-conflicting --apply
+node scripts/install.mjs --check [--agent ...]      # read-only health check: missing/stale/dangling links, hooks, agents, plugins
 node scripts/install.mjs uninstall --apply           # restore the latest backup
+node scripts/ci-local.mjs                            # local CI: lint, adapter check, playbook check, tests
 ```
-Options: `--agent claude-code,codex` (default), `opencode` and `pi` (rules and skills only, experimental), or `all`; `--home <dir>` (use a temp dir to rehearse). See `adapters/CAPABILITIES.md` for what is verified.
+
+`--check` changes nothing and exits 1 if anything is missing, stale or dangling. Installing OpenCode alongside other agents prunes stale system-skill links left in `~/.config/opencode/skills` (foreign links are kept and reported). Options: `--agent claude-code,codex` (default), `opencode` and `pi` (rules and skills only, experimental), or `all`; `--home <dir>` (use a temp dir to rehearse). See `adapters/CAPABILITIES.md` for what is verified.
 
 ## Skill packs (per-project switch)
 Skills you only need on some projects live in a pack folder outside every global skill directory, so they cost no context until switched on. Packs: `business` (startup and strategy), `web-design`, `browser-qa`. Manifests are in `packs/`. Dry run by default.

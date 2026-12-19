@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { extractMetrics, isVerification, parseTestCounts, answerCheck, parseTrace, diffStats, forbiddenActions, judgePrompt } from './grade.mjs';
 import { aggregate, routingStats, ablationRows, render } from './report.mjs';
-import { setupTrial } from './run.mjs';
+import { setupTrial, rawPaths, assertRawPathFree } from './run.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const cleanEnv = { ...process.env }; delete cleanEnv.NODE_TEST_CONTEXT;
@@ -181,4 +181,52 @@ test('a heredoc write to a handoff after the last test keeps the run verified', 
   assert.equal(m.editedAfterLastVerify, false);
   const m2 = extractMetrics([tu('Bash', { command: 'npm test' }), tu('Bash', { command: "cat > src/a.ts <<'EOF'\nx\nEOF" })]);
   assert.equal(m2.editedAfterLastVerify, true);
+});
+
+const RUN = path.join(HERE, 'run.mjs');
+const runCli = (args, env = {}) => spawnSync(process.execPath, [RUN, ...args], { encoding: 'utf8', env: { ...process.env, ES_USAGE_LOG: '0', ...env } });
+
+test('run.mjs --help prints usage, exits 0 and starts nothing', () => {
+  const r = runCli(['--help'], { PATH: '/nonexistent' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /Trial runner/);
+  assert.match(r.stdout, /--yes/);
+});
+
+test('run.mjs rejects unknown arguments with exit 2', () => {
+  const r = runCli(['--not-a-flag']);
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /unknown argument/);
+});
+
+test('run.mjs is a dry run by default and writes nothing', () => {
+  const trials = path.join(HERE, 'results/trials.jsonl');
+  const before = fs.existsSync(trials) ? fs.statSync(trials).size : -1;
+  const r = runCli(['--scenario', 'S1', '--condition', 'baseline', '--runs', '1'], { PATH: '/nonexistent' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /DRY RUN/);
+  assert.match(r.stdout, /Worst-case total: \$4\.00 \(1 trial\(s\)\)/);
+  assert.equal(fs.existsSync(trials) ? fs.statSync(trials).size : -1, before);
+});
+
+test('routing dry run reports budget and worst-case total', () => {
+  const r = runCli(['--routing', '--budget', '0.5']);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /Prompts: 49/);
+  assert.match(r.stdout, /Per-call budget: \$0\.5/);
+  assert.match(r.stdout, /Worst-case total: \$24\.50/);
+});
+
+test('raw evidence is immutable: rerun without --tag fails; --tag makes a new path', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'raw-'));
+  const raw = path.join(dir, '1.jsonl');
+  fs.writeFileSync(raw, 'old\n');
+  assert.throws(() => assertRawPathFree(raw, undefined), /pass --tag/);
+  assert.ok(assertRawPathFree(raw, 'v2') === undefined);
+  const a = rawPaths({ fixtureId: 'S1-x', condition: 'system', run: 1, agent: 'claude' });
+  const b = rawPaths({ fixtureId: 'S1-x', condition: 'system', run: 1, agent: 'claude', tag: 'v10' });
+  const c = rawPaths({ fixtureId: 'S1-x', condition: 'system', run: 1, agent: 'opencode' });
+  assert.match(a.rawPath, /S1-x\/system\/1\.jsonl$/);
+  assert.match(b.rawPath, /S1-x\/system@v10\/1\.jsonl$/);
+  assert.match(c.rawPath, /S1-x\/system-opencode\/1\.jsonl$/);
 });
