@@ -1,6 +1,6 @@
 # Validation
 
-Latest results only. Every number comes from `evals/results/trials.jsonl` and `routing-full.jsonl`, through `node evals/report.mjs`.
+Validation history and latest results. Every number comes from `evals/results/trials.jsonl` and `routing-full*.jsonl`, through `node evals/report.mjs`.
 
 ## Setup
 - **Agent:** Claude Code, `claude-sonnet-5-5`. **Judge:** `opus`, blind to condition, rubric of 5 to 6 items scored 0 to 2.

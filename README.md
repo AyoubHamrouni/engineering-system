@@ -67,7 +67,7 @@ node scripts/install.mjs uninstall --apply           # restore the latest backup
 node scripts/ci-local.mjs                            # local CI: lint, adapter check, playbook check, tests
 ```
 
-`--check` changes nothing and exits 1 if anything is missing, stale or dangling. Installing OpenCode alongside other agents prunes stale system-skill links left in `~/.config/opencode/skills` (foreign links are kept and reported). Options: `--agent claude-code,codex` (default), `opencode` (rules, skills, subagents, V2 `skill-hint` plugin), `pi` (rules and skills only, experimental), `antigravity` (rules and skills only), or `all`; `--home <dir>` (use a temp dir to rehearse). See `adapters/CAPABILITIES.md` for what is verified.
+`--check` changes nothing and exits 1 if anything is missing, stale or dangling. `--disable-conflicting` specifically detects and backs up overlapping `gstack` process skills (`GSTACK` list in `scripts/install.mjs`); skip it if you do not use `gstack`. Installing OpenCode alongside other agents prunes stale system-skill links left in `~/.config/opencode/skills` (foreign links are kept and reported). Options: `--agent claude-code,codex` (default), `opencode` (rules, skills, subagents, V2 `skill-hint` plugin — requires OpenCode V2, not V1 `1.x`), `pi` (rules and skills only, experimental), `antigravity` (rules and skills only), or `all`; `--home <dir>` (use a temp dir to rehearse). See `adapters/CAPABILITIES.md` for what is verified.
 
 ## Skill packs (per-project switch)
 Skills you only need on some projects live in a pack folder outside every global skill directory, so they cost no context until switched on. Packs: `business` (startup and strategy), `web-design`, `browser-qa`. Manifests are in `packs/`. Dry run by default.
