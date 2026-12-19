@@ -31,3 +31,11 @@ test('stale generated openai.yaml is reported by --check and pruned by a build',
   assert.ok(fs.existsSync(path.join(root, 'skills/move-skill/agents/openai.yaml')));
   assert.equal(run(root, ['--check']).status, 0);
 });
+
+test('generated opencode skill-hint plugin uses V2 session prompt hook', () => {
+  const p = fileURLToPath(new URL('../adapters/opencode/plugins/skill-hint.ts', import.meta.url));
+  const src = fs.readFileSync(p, 'utf8');
+  assert.match(src, /import\s*\{\s*matchHints,\s*hintLine\s*\}\s*from\s*"\$\{ENGINEERING_SYSTEM\}\/hooks\/skill-hint\.mjs"/);
+  assert.match(src, /id:\s*"engineering-skill-hint"/);
+  assert.match(src, /ctx\.session\.hook\("prompt"/);
+});

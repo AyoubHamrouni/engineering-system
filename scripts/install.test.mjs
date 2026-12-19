@@ -64,8 +64,11 @@ test('apply then uninstall restores the tree byte-for-byte', () => {
   assert.equal(link('.engineering-system/bin/workspace'), path.join(ROOT, 'scripts/workspace.mjs'));
   // no skill directory for OpenCode of its own, so it does not see duplicates beyond the two shared dirs
   assert.equal(real(path.join(h, '.config/opencode/skills')), undefined);
-  // OpenCode and Pi: rules and skills only, no plugin, extension or agents installed
-  for (const f of ['.config/opencode/plugins/engineering-guard.ts', '.pi/agent/extensions/engineering-guard.ts', '.pi/agent/agents/reviewer.md', '.config/opencode/agents/reviewer.md']) assert.equal(real(path.join(h, f)), undefined, f);
+  // OpenCode: rules, skills, subagents and skill-hint plugin (guard plugin stays experimental and uninstalled).
+  // Pi: rules and skills only, no extension or agents installed.
+  for (const f of ['.config/opencode/plugins/engineering-guard.ts', '.pi/agent/extensions/engineering-guard.ts', '.pi/agent/agents/reviewer.md']) assert.equal(real(path.join(h, f)), undefined, f);
+  for (const f of ['.config/opencode/agents/reviewer.md', '.config/opencode/agents/investigator.md', '.config/opencode/plugins/skill-hint.ts']) assert.ok(fs.existsSync(path.join(h, f)), f);
+  assert.doesNotMatch(fs.readFileSync(path.join(h, '.config/opencode/plugins/skill-hint.ts'), 'utf8'), /\$\{ENGINEERING_SYSTEM\}/);
   assert.ok(fs.existsSync(path.join(h, '.codex/agents/reviewer.toml')));
   // CLAUDE.md import appended, existing content kept
   const cm = fs.readFileSync(path.join(h, '.claude/CLAUDE.md'), 'utf8');
@@ -107,7 +110,11 @@ test('single agent install touches only that agent; opencode alone gets its own 
   assert.ok(real(path.join(h, '.config/opencode/skills/write-spec'))?.isSymbolicLink());
   assert.equal(real(path.join(h, '.claude')), undefined);
   assert.equal(real(path.join(h, '.pi')), undefined);
-  assert.equal(real(path.join(h, '.config/opencode/plugins')), undefined);
+  assert.ok(fs.existsSync(path.join(h, '.config/opencode/plugins/skill-hint.ts')));
+  assert.ok(fs.existsSync(path.join(h, '.config/opencode/agents/reviewer.md')));
+  assert.ok(fs.existsSync(path.join(h, '.config/opencode/agents/investigator.md')));
+  assert.equal(real(path.join(h, '.config/opencode/plugins/engineering-guard.ts')), undefined);
+  assert.equal(run(h, '--agent', 'opencode', '--check').status, 0);
   r = run(h, 'uninstall', '--apply');
   assert.equal(r.status, 0);
   assert.equal(diff(h, fs.mkdtempSync(path.join(os.tmpdir(), 'inst-empty-'))).stdout, '');

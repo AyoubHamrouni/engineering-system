@@ -112,7 +112,9 @@ for (const a of agents) {
     mergeHooks(A('codex/hooks.json'), path.join(HOME, '.codex/hooks.json'));
   } else if (a === 'opencode') {
     symlink(path.join(ROOT, 'core/AGENTS.md'), path.join(HOME, '.config/opencode/AGENTS.md'));
-    // Tier: rules and skills only. The generated agents/plugin stay in adapters/ (experimental) and are not installed.
+    copyDir(A('opencode/agents'), path.join(HOME, '.config/opencode/agents'), '.md');
+    copy(A('opencode/plugins/skill-hint.ts'), path.join(HOME, '.config/opencode/plugins/skill-hint.ts'));
+    // engineering-guard.ts stays in adapters/ (experimental) and is not installed; use permission.bash deny rules.
   } else if (a === 'pi') {
     symlink(path.join(ROOT, 'core/AGENTS.md'), path.join(HOME, '.pi/agent/AGENTS.md'));
     sharedSkills.add('pi');
@@ -329,7 +331,7 @@ say('\nNext steps:');
 const next = {
   'claude-code': 'Claude Code: restart the session. Check with /memory (charter import), /agents (reviewer, investigator) and /hooks.',
   codex: 'Codex: restart codex, then review and trust the new hooks in /hooks. WARNING: Codex hook loading is unverified (see adapters/CAPABILITIES.md); until /hooks lists engineering-guard as trusted, the guard is not active on Codex. Check that AGENTS.md loads and the skills list shows all ' + systemSkills.length + ' skills.',
-  opencode: 'OpenCode: rules and skills only (no guard plugin, no subagents). Restart, then check that AGENTS.md loads and the skills list shows all ' + systemSkills.length + ' skills.',
+  opencode: 'OpenCode: rules, skills, subagents (reviewer, investigator) and skill-hint plugin (V2). No guard plugin; use permission.bash deny rules in opencode.jsonc for destructive commands. Restart, then check that AGENTS.md loads and the skills list shows all ' + systemSkills.length + ' skills.',
   antigravity: 'Antigravity: rules and skills only (no hooks). Restart, run /skills reload in the CLI, and check that AGENTS.md loads and the skills list shows all ' + systemSkills.length + ' skills.',
   pi: 'Pi: rules and skills only (no guard extension, no subagents). Restart pi, then check that AGENTS.md loads and the skills list shows all ' + systemSkills.length + ' skills.',
 };

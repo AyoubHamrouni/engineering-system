@@ -1,6 +1,6 @@
 # Verified capabilities
 
-Hand-written (not generated). Versions: claude 2.1.327, codex 0.167.0, opencode 2.3.0, pi 1.1.0. "Run" means exercised against the installed CLI in a temporary HOME or project; "Unverified" is stated plainly.
+Hand-written (not generated). Versions: claude 2.1.327, codex 0.167.0, opencode v2.4.3 (`~/.opencode/bin/opencode`; note `/usr/bin/opencode` may be V1 `1.19.6`), pi 1.1.0. "Run" means exercised against the installed CLI in a temporary HOME or project; "Unverified" is stated plainly.
 
 | Agent | Capability | Supported? | How | Source |
 |---|---|---|---|---|
@@ -19,7 +19,8 @@ Hand-written (not generated). Versions: claude 2.1.327, codex 0.167.0, opencode 
 | Codex | `~/.codex/AGENTS.md` global instructions | Yes | Symlink to the charter | Existing file in `~/.codex/` and `codex doctor`; not exercised live |
 | OpenCode | Plugin format (V2): default export `{id, setup(ctx)}`, auto-loaded from `~/.config/opencode/plugins/*.ts` | Yes (run) | The V1 shape (named export / `server`) was rejected: "Plugin must export a default definition with an id and an effect or setup function". The V2 plugin loaded and `setup` ran (marker file written) | Run with temp HOME and XDG dirs; https://opencode.ai/docs/build/plugins and `/build/plugins/server` |
 | OpenCode | Block before a tool: `ctx.tool.hook("execute.before")` and `ctx.permission.hook("evaluate")` (set `effect = "deny"` and `message`) | Yes (binary) | `execute.before` hook runs in `Tool.execute` pipeline `a(v,R,C).pipe(d(_ => f(...)))`; throwing aborts tool execution. In `permission.hook("evaluate")`, setting `event.effect = "deny"` explicitly denies the permission check | `~/.opencode/bin/opencode` binary disassembled Effect-TS pipelines |
-| OpenCode | Subagent markdown in `~/.config/opencode/agents/*.md` (`description`, `mode: subagent`, `permission: edit: deny`) | Yes (run) | `opencode debug agents --standalone` showed `reviewer` as `subagent` with `edit` denied | Run with temp HOME |
+| OpenCode | `skill-hint.ts` V2 plugin (`ctx.session.hook("prompt", ...)`, ESM import of `hooks/skill-hint.mjs`) | Yes (run, load + hook registration) | Installed via `install.mjs --agent opencode --home $TMP`, then `opencode debug agents --standalone` (v2.4.3) exited 0 with 0 stderr lines; a probe confirmed `setup(ctx)` ran, `matchHints`/`hintLine` imported cleanly, and `ctx.session.hook("prompt", ...)` registered. Live prompt-admission mutation not run (needs API credits) | Run in temp HOME/XDG against `~/.opencode/bin/opencode` v2.4.3, 2026-12-19 |
+| OpenCode | Subagent markdown in `~/.config/opencode/agents/*.md` (`description`, `mode: subagent`, `permission: edit: deny`) | Yes (run) | `opencode debug agents --standalone` showed `reviewer` and `investigator` as `subagent` with `edit` denied | Run with temp HOME (v2.4.3, 2026-12-19) |
 | OpenCode | Skill locations `~/.claude/skills`, `~/.agents/skills`, `~/.config/opencode/skills`; `disable-model-invocation` honored | Yes (binary) | `ConfigCompatibilityPlugin.refresh` scans `[...F.claude, ...F.agents].map(z => join(z, "skills"))` and populates a Map | `~/.opencode/bin/opencode` binary inspection |
 | OpenCode | Same skill name in `~/.claude/skills` and `~/.agents/skills` listed twice | No (binary) | `ConfigCompatibilityPlugin.refresh` uses `R = new Map; R.set(V.skill.id, V.skill)`, deduplicating skills by id | `~/.opencode/bin/opencode` binary inspection |
 | Pi | Extension default factory, `pi.on("tool_call")` returns `{block, reason}`; `ctx.hasUI`, `ctx.ui.confirm`; tool names `bash`, `write`, `edit`; `event.input.command` / `.path` | Yes | `engineering-guard.ts` | Pi docs `docs/extensions.md` and `examples/extensions/{protected-paths,permission-gate}.ts` in the installed `@earendil-works/pi-coding-agent` |
@@ -43,7 +44,7 @@ Live hook firing inside real model sessions for Codex and Pi; OpenCode and Pi mo
 |---|---|---|
 | Claude Code | Full: rules, skills, agents, guard hook, completion hook (including the spec-criteria check) | Yes |
 | Codex | Rules, skills, agents and the guard hook. Hook loading is unverified until `/hooks` lists the hook as trusted. The Stop-based completion and spec-criteria checks are not installed: the Codex Stop event is rated "contradictory; re-verify" above, so it counts as unsupported | Yes |
-| OpenCode | Rules and skills only. Generated plugin and agent files stay in `adapters/opencode/` as experimental and are not installed | No (`--agent opencode`) |
+| OpenCode | Rules, skills, subagents (`reviewer`, `investigator`) and `skill-hint.ts` V2 plugin. `engineering-guard.ts` stays in `adapters/opencode/plugins/` as experimental and is not installed | No (`--agent opencode`) |
 | Pi | Rules and skills only. Generated extension and agent files stay in `adapters/pi/` as experimental and are not installed | No (`--agent pi`) |
 
 The spec-criteria Stop check (an unchecked `- [ ]` line under `Acceptance criteria` in a spec this session wrote) is implemented in `hooks/completion-check.mjs` for Claude Code only. Codex and Pi: unsupported until a blocking stop event is confirmed.

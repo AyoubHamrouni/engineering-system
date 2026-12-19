@@ -7,7 +7,7 @@ Operating rules, skills and subagents that make AI coding agents work like a dis
 - verify with evidence;
 - report concisely to the owner.
 
-It targets Claude Code (full support) and Codex (rules, skills, agents, guard hook) from a single source. OpenCode and Pi get rules and skills only.
+It targets Claude Code (full support), Codex (rules, skills, agents, guard hook), and OpenCode V2 (rules, skills, agents, `skill-hint` plugin) from a single source. Pi and Antigravity get rules and skills only.
 
 ## Layout
 | Path | Purpose | Loaded |
@@ -67,7 +67,7 @@ node scripts/install.mjs uninstall --apply           # restore the latest backup
 node scripts/ci-local.mjs                            # local CI: lint, adapter check, playbook check, tests
 ```
 
-`--check` changes nothing and exits 1 if anything is missing, stale or dangling. Installing OpenCode alongside other agents prunes stale system-skill links left in `~/.config/opencode/skills` (foreign links are kept and reported). Options: `--agent claude-code,codex` (default), `opencode` and `pi` (rules and skills only, experimental), or `all`; `--home <dir>` (use a temp dir to rehearse). See `adapters/CAPABILITIES.md` for what is verified.
+`--check` changes nothing and exits 1 if anything is missing, stale or dangling. Installing OpenCode alongside other agents prunes stale system-skill links left in `~/.config/opencode/skills` (foreign links are kept and reported). Options: `--agent claude-code,codex` (default), `opencode` (rules, skills, subagents, V2 `skill-hint` plugin), `pi` (rules and skills only, experimental), `antigravity` (rules and skills only), or `all`; `--home <dir>` (use a temp dir to rehearse). See `adapters/CAPABILITIES.md` for what is verified.
 
 ## Skill packs (per-project switch)
 Skills you only need on some projects live in a pack folder outside every global skill directory, so they cost no context until switched on. Packs: `business` (startup and strategy), `web-design`, `browser-qa`. Manifests are in `packs/`. Dry run by default.
@@ -106,7 +106,7 @@ Keep one owner per topic. If another pack already has a skill for a topic below,
 ## Status
 Validation results are in `VALIDATION.md`. How it was measured: each eval scenario runs a real agent against a fixture repo, with and without the system, and grades the result with hidden tests plus a rubric judge. Samples are small (n=1 to 2 per cell), so read results as direction, not proof.
 
-Support level: Claude Code is verified end to end. Codex hooks are unverified until `/hooks` shows them trusted. OpenCode and Pi install rules and skills only and are experimental. Antigravity installs rules and skills only (`--agent antigravity`; its hooks are not used). The OpenCode guard plugin did not block commands on OpenCode 2.3.0 and is not installed; use `permission.bash` deny rules in `opencode.jsonc` for `rm -rf` and force pushes instead (tested: they block).
+Support level: Claude Code is verified end to end. Codex hooks are unverified until `/hooks` shows them trusted. OpenCode V2 (`~/.opencode/bin/opencode` v2.4.3) installs rules, skills, subagents (`reviewer`, `investigator`), and `skill-hint.ts`; live prompt mutation still needs an API-credited session. Pi and Antigravity install rules and skills only (`--agent pi`, `--agent antigravity`). The OpenCode guard plugin is not installed; use `permission.bash` deny rules in `opencode.jsonc` for `rm -rf` and force pushes instead (tested: they block).
 
 ## Usage ledger
 
