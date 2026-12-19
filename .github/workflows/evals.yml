@@ -30,9 +30,9 @@ jobs:
       - name: Skip without a key
         if: env.HAS_KEY != 'true'
         run: echo "ANTHROPIC_API_KEY is not set; skipping evals."
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         if: env.HAS_KEY == 'true'
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         if: env.HAS_KEY == 'true'
         with:
           node-version: 22
@@ -44,6 +44,11 @@ jobs:
           BUDGET: ${{ inputs.budget }}
           MAX_TRIALS: ${{ inputs.max_trials }}
         run: |
+          # Validate inputs before shell arithmetic or CLI invocation.
+          echo "$SCENARIOS" | grep -Eq '^[A-Za-z0-9,_-]+$' || { echo "Invalid scenarios input"; exit 1; }
+          echo "$RUNS" | grep -Eq '^[1-9][0-9]*$' || { echo "Invalid runs input"; exit 1; }
+          echo "$MAX_TRIALS" | grep -Eq '^[1-9][0-9]*$' || { echo "Invalid max_trials input"; exit 1; }
+          echo "$BUDGET" | grep -Eq '^[0-9]+(\.[0-9]+)?$' || { echo "Invalid budget input"; exit 1; }
           # two conditions (baseline, system) per scenario per run
           COUNT=$(echo "$SCENARIOS" | tr ',' '\n' | wc -l)
           N=$((COUNT * RUNS * 2))
@@ -59,7 +64,7 @@ jobs:
           RUNS: ${{ inputs.runs }}
           BUDGET: ${{ inputs.budget }}
         run: node evals/run.mjs --scenario "$SCENARIOS" --condition baseline,system --runs "$RUNS" --budget "$BUDGET" --tag ci
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         if: env.HAS_KEY == 'true'
         with:
           name: eval-results
