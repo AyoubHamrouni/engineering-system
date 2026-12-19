@@ -134,7 +134,7 @@ for (const id of fs.readdirSync(FX).sort()) {
 test('routing set shape', () => {
   const p = JSON.parse(fs.readFileSync(path.join(HERE, 'routing/prompts.json'), 'utf8'));
   const skills = new Set(fs.readdirSync(path.join(HERE, '../skills')));
-  assert.equal(p.length, 49);
+  assert.equal(p.length, 52);
   assert.equal(p.filter((x) => x.expect === 'none').length, 17);
   for (const x of p) assert.ok(x.expect === 'none' || skills.has(x.expect), x.expect);
 });
@@ -212,9 +212,9 @@ test('run.mjs is a dry run by default and writes nothing', () => {
 test('routing dry run reports budget and worst-case total', () => {
   const r = runCli(['--routing', '--budget', '0.5']);
   assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stdout, /Prompts: 49/);
+  assert.match(r.stdout, /Prompts: 52/);
   assert.match(r.stdout, /Per-call budget: \$0\.5/);
-  assert.match(r.stdout, /Worst-case total: \$24\.50/);
+  assert.match(r.stdout, /Worst-case total: \$26\.00/);
 });
 
 test('raw evidence is immutable: rerun without --tag fails; --tag makes a new path', () => {

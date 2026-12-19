@@ -194,5 +194,17 @@
  {
   "prompt": "What is a canary release?",
   "expect": "none"
+ },
+ {
+  "prompt": "Roll out the new billing service as a canary to 5% of prod traffic.",
+  "expect": "deploy-release"
+ },
+ {
+  "prompt": "Carry this task end to end please, from request to verified PR.",
+  "expect": "deliver-change"
+ },
+ {
+  "prompt": "Take this whole lifecycle change through from start to finish.",
+  "expect": "deliver-change"
  }
 ]
