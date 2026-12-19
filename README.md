@@ -26,7 +26,7 @@ It targets Claude Code (full support) and Codex (rules, skills, agents, guard ho
 | `evals/` | Scenarios, harness and results comparing against baseline agents | Validation |
 
 ## Skills
-23 skills: 16 model-invoked and 7 owner-invoked (marked). Owner-invoked skills cost no context until typed; `deliver-change` calls the model-invoked ones by name, so they do not depend on routing. What gets in: `SCOPE.md`. New here: `QUICKSTART.md`.
+23 skills: 17 model-invoked and 6 owner-invoked (marked). Owner-invoked skills cost no context until typed; `deliver-change` calls the model-invoked plays by name, so play order does not depend on routing. What gets in: `SCOPE.md`. New here: `QUICKSTART.md`.
 | Phase | Skill | Use when |
 |---|---|---|
 | Define | `clarify-intent` (owner-invoked) | Interview, write the intent, or draft a questionnaire for someone else |
@@ -46,7 +46,7 @@ It targets Claude Code (full support) and Codex (rules, skills, agents, guard ho
 | Maintain | `triage-incident` | Production errors, alerts, bug reports without a repro |
 | Ship | `migrate-and-refactor` | Changes with live callers or stored data |
 | Run | `coordinate-agents` | Parallel or delegated work |
-| Run | `deliver-change` (owner-invoked) | Run a task end to end by tier, calling the skills by name |
+| Run | `deliver-change` | Run a task end to end by tier, calling the skills by name (Light skips the plays) |
 | Run | `checkpoint-and-resume` | Pausing, handing off, resuming, crossing a phase boundary |
 | Define | `chart-the-way` (owner-invoked) | Work too big for one session: a map of decision tickets |
 | Define | `challenge-direction` (owner-invoked) | Test a direction's assumptions against evidence and rewrite the decisions, specs and docs it overturns |

@@ -139,12 +139,19 @@ for (const [rel, content] of out) {
   if (check) drift.push(rel);
   else { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, content); }
 }
+for (const s of list(path.join(ROOT, 'skills'))) {
+  const rel = `skills/${s}/agents/openai.yaml`;
+  const f = path.join(ROOT, rel);
+  if (!out.has(rel) && fs.existsSync(f)) {
+    if (check) drift.push(rel + ' (stale)');
+    else { fs.rmSync(f, { force: true }); try { fs.rmdirSync(path.dirname(f)); } catch { /* not empty or missing */ } }
+  }
+}
 if (check) {
   // Generated files that no longer have a source.
   const generatedRoots = ['adapters/claude-code', 'adapters/codex', 'adapters/opencode', 'adapters/pi'];
   const walk = (d) => (fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)])) : []);
   for (const g of generatedRoots) for (const f of walk(path.join(ROOT, g))) { const rel = path.relative(ROOT, f); if (!out.has(rel)) drift.push(rel + ' (stale)'); }
-  for (const s of list(path.join(ROOT, 'skills'))) { const rel = `skills/${s}/agents/openai.yaml`; if (fs.existsSync(path.join(ROOT, rel)) && !out.has(rel)) drift.push(rel + ' (stale)'); }
   if (drift.length) { console.error('adapters out of date:\n  ' + drift.join('\n  ')); process.exit(1); }
   console.log(`adapters up to date (${out.size} files)`);
 } else console.log(`wrote ${out.size} files`);

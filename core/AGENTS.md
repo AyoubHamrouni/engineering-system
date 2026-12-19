@@ -40,7 +40,7 @@ Acceptance criteria are checkboxes; tick each with its evidence before reporting
 - Review: any change before handoff → `review-change`; security-sensitive → `secure-change`; whole-repo health → `audit-repo`.
 - Ship: commits, PRs, CI → `ship-release`; deploy, rollout, rollback, observability → `deploy-release`; callers or stored data affected → `migrate-and-refactor`.
 - Maintain: production errors, alerts, bug reports without a repro → `triage-incident`.
-- Run: helper agents → `coordinate-agents`; context low, stopping or crossing a phase → `checkpoint-and-resume`; the owner types `deliver-change` to run a task end to end by tier; doubts about direction or strategy → `challenge-direction`; other moves: `chart-the-way`.
+- Run: helper agents → `coordinate-agents`; context low, stopping or crossing a phase → `checkpoint-and-resume`; task end to end → `deliver-change` (also called when no play fits; Light skips it); doubts about direction or strategy → `challenge-direction`; other moves: `chart-the-way`.
 
 Before Standard or Deep work here, load its skill first: it holds the checks this work is judged by. Skip skills on Light work. Suggest `setup-repo` and `improve-the-system` when they fit.
 

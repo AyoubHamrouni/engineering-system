@@ -62,5 +62,9 @@
   "checkpoint-and-resume": {
     "strong": ["\\bhandoff\\b|\\bhand.?off\\b|\\bcheckpoint\\b", "\\bcontext (is )?(almost |nearly )?(full|low|running low)\\b|\\bout of context\\b", "\\bcontinue the .{0,40}work\\b|\\bresume (the|my|from)\\b", "\\.agent-work\\b|\\bfresh session\\b|\\bsave where we are\\b"],
     "weak": ["\\b(pick|picking) (it |this )?up\\b", "\\bnew session\\b", "\\bresume\\b"]
+  },
+  "deliver-change": {
+    "strong": ["\\bdeliver-change\\b|\\bend to end\\b|\\bwhole (thing|lifecycle|loop)\\b", "\\bfrom (a )?(spec|request) to (a )?(verified |merged )?(pr|pull request)\\b"],
+    "weak": ["\\bentire task\\b", "\\bfull lifecycle\\b", "\\bcarry (it|this) (through|all the way)\\b"]
   }
 }

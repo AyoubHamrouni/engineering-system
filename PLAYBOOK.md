@@ -54,7 +54,7 @@ Seven stages: Plan, Design, Build, Verify, Review, Ship, Maintain closes the loo
 | 13 | Improve the system | Improve | `improve-the-system`, `audit-repo`, evals | a check or a skill edit, with eval evidence | `SCOPE.md` |
 
 ### Running the plays
-`deliver-change` runs plays 3 to 10 by tier, and takes a request, an intent path or a spec path. `checkpoint-and-resume` handles each boundary between plays: continue, subagent, clear, or hand off. Headless (no human in the session), a run that meets a gate writes the decision brief into the PR body or the report and ends there.
+`deliver-change` runs plays 3 to 10 by tier, and takes a request, an intent path or a spec path. It is model-invocable as the whole-task fallback when no specific play matches; Light tasks take its fast path instead of the plays. `checkpoint-and-resume` handles each boundary between plays: continue, subagent, clear, or hand off. Headless (no human in the session), a run that meets a gate writes the decision brief into the PR body or the report and ends there.
 
 ### Play 1. Capture intent
 - **Trigger:** a need that someone other than the builder states, or a Deep change with unclear goals.

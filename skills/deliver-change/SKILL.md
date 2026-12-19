@@ -1,7 +1,6 @@
 ---
 name: deliver-change
-description: Run a task end to end by tier, calling each play's skill by name. The owner types it with a request, an intent path or a spec path.
-disable-model-invocation: true
+description: Run a task end to end by tier, calling each play's skill by name. Use for a request from spec to verified PR, or when no specific skill matches. Not for one phase alone (use that skill) or an unclear interview (clarify-intent).
 ---
 # Deliver a change
 
@@ -12,13 +11,14 @@ Prevents:
 - a Deep build that starts before its spec is approved.
 
 ## When
-- The owner types it with a request, an intent path, a spec path or a ticket. Add `step` to stop after each play.
+- Use when the owner asks for a task carried end to end (a request, an intent path or a spec path), or when no single play is the specific match. Add `step` to stop after each play.
 
 ## Not when
+- The task is one play: call that skill directly.
 - The need is unclear and the owner wants an interview: `clarify-intent` (owner-invoked, so tell the owner to run it).
 
 ## Process
-1. Pick the tier from Depth in the rules page. Light: build, run the narrowest check, report, stop.
+1. Pick the tier from Depth in the rules page. **Light fast path:** make the edit, run the narrowest check that proves it, report in 1-3 lines, and stop; call none of the plays below. Continue only for Standard or Deep.
 2. Call the Skill tool with each skill below, by name, at its step. Do not work from memory of a skill. A path to an intent or spec resumes at the play after it.
 3. Deep, with an outside author: the intent exists (`docs/changes/<id>/intent.md`) or is written from the request.
 4. Standard or Deep: `write-spec`, writing to the change folder. Deep: the spec approval is ask-first, unless the spec already says `status: approved`. End with the decision brief and run no later step.

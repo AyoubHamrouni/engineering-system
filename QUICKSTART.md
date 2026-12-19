@@ -7,8 +7,8 @@
    node scripts/install.mjs --check    # read-only: reports missing, stale or dangling items; exits 1 if any
    ```
 2. **Do a normal task.** Just ask. The rules page is always on; it picks Light, Standard or Deep, writes a spec for Standard and Deep, verifies, and reports with evidence. Dangerous commands and unverified "done" are blocked by hooks.
-3. **Want the whole lifecycle spelled out?** Type `deliver-change` with your request. It calls the skills in order. Add `step` to stop after each play. Deep specs wait for your approval.
-4. **Moves you type:** `clarify-intent` (interview, intent, questionnaire), `chart-the-way` (large work), `challenge-direction` (test the direction and rewrite the docs it overturns), `deliver-change` (the whole loop), `setup-repo` (once per repo), `audit-repo`, `improve-the-system`. Everything else loads on its own.
+3. **Want the whole lifecycle spelled out?** Ask for a task end to end, or type `deliver-change` with your request. The model can also load `deliver-change` as a fallback when no specific skill matches. It calls the skills in order; Light tasks take its fast path instead. Add `step` to stop after each play. Deep specs wait for your approval.
+4. **Owner-invoked moves you type:** `clarify-intent` (interview, intent, questionnaire), `chart-the-way` (large work), `challenge-direction` (test the direction and rewrite the docs it overturns), `setup-repo` (once per repo), `audit-repo`, `improve-the-system`. Everything else loads on its own.
 
 ## The lifecycle, in order
 | Phase | What runs | You type |
@@ -24,7 +24,7 @@
 | Ship the change | `ship-release` | automatic |
 | Deploy and watch | `deploy-release` | automatic (production is ask-first) |
 | Triage a signal | `triage-incident` | automatic |
-| Whole thing | `deliver-change` | `deliver-change <request>` |
+| Whole thing | `deliver-change` | ask for the task end to end, or `deliver-change <request>` |
 
 ## Once per repo
 `setup-repo` teaches agents how to build, run and verify that repo, records quality floors, and writes the repo kit (review policy, protected paths, CI, operate commands).
