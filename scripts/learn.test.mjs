@@ -66,3 +66,31 @@ test('learn.mjs digest combines open learnings with usage report', () => {
   assert.match(d.stdout, /# Learnings digest \(1 open\)/);
   assert.match(d.stdout, /# Skill usage, last 7 days/);
 });
+
+test('learn.mjs query filters, dedupes and orders newest first', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'learn-q-'));
+  assert.equal(run(home, 'add', '--kind', 'correction', '--area', 'browse', '--summary', 'browser refs go stale after navigation').status, 0);
+  assert.equal(run(home, 'add', '--kind', 'tool-economy', '--area', 'deps', '--summary', 'prefer repo utils over new deps').status, 0);
+  assert.equal(run(home, 'add', '--kind', 'correction', '--area', 'browse', '--summary', 'browser refs go stale after navigation').status, 0);
+
+  const q = run(home, 'query', 'browser');
+  assert.equal(q.status, 0, q.stderr);
+  const rows = q.stdout.trim().split('\n');
+  assert.equal(rows.length, 1, 'exact duplicate collapses to newest');
+  assert.match(rows[0], /correction\tbrowse\tbrowser refs go stale/);
+
+  const k = run(home, 'query', 'repo utils', '--kind', 'tool-economy');
+  assert.equal(k.status, 0);
+  assert.match(k.stdout, /prefer repo utils/);
+
+  const none = run(home, 'query', 'zzz-no-match');
+  assert.equal(none.status, 0);
+  assert.equal(none.stdout.trim(), 'none');
+
+  const j = run(home, 'query', 'browser', '--json');
+  assert.equal(j.status, 0);
+  assert.equal(JSON.parse(j.stdout).length, 1);
+
+  const bad = run(home, 'query', 'x', '--kind', 'bogus');
+  assert.equal(bad.status, 2);
+});

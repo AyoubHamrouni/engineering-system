@@ -4,6 +4,7 @@
 //
 //   packs.mjs list
 //   packs.mjs build <pack> [--from DIR] [--apply]     snapshot the pack's skills into the packs folder
+//     (--from defaults to the manifest's "source" dir when set, else ~/.claude/skills)
 //   packs.mjs enable <pack> [--project DIR] [--apply] link the pack into <project>/.claude/skills and .agents/skills
 //   packs.mjs disable <pack> [--project DIR] [--apply]
 //   packs.mjs status [--project DIR]
@@ -27,6 +28,7 @@ export function loadManifest(name) {
   const f = path.join(ROOT, 'packs', `${name}.json`);
   if (!name || !/^[a-z0-9-]+$/.test(name) || !fs.existsSync(f)) throw new Error(`unknown pack "${name ?? ''}". Try: list`);
   const m = JSON.parse(fs.readFileSync(f, 'utf8'));
+  if (m.source && !/^[a-z0-9][a-z0-9/_-]*$/.test(m.source)) throw new Error(`bad source in pack "${name}"`);
   for (const s of m.skills) if (!/^[a-z0-9][a-z0-9-]*$/.test(s)) throw new Error(`bad skill name in pack: ${s}`);
   return m;
 }
@@ -34,8 +36,10 @@ const allPacks = () => fs.readdirSync(path.join(ROOT, 'packs')).filter((f) => f.
 const lst = (p) => { try { return fs.lstatSync(p); } catch { return null; } };
 const say = (s) => console.log(s);
 
-export function build(name, { from = path.join(HOME, '.claude/skills'), apply: doIt = false } = {}) {
-  const m = loadManifest(name), res = { copied: [], missing: [], excluded: [] };
+export function build(name, { from, apply: doIt = false } = {}) {
+  const m = loadManifest(name);
+  if (!from) from = m.source ? path.join(ROOT, m.source) : path.join(HOME, '.claude/skills');
+  const res = { copied: [], missing: [], excluded: [] };
   for (const s of m.skills) {
     const src = path.join(from, s);
     let st; try { st = fs.statSync(src); } catch { res.missing.push(s); continue; }
@@ -111,7 +115,7 @@ function main() {
   const tag = apply ? '' : ' (dry run; add --apply)';
   if (cmd === 'list') { for (const n of allPacks()) { const m = loadManifest(n); say(`${n}  (${m.skills.length} skills)  ${m.description}`); } return; }
   if (cmd === 'status') { console.table(status(project)); return; }
-  if (cmd === 'build') { const r = build(packName, { from: opt('--from', path.join(HOME, '.claude/skills')), apply }); say(`build ${packName}${tag}: ${r.copied.length} copied, ${r.missing.length} missing${r.missing.length ? ' (' + r.missing.join(', ') + ')' : ''}, ${r.excluded.length} excluded for non-markdown content${r.excluded.length ? ' (' + r.excluded.join(', ') + ')' : ''}\nPack folder: ${PACKS}/${packName}`); return; }
+  if (cmd === 'build') { const r = build(packName, { from: opt('--from'), apply }); say(`build ${packName}${tag}: ${r.copied.length} copied, ${r.missing.length} missing${r.missing.length ? ' (' + r.missing.join(', ') + ')' : ''}, ${r.excluded.length} excluded for non-markdown content${r.excluded.length ? ' (' + r.excluded.join(', ') + ')' : ''}\nPack folder: ${PACKS}/${packName}`); return; }
   if (cmd === 'enable') { const r = enable(packName, project, { apply }); say(`enable ${packName} in ${project}${tag}: ${r.linked.length} links${r.skipped.length ? `, ${r.skipped.length} skipped (already exist)` : ''}${r.notBuilt.length ? `\nNot built yet: run "build ${packName}" first (${r.notBuilt.length} skills)` : ''}\nRestart the agent session in that project.`); return; }
   if (cmd === 'disable') { const r = disable(packName, project, { apply }); say(`disable ${packName} in ${project}${tag}: ${r.removed.length} links removed${r.kept.length ? `, ${r.kept.length} left alone (not pack links)` : ''}`); return; }
   console.error('Usage: packs.mjs list | build <pack> | enable <pack> | disable <pack> | status  [--project DIR] [--apply]'); process.exit(2);

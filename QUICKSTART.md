@@ -1,5 +1,7 @@
 # Quickstart: first five minutes
 
+**Requirements:** Node.js 22+ (22 is what CI uses). The `browser` CLI needs Chrome or Chromium on PATH (or `ES_BROWSER=/path/to/chrome`, or a Playwright-cached chromium); everything else works without a browser.
+
 1. **Install** (dry run first, then apply):
    ```bash
    node scripts/install.mjs --disable-conflicting

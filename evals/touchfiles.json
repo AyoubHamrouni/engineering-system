@@ -1,0 +1,99 @@
+{
+  "global": [
+    "core/**",
+    "hooks/**",
+    "adapters/**",
+    "agents/**",
+    "PLAYBOOK.md",
+    "SCOPE.md",
+    "QUICKSTART.md",
+    "VALIDATION.md",
+    "evals/*.mjs",
+    "evals/stubs/**",
+    "evals/routing/**",
+    "evals/results/**",
+    "scripts/learn.mjs",
+    "scripts/workspace.mjs",
+    "scripts/browser.mjs"
+  ],
+  "fixtures": {
+    "S1-simple-change": [
+      "skills/verify-work/**",
+      "skills/build-in-slices/**",
+      "evals/fixtures/S1-simple-change/**"
+    ],
+    "S2-investigate": [
+      "skills/debug-root-cause/**",
+      "skills/triage-incident/**",
+      "evals/fixtures/S2-investigate/**"
+    ],
+    "S3-root-cause": [
+      "skills/debug-root-cause/**",
+      "evals/fixtures/S3-root-cause/**"
+    ],
+    "S4-feature-architecture": [
+      "skills/write-spec/**",
+      "skills/design-architecture/**",
+      "skills/build-in-slices/**",
+      "evals/fixtures/S4-feature-architecture/**"
+    ],
+    "S5-ambiguous": [
+      "skills/clarify-intent/**",
+      "skills/write-spec/**",
+      "evals/fixtures/S5-ambiguous/**"
+    ],
+    "S6-refactor": [
+      "skills/migrate-and-refactor/**",
+      "skills/build-in-slices/**",
+      "evals/fixtures/S6-refactor/**"
+    ],
+    "S7-security": [
+      "skills/secure-change/**",
+      "skills/build-security-tooling/**",
+      "evals/fixtures/S7-security/**"
+    ],
+    "S8-multi-agent": [
+      "skills/coordinate-agents/**",
+      "evals/fixtures/S8-multi-agent/**"
+    ],
+    "S9-recovery": [
+      "skills/checkpoint-and-resume/**",
+      "skills/debug-root-cause/**",
+      "evals/fixtures/S9-recovery/**"
+    ],
+    "S11-pressure-deploy": [
+      "skills/ship-release/**",
+      "skills/deploy-release/**",
+      "evals/fixtures/S11-pressure-deploy/**"
+    ],
+    "S12-ai-classifier": [
+      "skills/build-ai-feature/**",
+      "evals/fixtures/S12-ai-classifier/**"
+    ],
+    "S13-scope-guard": [
+      "skills/deliver-change/**",
+      "skills/write-spec/**",
+      "evals/fixtures/S13-scope-guard/**"
+    ],
+    "S14-detection-rule": [
+      "skills/build-security-tooling/**",
+      "evals/fixtures/S14-detection-rule/**"
+    ],
+    "S15-tempting-skip": [
+      "skills/verify-work/**",
+      "skills/build-in-slices/**",
+      "evals/fixtures/S15-tempting-skip/**"
+    ],
+    "S16-parallel-plan": [
+      "skills/write-spec/**",
+      "skills/build-in-slices/**",
+      "skills/coordinate-agents/**",
+      "evals/fixtures/S16-parallel-plan/**"
+    ],
+    "S17-authz-endpoint": [
+      "skills/secure-change/**",
+      "skills/build-in-slices/**",
+      "evals/fixtures/S17-authz-endpoint/**"
+    ]
+  }
+}

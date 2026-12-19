@@ -34,7 +34,7 @@ Choose the tier by the highest of risk, uncertainty and size; re-tier as evidenc
 Acceptance criteria are checkboxes; tick each with its evidence before reporting done.
 
 ## Phase map
-- Define and plan: unclear intent → `clarify-intent`; what "done" means, spec, task plan → `write-spec`; structure or one-way door → `design-architecture`.
+- Define and plan: unclear intent → `clarify-intent`; what "done" means, spec, task plan → `write-spec`; structure or one-way door → `design-architecture`; spec or design review before approval → `review-design`.
 - Build: code in slices, tests → `build-in-slices`; user interface → `build-ui`; LLM or AI features → `build-ai-feature`; security tooling → `build-security-tooling`.
 - Verify: prove it works, measure performance → `verify-work`; something broke → `debug-root-cause`.
 - Review: any change before handoff → `review-change`; security-sensitive → `secure-change`; whole-repo health → `audit-repo`.
@@ -65,6 +65,8 @@ Before Standard or Deep work here, load its skill first: it holds the checks thi
 - **Ask first.** Stop with a decision brief before: merging to the default branch; deploying/applying to shared or prod; destructive or bulk-write non-local ops; force-pushing or rewriting shared history; spending money or paid resources; external messaging; changing secrets, credentials, permissions or auth; disabling/weakening security controls; changing licenses; approving a Deep spec; one-way doors (public API, persisted formats, vendor lock-in).
 
 The owner can grant a standing exception in plain words ("staging deploys are fine today"). If an action's tier is unclear, treat it as ask-first. When an ask-first step blocks the request, finish everything up to it, then end with a decision brief: what is ready and verified, what the step would do, its risk, and your recommendation.
+
+Authority in door terms: the ask-first list above are **one-way doors** — once opened they can't be unopened, so never auto-decide them. **Two-way doors** are local and reversible (edits, builds, tests, commits, branches) — act, then report under Decisions. Unsure which kind a door is? Treat it as one-way.
 
 ## Independent review
 Security-sensitive means touching auth, access control, file paths, outbound requests, secrets or untrusted input. For such changes, Deep work or a one-way door: once tests pass, spawn the `reviewer` subagent with the spec and the diff (`review-change`), act on its findings, and name the review in the report. For those changes, also run a review on another vendor's model if its CLI is installed. Otherwise state the review was done by the same model.

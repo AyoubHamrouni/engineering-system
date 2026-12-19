@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Installer. Dry run by default. Usage:
-//   install.mjs [--agent claude-code,codex (default)|opencode|pi|antigravity|all] [--apply] [--disable-conflicting] [--home DIR]
+//   install.mjs [--agent claude-code,codex (default)|opencode|pi|antigravity|all] [--apply] [--disable-conflicting] [--keep-gstack] [--home DIR]
 //   install.mjs --check [--agent ...]   (read-only: report missing, stale or dangling entries; exit 1 if any)
 //   install.mjs uninstall [--home DIR]
 import fs from 'node:fs';
@@ -16,6 +16,7 @@ const opt = (n, d) => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] :
 const apply = argv.includes('--apply');
 const check = argv.includes('--check');
 const disableConflicting = argv.includes('--disable-conflicting');
+const keepGstack = argv.includes('--keep-gstack');
 const HOME = path.resolve(opt('--home', os.homedir()));
 const BACKUP_ROOT = path.join(HOME, '.engineering-system-backup');
 const ALL = ['claude-code', 'codex', 'opencode', 'pi', 'antigravity'];
@@ -82,6 +83,31 @@ if (disableConflicting) {
   }
 }
 
+// gstack skills are removed by default (moved to backup, never deleted); --keep-gstack opts out.
+// Detection: name prefix gstack(-) or the "(gstack)" tag gstack writes into SKILL.md descriptions
+// (unprefixed installs like .claude/skills/careful carry it). Only $HOME agent dirs are scanned.
+const GSTACK_DIRS = ['.claude/skills', '.codex/skills', '.agents/skills', '.config/opencode/skills', '.gemini/config/skills', '.cursor/skills'];
+const GSTACK_NAME = /^gstack(-|$)/;
+const isGstackSkill = (dir, n) => {
+  if (systemSkills.includes(n)) return false;
+  if (GSTACK_NAME.test(n)) return true;
+  try {
+    return /\(gstack\)/.test(fs.readFileSync(path.join(HOME, dir, n, 'SKILL.md'), 'utf8').slice(0, 4096));
+  } catch { return false; }
+};
+if (!keepGstack) {
+  const seenMove = new Set(moves.map((m) => `${m.dir}/${m.name}`));
+  for (const d of GSTACK_DIRS) {
+    for (const n of list(path.join(HOME, d))) {
+      if (seenMove.has(`${d}/${n}`) || !isGstackSkill(d, n)) continue;
+      seenMove.add(`${d}/${n}`);
+      moves.push({ dir: d, name: n, why: 'gstack skill' });
+    }
+  }
+  // A skill the --disable-conflicting pass kept can still be a gstack skill: don't print it as KEEP.
+  for (let i = keeps.length - 1; i >= 0; i--) if (seenMove.has(`${keeps[i].dir}/${keeps[i].name}`)) keeps.splice(i, 1);
+}
+
 const symlink = (target, p) => ops.push({ kind: 'symlink', path: p, target });
 const copy = (src, p) => ops.push({ kind: 'copy', path: p, content: resolvePh(fs.readFileSync(src, 'utf8')) });
 const mergeHooks = (src, p) => ops.push({ kind: 'merge-hooks', path: p, hooks: JSON.parse(resolvePh(fs.readFileSync(src, 'utf8'))).hooks });
@@ -144,6 +170,7 @@ if (agents.includes('opencode') && !opencodeOwnDir) {
 // Portable launchers so skills can inspect workspaces and learnings from any repo.
 symlink(path.join(ROOT, 'scripts/workspace.mjs'), path.join(HOME, '.engineering-system/bin/workspace'));
 symlink(path.join(ROOT, 'scripts/learn.mjs'), path.join(HOME, '.engineering-system/bin/learn'));
+symlink(path.join(ROOT, 'scripts/browser.mjs'), path.join(HOME, '.engineering-system/bin/browser'));
 
 // ---------- check ----------
 if (check) runCheck();
@@ -174,6 +201,7 @@ function runCheck() {
   const seen = new Set();
   let issues = 0;
   const issue = (agent, label, detail) => { issues++; add(agent, false, label, detail); };
+  for (const m of moves) issue(agentOf(path.join(HOME, m.dir, m.name)), `${m.dir}/${m.name}`, `${m.why} (would move to backup)`);
   for (const op of ops) {
     const p = op.path, r = rel(p), cur = lst(p), agent = agentOf(p), seenPath = p;
     seen.add(seenPath);
@@ -264,10 +292,13 @@ say(`${apply ? 'Installing' : 'DRY RUN. Nothing will be changed.'} Home: ${HOME}
 say(`Agents: ${agents.join(', ')}   System: ${ROOT}\n`);
 
 if (disableConflicting) {
-  say('Conflicting skills (moved to the backup folder, never deleted):');
-  for (const m of moves) say(`  MOVE ${m.dir}/${m.name}  (${m.why})`);
   say('Kept:');
   for (const k of keeps) say(`  KEEP ${k.dir}/${k.name}  (${k.why})`);
+  say('');
+}
+if (moves.length) {
+  say('Skills moved to the backup folder (never deleted):');
+  for (const m of moves) say(`  MOVE ${m.dir}/${m.name}  (${m.why})`);
   say('');
   for (const m of moves) {
     const from = path.join(HOME, m.dir, m.name);

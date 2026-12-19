@@ -22,7 +22,7 @@ Prevents:
 2. Call the Skill tool with each skill below, by name, at its step. Do not work from memory of a skill. A path to an intent or spec resumes at the play after it.
 3. Deep, with an outside author: the intent exists (`docs/changes/<id>/intent.md`) or is written from the request.
 4. Standard or Deep: `write-spec`, writing to the change folder. Deep: the spec approval is ask-first, unless the spec already says `status: approved`. End with the decision brief and run no later step.
-5. A boundary, schema, public API or one-way door: `design-architecture` before building.
+5. A boundary, schema, public API or one-way door: `design-architecture` before building; a one-way door recorded, or Deep work whose spec was not already reviewed: `review-design` on the spec and plan before building.
 6. Build with `build-in-slices`, plus the skill for the kind of work: `build-ui`, `build-ai-feature`, `build-security-tooling`. Auth, input, secrets, file or network access, payments, personal data or a new dependency: `secure-change`. Callers or stored data affected: `migrate-and-refactor`. Independent slices: `coordinate-agents`.
 7. `verify-work` before reporting. A failing check: `debug-root-cause`.
 8. Deep, security-sensitive or one-way-door work: `review-change`.

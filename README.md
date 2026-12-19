@@ -15,18 +15,18 @@ It targets Claude Code (full support), Codex (rules, skills, agents, guard hook)
 | `PLAYBOOK.md` | The master design, for people: stages, the 13 plays with artifact, gate, skill, control and measure | Never (not agent context) |
 | `docs/decisions/`, `docs/changes/`, `docs/incidents/` | Decision records, each change's intent and spec, incident records | Never |
 | `core/AGENTS.md` | Global operating rules: judgment, depth tiers, evidence, recovery, authority, reporting | Always (~2.2k tokens) |
-| `skills/<name>/SKILL.md` | 23 situational skills (Agent Skills format) | Description always; body on demand |
+| `skills/<name>/SKILL.md` | 24 situational skills (Agent Skills format) | Description always; body on demand |
 | `skills/<name>/*.md` | Detail referenced by a skill | Only when the skill points to it |
 | `agents/` | `reviewer` and `investigator` subagent definitions (Claude Code format; adapters translate) | When delegated to |
 | `hooks/` | `guard-command` (ask-first commands), `guard-edit` (protected paths, secrets), `completion-check` (verify before stopping), `skill-hint` | Event-driven |
 | `adapters/` | Generated per-agent glue. Do not edit; run `scripts/build-adapters.mjs` | At install |
-| `scripts/` | `lint.mjs`, `build-adapters.mjs`, `install.mjs`, `workspace.mjs`, `learn.mjs`, `usage-report.mjs`, `ci-local.mjs`, `check-playbook.mjs`, and `packs.mjs` (dry-run by default where mutating) | Maintenance |
+| `scripts/` | `lint.mjs`, `build-adapters.mjs`, `install.mjs`, `workspace.mjs`, `learn.mjs`, `usage-report.mjs`, `ci-local.mjs`, `check-playbook.mjs`, `packs.mjs`, `browser.mjs` (headless Chrome over CDP, zero deps), `detach.mjs` (SIGTERM-proof background runs). Dry-run by default where mutating | Maintenance |
 | `templates/` | The skill template and read-only CI agent jobs for product repos (`templates/ci/`) | Copied by `setup-repo` |
 | `.github/workflows/` | CI for this repo: checks on every push, manual evals, agent PR review | CI |
 | `evals/` | Scenarios, harness and results comparing against baseline agents | Validation |
 
 ## Skills
-23 skills: 17 model-invoked and 6 owner-invoked (marked). Owner-invoked skills cost no context until typed; `deliver-change` calls the model-invoked plays by name, so play order does not depend on routing. What gets in: `SCOPE.md`. New here: `QUICKSTART.md`.
+24 skills: 18 model-invoked and 6 owner-invoked (marked). Owner-invoked skills cost no context until typed; `deliver-change` calls the model-invoked plays by name, so play order does not depend on routing. What gets in: `SCOPE.md`. New here: `QUICKSTART.md`.
 | Phase | Skill | Use when |
 |---|---|---|
 | Define | `clarify-intent` (owner-invoked) | Interview, write the intent, or draft a questionnaire for someone else |
@@ -39,6 +39,7 @@ It targets Claude Code (full support), Codex (rules, skills, agents, guard hook)
 | Verify | `verify-work` | Before declaring done, or when a claim rests on a number |
 | Verify | `debug-root-cause` | Any bug, failure, flake or incident |
 | Review | `review-change` | Independent review of a change, and PR reviews |
+| Review | `review-design` | Fresh-context persona review of a spec or design doc before approval |
 | Review | `secure-change` | Auth, input, secrets, data, dependencies |
 | Review | `audit-repo` (owner-invoked) | Whole-repo audit, bloat and shortcut ledger |
 | Ship | `ship-release` | Commits, branches, PRs, CI |
@@ -67,10 +68,10 @@ node scripts/install.mjs uninstall --apply           # restore the latest backup
 node scripts/ci-local.mjs                            # local CI: lint, adapter check, playbook check, tests
 ```
 
-`--check` changes nothing and exits 1 if anything is missing, stale or dangling. `--disable-conflicting` specifically detects and backs up overlapping `gstack` process skills (`GSTACK` list in `scripts/install.mjs`); skip it if you do not use `gstack`. Installing OpenCode alongside other agents prunes stale system-skill links left in `~/.config/opencode/skills` (foreign links are kept and reported). Options: `--agent claude-code,codex` (default), `opencode` (rules, skills, subagents, V2 `skill-hint` plugin — requires OpenCode V2, not V1 `1.x`), `pi` (rules and skills only, experimental), `antigravity` (rules and skills only), or `all`; `--home <dir>` (use a temp dir to rehearse). See `adapters/CAPABILITIES.md` for what is verified.
+Requirements: Node.js 22+; a Chrome/Chromium binary only if you use the `browser-qa` pack skills. `--check` changes nothing and exits 1 if anything is missing, stale or dangling. gstack skills are removed by default on install — detected by the `gstack`/`gstack-` name prefix or the `(gstack)` tag in the skill's frontmatter, across `.claude/skills`, `.codex/skills`, `.agents/skills`, `.config/opencode/skills`, `.gemini/config/skills` and `.cursor/skills` — and moved to the backup folder, never deleted. Pass `--keep-gstack` to leave them in place. `--disable-conflicting` additionally detects and backs up every other non-system skill in `.agents/skills` plus gstack's overlapping process skills; skip it if you do not use `gstack`. Installing OpenCode alongside other agents prunes stale system-skill links left in `~/.config/opencode/skills` (foreign links are kept and reported). Options: `--agent claude-code,codex` (default), `opencode` (rules, skills, subagents, V2 `skill-hint` plugin — requires OpenCode V2, not V1 `1.x`), `pi` (rules and skills only, experimental), `antigravity` (rules and skills only), or `all`; `--home <dir>` (use a temp dir to rehearse). See `adapters/CAPABILITIES.md` for what is verified.
 
 ## Skill packs (per-project switch)
-Skills you only need on some projects live in a pack folder outside every global skill directory, so they cost no context until switched on. Packs: `business` (startup and strategy), `web-design`, `browser-qa`. Manifests are in `packs/`. Dry run by default.
+Skills you only need on some projects live in a pack folder outside every global skill directory, so they cost no context until switched on. Packs: `business` (startup and strategy), `web-design`, `browser-qa`. Manifests are in `packs/`. `browser-qa` is owned: its six skills (`browse`, `qa`, `qa-only`, `scrape`, `canary`, `benchmark`) are written in `packs/browser-qa/src/` and drive `scripts/browser.mjs`, a zero-dependency headless-Chrome CLI installed as `~/.engineering-system/bin/browser`. The `business` and `web-design` packs still snapshot external skills — see `docs/analysis/2026-12-19-gstack-coverage.md` for the dependency map and replacement candidates. Dry run by default.
 
 ```sh
 node scripts/packs.mjs build business --apply                       # snapshot the pack's skills into ~/.agent-packs
@@ -81,7 +82,7 @@ node scripts/packs.mjs status --project ~/code/app
 Enabling only adds symlinks (listed in the project's `.git/info/exclude`, so nothing is committed) and never overwrites a real folder; disabling removes only those links. Restart the agent session after switching.
 
 ## Coexisting with other skills
-Keep one owner per topic. If another pack already has a skill for a topic below, disable or uninstall that one, or leave it owner-invoked only. Keep tools that do not overlap (browser QA, PDF, diagrams, design).
+Keep one owner per topic. If another pack already has a skill for a topic below, disable or uninstall that one, or leave it owner-invoked only. Keep tools that do not overlap (browser QA, PDF, diagrams, design). For the full gstack-by-gstack coverage map — what we cover, what is partial, and which gaps are candidates for future plays — see `docs/analysis/2026-12-19-gstack-coverage.md`.
 
 | Ours | Overlapping kinds of skill | Recommendation |
 |---|---|---|

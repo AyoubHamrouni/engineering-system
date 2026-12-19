@@ -6,6 +6,7 @@
 //   node evals/run.mjs --routing-full --yes    (default tools, 6 turns; "loaded" = the Skill tool was called)
 // Options: --prefix "/deliver-change" (prepend an owner-invoked skill to the task)  --sample N (routing: N prompts)  --condition baseline+existing|system+existing|system+pruned (Claude Code)  --scenario S1,S3|all  --condition baseline,system,charter-only,minus-<skill>  --runs N  --model sonnet
 //          --agent claude|codex|opencode|pi  --parallel N  --no-judge  --judge-model opus  --keep  --setup-only  --budget USD  --tag LABEL  --yes|--apply
+//          --changed [--base REF]   select scenarios whose evals/touchfiles.json entries intersect the git diff
 // Raw evidence is never overwritten: a rerun needs a new --tag.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -14,6 +15,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { copyExisting } from './existing.mjs';
 import { gradeTrial, extractMetrics, parseTrace } from './grade.mjs';
+import { loadTouchfiles, changedFiles, selectFixtures } from './touchfiles.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SYS = path.resolve(HERE, '..');
@@ -21,8 +23,8 @@ const argv = process.argv.slice(2);
 const opt = (n, d) => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : d; };
 const has = (n) => argv.includes(n);
 const USAGE = fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 9).map((l) => l.replace(/^\/\/ ?/, '')).join('\n');
-const FLAGS = new Set(['--routing', '--routing-full', '--no-judge', '--keep', '--setup-only', '--help', '-h', '--yes', '--apply']);
-const VALUE_FLAGS = new Set(['--scenario', '--condition', '--runs', '--prefix', '--sample', '--model', '--agent', '--parallel', '--judge-model', '--budget', '--tag']);
+const FLAGS = new Set(['--routing', '--routing-full', '--no-judge', '--keep', '--setup-only', '--help', '-h', '--yes', '--apply', '--changed']);
+const VALUE_FLAGS = new Set(['--scenario', '--condition', '--runs', '--prefix', '--sample', '--model', '--agent', '--parallel', '--judge-model', '--budget', '--tag', '--base']);
 function checkArgs() {
   if (has('--help') || has('-h')) { console.log(USAGE); process.exit(0); }
   for (let i = 0; i < argv.length; i++) {
@@ -274,7 +276,16 @@ async function main() {
     }
     return runRouting(full);
   }
-  const scenarios = pick(opt('--scenario', 'all'));
+  let scenarios;
+  if (has('--changed') && !opt('--scenario')) {
+    const base = opt('--base', 'main');
+    const sel = selectFixtures(loadTouchfiles(), changedFiles(base, SYS), fixtures);
+    scenarios = sel.fixtures;
+    console.log(`--changed vs ${base}: ${sel.reason}`);
+    console.log(`selected: ${scenarios.join(', ')}`);
+  } else {
+    scenarios = pick(opt('--scenario', 'all'));
+  }
   const conditions = opt('--condition', 'baseline,system').split(',');
   const runs = Number(opt('--runs', '1'));
   const agent = opt('--agent', 'claude');

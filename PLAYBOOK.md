@@ -42,7 +42,7 @@ Seven stages: Plan, Design, Build, Verify, Review, Ship, Maintain closes the loo
 | 1 | Capture intent | Plan | `clarify-intent` | `docs/changes/<id>/intent.md` | Accepted when the intent author is not the builder |
 | 2 | Chart large work | Plan | `chart-the-way` | map and tickets (scratch); decisions go into specs and records | none |
 | 3 | Define done | Design | `write-spec` | `docs/changes/<id>/spec.md` and `plan.md` | Deep: spec and plan approved together (ask-first) |
-| 4 | Choose the shape | Design | `design-architecture`, `challenge-direction` | `docs/decisions/NNN-*.md` for one-way doors | Independent review of one-way doors |
+| 4 | Choose the shape | Design | `design-architecture`, `challenge-direction`, `review-design` | `docs/decisions/NNN-*.md` for one-way doors | Independent review of one-way doors and Deep specs |
 | 5 | Build in slices | Build | `build-in-slices`, `build-ui`, `build-ai-feature`, `build-security-tooling`, `migrate-and-refactor`, `secure-change` | commits at green points | `guard-command`, `guard-edit` |
 | 6 | Run work in parallel | Build | `coordinate-agents` | worktrees, branches | one writer per file set |
 | 7 | Prove it | Verify | `verify-work`, `debug-root-cause` | ticked criteria with evidence | `completion-check` |
@@ -73,7 +73,7 @@ Seven stages: Plan, Design, Build, Verify, Review, Ship, Maintain closes the loo
 
 ### Play 4. Choose the shape
 - **Trigger:** a change that crosses modules, adds an API, a schema or a persisted format.
-- **Backing:** decision records are committed files; a one-way door gets an independent review.
+- **Backing:** decision records are committed files; a one-way door gets an independent review, and a Deep spec gets `review-design` — fresh-context personas auditing the spec and plan before approval.
 - **Measure:** decisions recorded (speed), paired with decisions reversed within a quarter (quality).
 
 ### Play 5. Build in slices

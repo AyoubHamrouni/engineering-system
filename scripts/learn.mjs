@@ -7,6 +7,7 @@
 //   learn.mjs resolve <id> --status promoted|dismissed --resolution <r> [--home DIR]
 //   learn.mjs compact [--file <handoff.md>] [--max N] [--home DIR]
 //   learn.mjs digest [--days N] [--home DIR]
+//   learn.mjs query <text> [--kind k] [--area a] [--status s] [--limit N] [--json] [--home DIR]
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -17,7 +18,7 @@ import { report as usageReport } from './usage-report.mjs';
 
 export const KINDS = new Set(['correction', 'repeated-mistake', 'missing-check', 'navigation', 'tool-economy', 'no-op', 'incident']);
 export const STATUSES = new Set(['open', 'promoted', 'dismissed']);
-const USAGE = fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 9).join('\n').replace(/^\/\/ ?/gm, '');
+const USAGE = fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 10).join('\n').replace(/^\/\/ ?/gm, '');
 
 export const ledgerPath = (home = os.homedir()) =>
   process.env.ES_LEARNINGS_FILE || path.join(home, '.engineering-system/learnings/learnings.jsonl');
@@ -96,13 +97,40 @@ export function compactBlock(file, { handoffFile = '', max = 10 } = {}) {
   return lines.slice(0, 15).join('\n') + '\n';
 }
 
+// Case-insensitive substring match over summary/area/evidence (+kind via filter).
+// Newest first; exact (kind, area, summary) duplicates collapse to the newest.
+export function queryEntries(file, { text = '', kind = '', area = '', status = '', limit = 10 } = {}) {
+  const q = String(text).toLowerCase();
+  const seen = new Set();
+  const out = [];
+  const rows = readEntries(file)
+    .filter((e) => !status || e.status === status)
+    .filter((e) => !kind || e.kind === kind)
+    .filter((e) => !area || (e.area || '').toLowerCase().includes(area.toLowerCase()))
+    .sort((a, b) => String(b.ts).localeCompare(String(a.ts)));
+  for (const e of rows) {
+    if (q) {
+      const hay = `${e.summary} ${e.area || ''} ${e.evidence || ''}`.toLowerCase();
+      if (!hay.includes(q)) continue;
+    }
+    const key = `${e.kind}|${e.area || ''}|${e.summary}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(e);
+    if (out.length >= Math.max(1, Math.min(100, Number(limit) || 10))) break;
+  }
+  return out;
+}
+
 function parseArgs(argv) {
   const opts = {};
   const pos = [];
-  const VAL = new Set(['--kind', '--summary', '--area', '--evidence', '--status', '--resolution', '--home', '--file', '--max', '--days']);
+  const VAL = new Set(['--kind', '--summary', '--area', '--evidence', '--status', '--resolution', '--home', '--file', '--max', '--days', '--limit']);
+  const BOOL = new Set(['--json']);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--help' || a === '-h') return { help: true };
+    if (BOOL.has(a)) { opts[a.slice(2)] = true; continue; }
     if (VAL.has(a)) {
       if (i + 1 >= argv.length) throw new Error(`missing value for ${a}`);
       opts[a.slice(2)] = argv[++i];
@@ -118,7 +146,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {
     const parsed = parseArgs(process.argv.slice(2));
     if (parsed.help || !parsed.cmd) { console.log(USAGE); process.exit(parsed.help ? 0 : 2); }
-    if (parsed.extra.length) throw new Error(`unexpected argument: ${parsed.extra[0]}`);
+    const isQuery = parsed.cmd === 'query';
+    if (parsed.extra.length && !isQuery) throw new Error(`unexpected argument: ${parsed.extra[0]}`);
     const file = ledgerPath(parsed.opts.home || os.homedir());
     if (parsed.cmd === 'add') {
       const e = addEntry(file, parsed.opts);
@@ -135,6 +164,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       console.log(`resolved ${e.id} -> ${e.status}`);
     } else if (parsed.cmd === 'compact') {
       process.stdout.write(compactBlock(file, { handoffFile: parsed.opts.file, max: parsed.opts.max }));
+    } else if (parsed.cmd === 'query') {
+      const text = [parsed.arg, ...parsed.extra].filter(Boolean).join(' ');
+      if (parsed.opts.status && !STATUSES.has(parsed.opts.status)) throw new Error(`invalid status: ${parsed.opts.status}`);
+      if (parsed.opts.kind && !KINDS.has(parsed.opts.kind)) throw new Error(`invalid kind: ${parsed.opts.kind}`);
+      const rows = queryEntries(file, { text, kind: parsed.opts.kind, area: parsed.opts.area, status: parsed.opts.status, limit: parsed.opts.limit });
+      if (parsed.opts.json) { console.log(JSON.stringify(rows, null, 2)); }
+      else if (!rows.length) console.log('none');
+      else for (const e of rows) console.log(`${e.id}\t${e.status}\t${e.ts}\t${e.kind}\t${e.area || '-'}\t${e.summary}`);
     } else if (parsed.cmd === 'digest') {
       const days = Number(parsed.opts.days) || 30;
       const open = readEntries(file).filter((e) => e.status === 'open');

@@ -66,5 +66,9 @@
   "deliver-change": {
     "strong": ["\\bdeliver-change\\b|\\bend to end\\b|\\bwhole (thing|lifecycle|loop)\\b", "\\bfrom (a )?(spec|request) to (a )?(verified |merged )?(pr|pull request)\\b"],
     "weak": ["\\bentire task\\b", "\\bfull lifecycle\\b", "\\bcarry (it|this) (through|all the way)\\b"]
+  },
+  "review-design": {
+    "strong": ["\\breview (the|this|my|our) (spec|design|plan|design doc|spec doc)", "\\b(spec|design) review\\b", "\\bfresh eyes\\b.{0,40}\\b(design|spec|plan)", "\\breview\\b.{0,40}\\b(spec|design|plan)\\b.{0,20}\\b(before|prior to)\\b"],
+    "weak": ["\\bdesign review\\b", "\\bspec\\b.{0,30}\\breview\\b"]
   }
 }
