@@ -101,6 +101,7 @@ test('skips slash commands and prompts under 4 words', () => {
 
 test('hintLine formats names in backticks', () => {
   assert.equal(hintLine(['a-b', 'c-d']), 'Relevant skills: `a-b`, `c-d`. Call the Skill tool now to load them; if you judge the task Light, state why in one line.');
+  assert.equal(hintLine(['a-b'], 'skill'), 'Relevant skills: `a-b`. Call the skill tool now to load it; if you judge the task Light, state why in one line.');
   assert.equal(hintLine([]), '');
 });
 

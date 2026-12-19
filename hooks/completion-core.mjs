@@ -19,10 +19,14 @@ export function uncheckedCriteria(text) {
 export const awaitsApproval = (p, text) => !/^implemented\b/i.test(text.match(/^status:\s*(.*)$/mi)?.[1] ?? '');
 export const specReason = (p, n) => `Spec ${p} has ${n} unchecked acceptance criteria. Check each one and mark it \`- [x] … — <evidence>\`, or move it to Out of scope with a reason.`;
 
-// Check suppressions: an Edit that adds one is a weakened bar unless it carries the charter's `shortcut:` comment.
-// shortcut: Edit/MultiEdit only; a Write over an existing file cannot be diffed, so it is not inspected.
+// Check suppressions: an Edit/MultiEdit that adds one (or a Write whose content carries one)
+// is a weakened bar unless it carries the charter's `shortcut:` comment.
+// shortcut: Write over an existing file cannot be diffed, so pre-existing suppressions also trigger.
 export const SUPPRESS = /@ts-ignore|@ts-expect-error|eslint-disable|#\s*noqa|#\s*type:\s*ignore|@pytest\.mark\.(skip|xfail)|\b(it|test|describe)\.skip\(|\bxit\(|\bt\.Skip\(|#\[allow\(/;
 export function addsSuppression(input) {
+  if (typeof input?.content === 'string' && input.old_string === undefined && !Array.isArray(input?.edits)) {
+    return input.content.split('\n').some((l) => SUPPRESS.test(l) && !/shortcut:/.test(l));
+  }
   const pairs = Array.isArray(input?.edits) ? input.edits : [input ?? {}];
   return pairs.some((e) => {
     const added = String(e.new_string ?? '');

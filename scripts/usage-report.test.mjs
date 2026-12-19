@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { report, claudeCounts, codexCounts, hintCounts } from './usage-report.mjs';
+import { report, claudeCounts, codexCounts, opencodeCounts, hintCounts } from './usage-report.mjs';
 
 const w = (h, rel, text) => { const p = path.join(h, rel); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, text); };
 const fakeHome = () => {
@@ -44,4 +44,10 @@ test('skill-hint logs names and a timestamp, never the prompt; ES_USAGE_LOG=0 tu
   assert.match(log, /migrate-and-refactor/);
   assert.doesNotMatch(log, /SECRETWORD|customer_id/);
   assert.equal(hintCounts(h, 0).get('migrate-and-refactor'), 1);
+});
+
+test('opencodeCounts returns empty map on non-finite timestamp', () => {
+  const h = fs.mkdtempSync(path.join(os.tmpdir(), 'usage-oc-'));
+  assert.deepEqual([...opencodeCounts(h, NaN)], []);
+  assert.deepEqual([...opencodeCounts(h, Infinity)], []);
 });

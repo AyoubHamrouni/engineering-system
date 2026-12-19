@@ -48,7 +48,7 @@ export function matchHints(prompt, hints, max = 2) {
   return (specific.length ? specific : ranked).slice(0, max);
 }
 
-export const hintLine = (skills) => skills.length ? `Relevant skills: ${skills.map((s) => `\`${s}\``).join(', ')}. Call the Skill tool now to load ${skills.length > 1 ? 'them' : 'it'}; if you judge the task Light, state why in one line.` : '';
+export const hintLine = (skills, tool = 'Skill') => skills.length ? `Relevant skills: ${skills.map((s) => `\`${s}\``).join(', ')}. Call the ${tool} tool now to load ${skills.length > 1 ? 'them' : 'it'}; if you judge the task Light, state why in one line.` : '';
 
 // Local usage ledger: a timestamp and skill names only, never the prompt. Off with ES_USAGE_LOG=0. Never throws.
 function logHint(skills) {

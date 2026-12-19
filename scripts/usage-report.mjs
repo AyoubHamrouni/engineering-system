@@ -59,6 +59,7 @@ export const piCounts = (home, since) => fileReadCounts(path.join(home, '.pi/age
 
 export function opencodeCounts(home, since) {
   const m = new Map();
+  if (!Number.isFinite(since)) return m;
   const db = path.join(home, '.local/share/opencode/opencode.db');
   if (!fs.existsSync(db)) return m;
   try {

@@ -38,4 +38,5 @@ test('generated opencode skill-hint plugin uses V2 session prompt hook', () => {
   assert.match(src, /import\s*\{\s*matchHints,\s*hintLine\s*\}\s*from\s*"\$\{ENGINEERING_SYSTEM\}\/hooks\/skill-hint\.mjs"/);
   assert.match(src, /id:\s*"engineering-skill-hint"/);
   assert.match(src, /ctx\.session\.hook\("prompt"/);
+  assert.match(src, /hintLine\(skills,\s*"skill"\)/);
 });

@@ -95,7 +95,7 @@ export default {
         const text = typeof event?.prompt?.text === "string" ? event.prompt.text : ""
         if (!text || text.includes("Relevant skills: ")) return
         const skills = matchHints(text)
-        const line = hintLine(skills)
+        const line = hintLine(skills, "skill")
         if (!line) return
         event.prompt.text = \`\${text}\\n\\n\${line}\`
       } catch { /* fail open */ }

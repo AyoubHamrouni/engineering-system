@@ -92,6 +92,13 @@ test('MultiEdit suppression blocks', () => {
   assert.equal(run([text, m, bash('npm test')])?.decision, 'block');
 });
 
+test('Write suppression blocks unless shortcut comment is on the same line', () => {
+  const bad = tool('Write', { file_path: '/p/src/new.ts', content: 'const x = 1;\n// @ts-ignore\nconst y: string = x;\n' });
+  assert.equal(run([text, bad, bash('npm test')])?.decision, 'block');
+  const ok = tool('Write', { file_path: '/p/src/new.ts', content: '// @ts-ignore shortcut: vendor type bug, drop on v3\nconst y: string = x;\n' });
+  assert.equal(run([text, ok, bash('npm test')]), null);
+});
+
 test('runtime on a 5 MB transcript is under 300 ms', () => {
   const filler = JSON.stringify({ type: 'user', message: { role: 'user', content: 'x'.repeat(900) } });
   const lines = [];
