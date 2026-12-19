@@ -141,8 +141,9 @@ if (agents.includes('opencode') && !opencodeOwnDir) {
     if (t.startsWith(path.join(ROOT, 'skills') + path.sep)) ops.push({ kind: 'prune', path: p });
   }
 }
-// Portable launcher so skills can inspect a workspace from any repo.
+// Portable launchers so skills can inspect workspaces and learnings from any repo.
 symlink(path.join(ROOT, 'scripts/workspace.mjs'), path.join(HOME, '.engineering-system/bin/workspace'));
+symlink(path.join(ROOT, 'scripts/learn.mjs'), path.join(HOME, '.engineering-system/bin/learn'));
 
 // ---------- check ----------
 if (check) runCheck();

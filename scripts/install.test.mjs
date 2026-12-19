@@ -62,6 +62,7 @@ test('apply then uninstall restores the tree byte-for-byte', () => {
   }
   assert.ok(real(path.join(h, '.claude/agents/reviewer.md'))?.isSymbolicLink());
   assert.equal(link('.engineering-system/bin/workspace'), path.join(ROOT, 'scripts/workspace.mjs'));
+  assert.equal(link('.engineering-system/bin/learn'), path.join(ROOT, 'scripts/learn.mjs'));
   // no skill directory for OpenCode of its own, so it does not see duplicates beyond the two shared dirs
   assert.equal(real(path.join(h, '.config/opencode/skills')), undefined);
   // OpenCode: rules, skills, subagents and skill-hint plugin (guard plugin stays experimental and uninstalled).

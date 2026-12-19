@@ -93,3 +93,19 @@ test('workspace rejects unknown arguments and non-repos', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ws-norepo-'));
   assert.equal(run('status', '--repo', dir).status, 1);
 });
+
+test('workspace sweep keeps detached and locked worktrees', () => {
+  const s = setup();
+  sh(s.repo, 'git worktree add -q --detach ../wt-detached HEAD');
+  sh(s.repo, 'git worktree lock ../wt-clean');
+  const dry = run('sweep', '--repo', s.repo);
+  assert.equal(dry.status, 0, dry.stderr);
+  assert.doesNotMatch(dry.stdout, /wt-clean.*would remove/);
+  assert.doesNotMatch(dry.stdout, /wt-detached.*would remove/);
+  assert.match(dry.stdout, /wt-clean.*locked/);
+  assert.match(dry.stdout, /wt-detached.*detached/);
+  const applied = run('sweep', '--repo', s.repo, '--apply');
+  assert.equal(applied.status, 0, applied.stderr);
+  assert.ok(fs.existsSync(s.wtClean));
+  assert.ok(fs.existsSync(path.join(s.base, 'wt-detached')));
+});

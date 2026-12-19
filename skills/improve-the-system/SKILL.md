@@ -14,7 +14,7 @@ Prevents:
 - The owner asks to edit the rules page or a skill.
 
 ## Process
-1. Read the primary sources: the session transcript (default: the current one), commits, review comments. For each mistake list what happened, what should have happened, and the evidence.
+1. Read the primary sources: open learnings (`node ~/.engineering-system/bin/learn digest`, or `node scripts/learn.mjs digest` in this repo), the session transcript (default: the current one), commits, review comments. For each mistake list what happened, what should have happened, and the evidence. Record reusable patterns with `learn.mjs add --kind <k> --summary <s> --evidence <e>`.
    Look first for these failures of the environment:
    - **Navigation:** the agent took long to find a file or missed a hidden dependency.
    - **Missing check:** an automated check would have caught it. Read the repo's own check command first; an existing check that is unwired or broken is the finding.
@@ -35,7 +35,7 @@ Prevents:
 
 ## Output
 - Each pattern, its proposed fix, the level, and the evidence.
-- Make the system-level edit (rules page, skills) and report it under Decisions, with the evidence behind it. Repo-level checks follow normal authority: act, then report.
+- Make the system-level edit (rules page, skills) and report it under Decisions, with the evidence behind it. Mark handled learnings with `learn.mjs resolve <id> --status promoted|dismissed --resolution <r>`. Repo-level checks follow normal authority: act, then report.
 
 ## Done when
 - Every fix is at the strongest level that works and its check was proven.

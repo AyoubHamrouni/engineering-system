@@ -16,7 +16,7 @@ Prevents:
 ## Process
 ### Checkpoint
 1. **Stop at a safe boundary.** Finish the current step or back out of it. Start nothing new, and stop any subagents you started.
-2. **Make the work durable without irreversible actions.** Commit in-progress work on the current branch as `wip: <what>`. If the tree is broken, say so in the commit body. Squash `wip:` commits before the PR. Push only if the branch was already pushed.
+2. **Make the work durable without irreversible actions.** Commit in-progress work on the current branch as `wip: <what>`. If the tree is broken, say so in the commit body. Squash `wip:` commits before the PR. Push only if the branch was already pushed. Run `node ~/.engineering-system/bin/workspace status` (or `node scripts/workspace.mjs status` in this repo) to capture active worktrees and branches.
 3. **Write `.agent-work/<slug>/handoff.md`.** Point to files instead of copying them, and keep it under 60 lines.
    ```markdown
    # Handoff: <task>
@@ -39,6 +39,7 @@ Prevents:
 
 ## Rules
 - Long runs: keep `.agent-work/<slug>/log.md` append-only, one line per significant decision or result: `<time> | <decision or result> | <evidence>`.
+- Compaction bridge: before or after context compaction, run `node ~/.engineering-system/bin/learn compact --file .agent-work/<slug>/handoff.md` (or `node scripts/learn.mjs compact`) to carry open learnings forward in 15 lines or fewer.
 
 ## Done when
 - A fresh session could start from `Next` without asking anything, and every claim in the handoff is true.

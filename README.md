@@ -20,7 +20,7 @@ It targets Claude Code (full support), Codex (rules, skills, agents, guard hook)
 | `agents/` | `reviewer` and `investigator` subagent definitions (Claude Code format; adapters translate) | When delegated to |
 | `hooks/` | `guard-command` (ask-first commands), `guard-edit` (protected paths, secrets), `completion-check` (verify before stopping), `skill-hint` | Event-driven |
 | `adapters/` | Generated per-agent glue. Do not edit; run `scripts/build-adapters.mjs` | At install |
-| `scripts/` | `lint.mjs`, `build-adapters.mjs`, `install.mjs`, `workspace.mjs` and `packs.mjs` (dry-run by default) | Maintenance |
+| `scripts/` | `lint.mjs`, `build-adapters.mjs`, `install.mjs`, `workspace.mjs`, `learn.mjs`, `usage-report.mjs`, `ci-local.mjs`, `check-playbook.mjs`, and `packs.mjs` (dry-run by default where mutating) | Maintenance |
 | `templates/` | The skill template and read-only CI agent jobs for product repos (`templates/ci/`) | Copied by `setup-repo` |
 | `.github/workflows/` | CI for this repo: checks on every push, manual evals, agent PR review | CI |
 | `evals/` | Scenarios, harness and results comparing against baseline agents | Validation |
