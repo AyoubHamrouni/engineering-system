@@ -11,28 +11,44 @@ let compiled = null;
 const rx = (list = []) => list.map((p) => new RegExp(p, 'i'));
 const load = (hints) => Object.entries(hints).map(([skill, v]) => [skill, rx(v.strong), rx(v.weak)]);
 const MAX_WORDS = 150;
+// Informational prompts get no hint: the model answers from knowledge, it is not starting a play.
+const INFO_PROMPT = /^\s*(?:what\s+(?:is|are|was|were|does|do|did|'s)\b|which\s+\w+\s+(?:is|are|does|do|defines?|means?)\b|how\s+does\b|why\s+(?:does|do|is|are)\b|explain\b|describe\b|show\s+me\s+how\b|tell\s+me\s+about\b)|\bdifference\s+between\b/i;
+
+// Long briefs keep their opening (task framing) plus headings and the last paragraph (often the ask).
+function boundedText(text) {
+  const words = text.split(/\s+/).filter(Boolean);
+  if (words.length <= MAX_WORDS) return text;
+  const head = words.slice(0, MAX_WORDS).join(' ');
+  const paras = text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+  const tail = paras.length > 1 ? paras[paras.length - 1].split(/\s+/).slice(-50).join(' ') : '';
+  const heads = text.split('\n').filter((l) => /^#{1,6}\s/.test(l)).slice(0, 10).join('\n');
+  return [head, heads, tail].filter(Boolean).join('\n');
+}
 
 // Returns up to `max` skill names. A skill is hinted when any strong pattern matches or 2+ weak patterns match.
 // Ranked by score (strong = 2, weak = 1); ties keep file order. Skips slash commands, tiny prompts,
-// long briefs (planning work) and session-continuation summaries.
+// informational questions and session-continuation summaries. Long briefs use a bounded sample.
 export function matchHints(prompt, hints, max = 2) {
   if (typeof prompt !== 'string') return [];
   const text = prompt.trim();
   const words = text.split(/\s+/).filter(Boolean).length;
-  if (text.startsWith('/') || words < 4 || words > MAX_WORDS || /^This session is being continued/i.test(text)) return [];
+  if (text.startsWith('/') || words < 4 || INFO_PROMPT.test(text) || /^This session is being continued/i.test(text)) return [];
+  const sample = boundedText(text);
   const table = hints ? load(hints) : (compiled ??= load(JSON.parse(fs.readFileSync(HINTS_PATH, 'utf8'))));
-  return table
+  const ranked = table
     .map(([skill, strong, weak], i) => {
-      const s = strong.filter((r) => r.test(text)).length, w = weak.filter((r) => r.test(text)).length;
+      const s = strong.filter((r) => r.test(sample)).length, w = weak.filter((r) => r.test(sample)).length;
       return { skill, score: 2 * s + w, ok: s > 0 || w >= 2, i };
     })
     .filter((x) => x.ok)
     .sort((a, b) => b.score - a.score || a.i - b.i)
-    .slice(0, max)
     .map((x) => x.skill);
+  // deliver-change is the whole-task fallback: a specific skill always wins when one matches.
+  const specific = ranked.filter((s) => s !== 'deliver-change');
+  return (specific.length ? specific : ranked).slice(0, max);
 }
 
-export const hintLine = (skills) => skills.length ? `Relevant skills: ${skills.map((s) => `\`${s}\``).join(', ')}. Load them before starting unless the task is Light.` : '';
+export const hintLine = (skills, tool = 'Skill') => skills.length ? `Relevant skills: ${skills.map((s) => `\`${s}\``).join(', ')}. Call the ${tool} tool now to load ${skills.length > 1 ? 'them' : 'it'}; if you judge the task Light, state why in one line.` : '';
 
 // Local usage ledger: a timestamp and skill names only, never the prompt. Off with ES_USAGE_LOG=0. Never throws.
 function logHint(skills) {

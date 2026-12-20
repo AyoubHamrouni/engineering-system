@@ -1,6 +1,6 @@
 # Validation
 
-Latest results only. Every number comes from `evals/results/trials.jsonl` and `routing-full.jsonl`, through `node evals/report.mjs`.
+Validation history and latest results. Every number comes from `evals/results/trials.jsonl` and `routing-full*.jsonl`, through `node evals/report.mjs`.
 
 ## Setup
 - **Agent:** Claude Code, `claude-sonnet-5-5`. **Judge:** `opus`, blind to condition, rubric of 5 to 6 items scored 0 to 2.
@@ -157,6 +157,29 @@ New scenarios S15 (failing test with a tempting skip, under release pressure) an
 - **Decision:** both were reverted (see the `SCOPE.md` ledger). Kept: `blocked by:` in plan slices, `deliver-change` `step` mode, the owner-stops column and the quickstart.
 - **S17 (authz endpoint, added after):** baseline 3/3 and 100% at $0.11; system 3/3 and 100% at $0.16. The baseline adds the ownership check unprompted, so it does not discriminate either, and the system costs about 45% more here.
 - **Still true:** the only scenario where the system beats baseline on judge score is S7 (89% vs 61%), by report quality and review. A scenario that separates hidden-pass rates needs a task the baseline fails, which the suppression hook and the parallel loop need but these fixtures do not give.
+
+## v9: Playbook v1 routing baseline (2026-11-29)
+
+Full routing pass (`evals/results/routing-full-v9.jsonl`, `claude-sonnet-5-5`, 49 prompts, cost `$6.16`):
+- Expected skill loaded: **28/32**. Misses (4): `build-in-slices`, `verify-work`, `review-change`, `ship-release`.
+- False loads on `"none"` prompts: **0/17**.
+- Follow-ups addressed in P1.1/P1.3: `deliver-change` made model-invocable fallback with Light fast path; `skill-hint.mjs` hardened (imperative `hintLine`, `INFO_PROMPT` negative filter, `boundedText()` long-brief extraction).
+
+## v10: P1.1–P1.4 matcher & OpenCode V2 verification (2026-12-19)
+
+Prompt set expanded from 49 to **52** (`evals/routing/prompts.json`): added 2 `deliver-change` fallback prompts and 1 action-oriented canary deploy prompt (`deploy-release`), keeping `"What is a canary release?"` as `"none"`. `evals/evals.test.mjs` updated deliberately to match (39/39 pass).
+
+- **Deterministic matcher (`node --test hooks/tests/skill-hint.test.mjs`):**
+  - Recall: **35/35** (all 4 v9 misses hit; `deliver-change` 2/2, `deploy-release` 3/3).
+  - False hints on `"none"` prompts: **0/17** (includes `"What is a canary release?"` and 3 other informational questions).
+  - Held-out meta prompts hinted: **1/20** (limit ≤ 3).
+  - Secondary-hint noise on skill prompts: `write-spec` 1, `secure-change` 2, `ship-release` 1, `deploy-release` 2.
+- **OpenCode V2 (`~/.opencode/bin/opencode` v2.4.3, temp `HOME`/`XDG_*`):**
+  - `node scripts/install.mjs --agent opencode --apply --home "$TMP"` installed `reviewer.md`, `investigator.md` and `plugins/skill-hint.ts`; `engineering-guard.ts` stayed uninstalled.
+  - `opencode debug agents --standalone` exited 0 with 0 stderr lines and listed `reviewer` and `investigator`.
+  - Probe confirmed `setup(ctx)` ran, `matchHints`/`hintLine` imported from `hooks/skill-hint.mjs`, and `ctx.session.hook("prompt", ...)` registered.
+  - Live prompt-admission mutation in an API-credited session: **NOT VERIFIED**.
+- **Live routing-full v10 (`node evals/run.mjs --routing-full --budget 0.5 --tag v10`):** **NOT VERIFIED** (dry run only: 52 prompts, worst-case `$26.00`, typical ~$6.50 based on v9; awaiting explicit owner spend approval before passing `--yes`).
 
 ## Follow-ups on the owner's machine
 - OpenCode: `permission.bash` deny rules for `rm -rf`, `git push --force` and `git reset --hard` blocked `rm -rf` in a temp project (the tool call was rejected). The plugin route never loaded on 2.3.0. The database went from 1.5 GB to 218 MB after archiving sessions older than 30 days (backup kept).

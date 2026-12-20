@@ -23,7 +23,7 @@ Prevents:
 2. Create `.agent-work/<slug>/map.md`: Destination, Notes (domain, standing preferences), Decisions so far (one line each, pointing at its ticket), Open tickets.
 3. Make each unresolved decision a ticket file in `.agent-work/<slug>/tickets/`: the question, what is known, options if any, which tickets block it. One decision per ticket; a ticket with no blockers can start now.
 4. Resolve one ticket at a time, each in a fresh session or subagent that reads the map and that ticket only. Resolving means a recorded decision with its reason, a new ticket for anything it uncovered, and a one-line gist on the map. Plan, do not build.
-5. A decision lives in one place, its ticket; the map only gists and points. Refer to tickets by title, never by bare number.
+5. A decision lives in one place, its ticket; the map only gists and points. Refer to tickets by title, never by bare number. When a piece is ready, copy each decision it needs into that piece's spec (Decisions table) or, for a one-way door, a record in `docs/decisions/`; the map is scratch and does not survive the work.
 6. Stop when no open ticket blocks the destination. Hand off to `write-spec` for each piece that is ready to build, and `checkpoint-and-resume` for the boundary.
 
 ## Rules

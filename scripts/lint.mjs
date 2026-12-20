@@ -11,12 +11,15 @@ const flag = (n) => args.includes(n);
 const rootIdx = args.indexOf('--root');
 const ROOT = path.resolve(rootIdx >= 0 ? args[rootIdx + 1] : path.join(path.dirname(fileURLToPath(import.meta.url)), '..'));
 
-const SKILL_NAMES = ['clarify-intent', 'deliver-change', 'write-spec', 'build-in-slices', 'design-architecture', 'build-ui', 'build-ai-feature', 'build-security-tooling', 'verify-work', 'debug-root-cause', 'review-change', 'secure-change', 'audit-repo', 'ship-release', 'migrate-and-refactor', 'coordinate-agents', 'checkpoint-and-resume', 'setup-repo-verification', 'improve-the-system', 'chart-the-way', 'draft-questionnaire', 'pick-a-move'];
+const SKILL_NAMES = ['clarify-intent', 'deliver-change', 'write-spec', 'build-in-slices', 'design-architecture', 'build-ui', 'build-ai-feature', 'build-security-tooling', 'verify-work', 'debug-root-cause', 'review-change', 'secure-change', 'audit-repo', 'ship-release', 'migrate-and-refactor', 'coordinate-agents', 'checkpoint-and-resume', 'setup-repo', 'improve-the-system', 'chart-the-way', 'challenge-direction', 'deploy-release', 'triage-incident'];
 const REQUIRED_SECTIONS = ['## When', '## Process', '## Done when', '## Next'];
-const NO_WAIT = /wait for (the )?(user|owner|approval|confirmation)|do not proceed until|stop and ask|confirm with the (user|owner)/i;
+const NO_WAIT = /(?<!never )wait for (the )?(user|owner|approval|confirmation)|do not proceed until|stop and ask|confirm with the (user|owner)/i;
+// The only intentional waiting language is deliver-change's owner-invoked step mode; a line
+// that merely mentions "ask-first" does not excuse waiting instructions.
+const NO_WAIT_STEP_MODE = /`step`: after each play give a two-line status and wait for the owner to say continue\./;
 const ALLOWED_SKILL_KEYS = ['name', 'description', 'disable-model-invocation', 'license', 'metadata', 'allowed-tools', 'compatibility'];
 const EXEMPT_PREFIXES = ['.agent-work/', 'docs/', 'src/', 'tests/', 'test/', 'lib/', 'app/', 'scripts/', 'packages/', 'config/', 'db/', 'migrations/', 'node_modules/', '.github/', '.claude/', '.codex/', '.agents/', '.opencode/', '.pi/', 'http:', 'https:', 'a/', 'b/', 'origin/', 'HEAD/'];
-const EXEMPT_NAMES = new Set(['CLAUDE.md', 'AGENTS.md', 'README.md', 'CHANGELOG.md', 'package.json', 'tsconfig.json', 'GEMINI.md']);
+const EXEMPT_NAMES = new Set(['CLAUDE.md', 'AGENTS.md', 'README.md', 'CHANGELOG.md', 'REVIEW.md', 'package.json', 'tsconfig.json', 'GEMINI.md', 'intent.md', 'spec.md', 'plan.md']);
 const PATH_EXT = /\.(md|mjs|js|ts|json|yml|yaml|txt|sh|toml|sha256)$/;
 
 const issues = [];
@@ -92,7 +95,11 @@ for (const name of skillDirs) {
   else if (n > 150) warn('size', file, `body is ${n} lines (over 150)`);
   if (!/^Prevents:[ \t]*\r?\n(\s*\r?\n)*[ \t]*[-*] +\S/m.test(fm.body)) err('prevents', file, 'missing "Prevents:" line followed by at least one bullet');
   for (const sec of REQUIRED_SECTIONS) if (!new RegExp(`^${sec}\\s*$`, 'm').test(fm.body)) warn('template', file, `missing section "${sec}"`);
-  fm.body.split('\n').forEach((l, i) => { if (NO_WAIT.test(l) && !/rules page|ask-first/i.test(l)) err('no-wait', file, `waiting language: "${l.trim()}"`, i + 1); });
+  fm.body.split('\n').forEach((l, i) => {
+    if (!NO_WAIT.test(l)) return;
+    const allowed = path.basename(path.dirname(file)) === 'deliver-change' && NO_WAIT_STEP_MODE.test(l);
+    if (!allowed) err('no-wait', file, `waiting language: "${l.trim()}"`, i + 1);
+  });
 }
 for (const f of agentFiles) {
   const fm = parseFrontmatter(read(f));

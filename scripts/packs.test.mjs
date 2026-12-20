@@ -23,10 +23,11 @@ function env() {
 
 test('build snapshots skills, never credential files, and notes missing and non-markdown skills', () => {
   const e = env();
-  const dry = run(['build', 'browser-qa', ...e.base]);
+  const from = ['--from', path.join(e.home, '.claude/skills')];
+  const dry = run(['build', 'browser-qa', ...from, ...e.base]);
   assert.match(dry.stdout, /dry run/);
   assert.ok(!fs.existsSync(path.join(e.home, '.agent-packs')), 'dry run writes nothing');
-  const r = run(['build', 'browser-qa', '--apply', ...e.base]);
+  const r = run(['build', 'browser-qa', '--apply', ...from, ...e.base]);
   assert.match(r.stdout, /5 copied, 0 missing|5 copied/);
   assert.match(r.stdout, /excluded for non-markdown content \(benchmark\)/);
   const dir = path.join(e.home, '.agent-packs/browser-qa/skills');
@@ -34,9 +35,20 @@ test('build snapshots skills, never credential files, and notes missing and non-
   assert.ok(!fs.existsSync(path.join(dir, 'browse/auth.json')), 'credential-named file is not copied');
 });
 
+test('manifest source builds pack skills from the repo, not ~/.claude/skills', () => {
+  const e = env();
+  // No --from: browser-qa's manifest "source" points at packs/browser-qa/src.
+  const r = run(['build', 'browser-qa', '--apply', ...e.base]);
+  assert.match(r.stdout, /6 copied, 0 missing/);
+  const dir = path.join(e.home, '.agent-packs/browser-qa/skills');
+  for (const s of ['browse', 'qa', 'qa-only', 'scrape', 'canary', 'benchmark']) {
+    assert.ok(fs.existsSync(path.join(dir, s, 'SKILL.md')), `${s} built from repo source`);
+  }
+});
+
 test('enable links into the project, keeps links out of commits, and is idempotent', () => {
   const e = env();
-  run(['build', 'browser-qa', '--apply', ...e.base]);
+  run(['build', 'browser-qa', '--apply', '--from', path.join(e.home, '.claude/skills'), ...e.base]);
   const dry = run(['enable', 'browser-qa', '--project', e.project, ...e.base]);
   assert.match(dry.stdout, /dry run/);
   assert.ok(!fs.existsSync(path.join(e.project, '.claude')));
@@ -52,7 +64,7 @@ test('enable links into the project, keeps links out of commits, and is idempote
 
 test('enable leaves real folders alone; disable removes only pack links', () => {
   const e = env();
-  run(['build', 'browser-qa', '--apply', ...e.base]);
+  run(['build', 'browser-qa', '--apply', '--from', path.join(e.home, '.claude/skills'), ...e.base]);
   const mine = path.join(e.project, '.claude/skills/qa');
   fs.mkdirSync(mine, { recursive: true }); fs.writeFileSync(path.join(mine, 'SKILL.md'), 'mine');
   const r = run(['enable', 'browser-qa', '--project', e.project, '--apply', ...e.base]);
@@ -78,7 +90,7 @@ test('enable before build explains what to do; bad names are rejected', () => {
 test('every manifest has valid skill names and no duplicates across packs', () => {
   const dir = path.join(path.dirname(PACKS), '..', 'packs');
   const seen = new Map();
-  for (const f of fs.readdirSync(dir)) {
+  for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.json'))) {
     const m = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
     assert.equal(m.name + '.json', f);
     for (const s of m.skills) { assert.match(s, /^[a-z0-9][a-z0-9-]*$/); assert.ok(!seen.has(s), `${s} in ${seen.get(s)} and ${m.name}`); seen.set(s, m.name); }

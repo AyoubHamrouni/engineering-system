@@ -20,7 +20,7 @@ Prevents:
    - Tests cover out-of-scope targets and DNS or redirect tricks that leave the scope.
    - Add a kill switch and an append-only audit log: who acted, on what target, with which technique, when.
 2. **Technique tiers:** passive, active, destructive. Destructive needs an explicit opt-in per engagement. The model never widens scope or raises a tier by itself.
-3. **Lab only.** Develop and test against local, deliberately vulnerable targets in containers and against recorded or mocked cloud APIs, never against real external hosts or accounts. Keep the lab setup in the repo (`setup-repo-verification`).
+3. **Lab only.** Develop and test against local, deliberately vulnerable targets in containers and against recorded or mocked cloud APIs, never against real external hosts or accounts. Keep the lab setup in the repo (`setup-repo`).
 4. **Detection quality:**
    - build a labeled corpus of true positives, true negatives and near misses;
    - report precision and recall, with example false positives;

@@ -23,7 +23,7 @@ Prevents:
 2. **Data shape first.** Name the core types (terms and decision records: `domain.md` in this folder), their invariants, and who creates, changes and reads them. Where the language allows, make illegal states unrepresentable: tagged unions, enums, required fields, parsing into trusted types at the boundary.
 3. **Draft two genuinely different shapes**, differing on at least one axis: where state lives, sync or async, push or pull, one module or split, extend or replace. If paper cannot separate them, build a throwaway prototype first (`prototype.md` in this folder).
 4. **Compare on four points:** what callers must know (less is better), how many places change for the next likely change, whether it can be tested at a real seam, how it behaves on failure. Pick one and write one line on why the other lost.
-5. **Classify each choice.** Two-way door: decide and move on. One-way door (public API, persisted format, external contract, vendor choice): record it, get an independent review per the rules page, and record business commitments that are not one-way doors under Decisions.
+5. **Classify each choice.** Two-way door: decide and move on. One-way door (public API, persisted format, external contract, vendor choice): record it, get an independent review (`review-design` on the spec and its plan) per the rules page, and record business commitments that are not one-way doors under Decisions.
 
 ## Rules
 - A module earns its place by hiding complexity behind a small interface. If the interface is as complex as what it hides, inline it.
@@ -40,7 +40,7 @@ Prevents:
 
 ## Record it
 - Default: the spec's Design notes and Decisions.
-- A one-way door gets a record in `docs/decisions/NNN-slug.md`: Context, Decision, Alternatives rejected, Consequences, eight lines at most. Never delete an old record; supersede it. Any other choice stays in Design notes.
+- A one-way door gets a record in `docs/decisions/NNN-slug.md`: Context, Decision, Alternatives rejected, Consequences, eight lines at most. Keep one current record per concern: when the decision changes, rewrite that record in place and date the rewrite; git keeps the earlier text. Never file a superseding record beside it. Any other choice stays in Design notes.
 
 ## Done when
 - The output states the current shape, the chosen data and interfaces, the rejected alternative and why, the door type, and the risks, in under a page.

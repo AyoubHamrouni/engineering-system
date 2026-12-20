@@ -8,18 +8,25 @@ export const isCodeFile = (p) => typeof p === 'string' && p !== '' && !NON_CODE.
 
 
 // Spec acceptance criteria: a spec written or edited this session must not end with unchecked criteria.
-export const SPEC_PATH = /(^|\/)(\.agent-work\/[^/]+\/spec\.md|docs\/specs\/[^/]+\.md)$/;
+export const SPEC_PATH = /(^|\/)(\.agent-work\/[^/]+\/spec\.md|docs\/specs\/[^/]+\.md|docs\/specs\/[^/]+\/spec\.md|docs\/changes\/[^/]+\/spec\.md)$/;
 export const isSpecFile = (p) => typeof p === 'string' && SPEC_PATH.test(p);
 export function uncheckedCriteria(text) {
   const m = text.match(/^##\s+Acceptance criteria\s*$([\s\S]*?)(?=^##\s|(?![\s\S]))/mi);
   return m ? (m[1].match(/^\s*[-*]\s+\[ \]/gm) || []).length : 0;
 }
+// Criteria must be ticked only when a spec claims to be done: a spec is checked once its status is `implemented`.
+// Draft, planned, approved, building and superseded specs (and specs with no status) are skipped.
+export const awaitsApproval = (p, text) => !/^implemented\b/i.test(text.match(/^status:\s*(.*)$/mi)?.[1] ?? '');
 export const specReason = (p, n) => `Spec ${p} has ${n} unchecked acceptance criteria. Check each one and mark it \`- [x] … — <evidence>\`, or move it to Out of scope with a reason.`;
 
-// Check suppressions: an Edit that adds one is a weakened bar unless it carries the charter's `shortcut:` comment.
-// shortcut: Edit/MultiEdit only; a Write over an existing file cannot be diffed, so it is not inspected.
+// Check suppressions: an Edit/MultiEdit that adds one (or a Write whose content carries one)
+// is a weakened bar unless it carries the charter's `shortcut:` comment.
+// shortcut: Write over an existing file cannot be diffed, so pre-existing suppressions also trigger.
 export const SUPPRESS = /@ts-ignore|@ts-expect-error|eslint-disable|#\s*noqa|#\s*type:\s*ignore|@pytest\.mark\.(skip|xfail)|\b(it|test|describe)\.skip\(|\bxit\(|\bt\.Skip\(|#\[allow\(/;
 export function addsSuppression(input) {
+  if (typeof input?.content === 'string' && input.old_string === undefined && !Array.isArray(input?.edits)) {
+    return input.content.split('\n').some((l) => SUPPRESS.test(l) && !/shortcut:/.test(l));
+  }
   const pairs = Array.isArray(input?.edits) ? input.edits : [input ?? {}];
   return pairs.some((e) => {
     const added = String(e.new_string ?? '');

@@ -193,7 +193,15 @@ function gitRule(args, ctx) {
     if (sub === 'restore' && hasFlag(rest, '--staged') && !hasFlag(rest, '--worktree')) return null;
     return isDirty(dir) ? ask(`git ${sub} . with uncommitted changes`) : null;
   }
-  if (sub === 'stash' && (rest[0] === 'drop' || rest[0] === 'clear')) return isDirty(dir) ? ask(`git stash ${rest[0]} with uncommitted changes`) : null;
+  if (sub === 'stash' && (rest[0] === 'drop' || rest[0] === 'clear')) return ask(`git stash ${rest[0]}`);
+  if (sub === 'worktree' && rest[0] === 'remove' && (hasFlag(rest, '--force') || shortCluster(rest, 'f'))) {
+    const target = nonFlags(rest.slice(1)).find((a) => a !== '--');
+    if (!target) return null;
+    const wt = path.resolve(dir, target);
+    const status = git(wt, ['status', '--porcelain']);
+    if (status === null || status.trim() !== '') return ask(`git worktree remove --force on ${status === null ? 'unknown' : 'dirty'} worktree ${target}`);
+    return null;
+  }
   if (sub === 'branch' && (rest.includes('-D') || ((rest.includes('-d') || rest.includes('--delete')) && (rest.includes('-f') || rest.includes('--force'))))) {
     const names = nonFlags(rest);
     const merged = git(dir, ['branch', '--merged']);
