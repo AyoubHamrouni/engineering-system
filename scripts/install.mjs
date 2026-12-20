@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { localVersion, remoteVersion, isNewer } from '../hooks/update-hint.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PH = '${ENGINEERING_SYSTEM}';
@@ -19,7 +20,7 @@ const disableConflicting = argv.includes('--disable-conflicting');
 const keepGstack = argv.includes('--keep-gstack');
 const HOME = path.resolve(opt('--home', os.homedir()));
 const BACKUP_ROOT = path.join(HOME, '.engineering-system-backup');
-const ALL = ['claude-code', 'codex', 'opencode', 'pi', 'antigravity'];
+const ALL = ['claude-code', 'codex', 'opencode', 'pi', 'antigravity', 'devin', 'cursor'];
 
 if (argv.includes('--help') || argv.includes('-h')) {
   console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 5).join('\n').replace(/^\/\/ ?/gm, ''));
@@ -140,6 +141,7 @@ for (const a of agents) {
     symlink(path.join(ROOT, 'core/AGENTS.md'), path.join(HOME, '.config/opencode/AGENTS.md'));
     copyDir(A('opencode/agents'), path.join(HOME, '.config/opencode/agents'), '.md');
     copy(A('opencode/plugins/skill-hint.ts'), path.join(HOME, '.config/opencode/plugins/skill-hint.ts'));
+    copy(A('opencode/plugins/update-hint.ts'), path.join(HOME, '.config/opencode/plugins/update-hint.ts'));
     // engineering-guard.ts stays in adapters/ (experimental) and is not installed; use permission.bash deny rules.
   } else if (a === 'pi') {
     symlink(path.join(ROOT, 'core/AGENTS.md'), path.join(HOME, '.pi/agent/AGENTS.md'));
@@ -149,6 +151,18 @@ for (const a of agents) {
     // Documented paths: ~/.gemini/AGENTS.md (always on) and ~/.gemini/config/skills/<name>/SKILL.md. Tier: rules and skills only, no hooks.
     symlink(path.join(ROOT, 'core/AGENTS.md'), path.join(HOME, '.gemini/AGENTS.md'));
     skillLinks('.gemini/config/skills');
+  } else if (a === 'devin') {
+    // Devin CLI: global rules at ~/.config/devin/AGENTS.md, skills via ~/.agents/skills (shared),
+    // hooks merged into ~/.config/devin/config.json under "hooks" (only update-hint; it emits
+    // Devin's JSON additionalContext format — the other hooks' plain stdout is not injected).
+    symlink(path.join(ROOT, 'core/AGENTS.md'), path.join(HOME, '.config/devin/AGENTS.md'));
+    sharedSkills.add('devin');
+    mergeHooks(A('devin/config.hooks.json'), path.join(HOME, '.config/devin/config.json'));
+  } else if (a === 'cursor') {
+    // Cursor desktop/CLI: user skills at ~/.agents/skills (shared, already covered) — Cursor also
+    // reads ~/.cursor/skills, but one canonical copy avoids duplicates. User rules live only in the
+    // app's settings UI (no filesystem location); project rules are .cursor/rules/*.mdc per repo.
+    sharedSkills.add('cursor');
   }
 }
 // Skill placement: Codex and Pi read ~/.agents/skills; Claude Code reads ~/.claude/skills (and not ~/.agents/skills);
@@ -173,7 +187,7 @@ symlink(path.join(ROOT, 'scripts/learn.mjs'), path.join(HOME, '.engineering-syst
 symlink(path.join(ROOT, 'scripts/browser.mjs'), path.join(HOME, '.engineering-system/bin/browser'));
 
 // ---------- check ----------
-if (check) runCheck();
+if (check) await runCheck();
 
 function agentOf(p) {
   const r = rel(p);
@@ -182,6 +196,8 @@ function agentOf(p) {
   if (r.startsWith('.config/opencode')) return 'opencode';
   if (r.startsWith('.pi')) return 'pi';
   if (r.startsWith('.gemini')) return 'antigravity';
+  if (r.startsWith('.config/devin')) return 'devin';
+  if (r.startsWith('.cursor')) return 'cursor';
   if (r.startsWith('.agents')) return 'shared';
   return 'shared';
 }
@@ -195,7 +211,10 @@ function hookCountToAdd(op) {
   return added;
 }
 
-function runCheck() {
+async function runCheck() {
+  const remote = await remoteVersion().catch(() => null);
+  const local = localVersion();
+  const ver = `v${local ?? '?'}${isNewer(remote?.version, local) ? ` (v${remote.version} available — git pull + reinstall)` : ''}`;
   const groups = new Map();
   const add = (agent, ok, label, detail) => { if (!groups.has(agent)) groups.set(agent, []); groups.get(agent).push({ ok, label, detail }); };
   const seen = new Set();
@@ -236,8 +255,10 @@ function runCheck() {
       opencode: ['.config/opencode/skills', '.config/opencode/agents'],
       pi: ['.pi/agent/agents'],
       antigravity: ['.gemini/config/skills'],
+      devin: ['.config/devin'],
+      cursor: ['.cursor/skills'],
     }[a] ?? [];
-    if (a === 'codex' || a === 'antigravity' || a === 'pi' || a === 'opencode') dirs.push('.agents/skills');
+    if (a === 'codex' || a === 'antigravity' || a === 'pi' || a === 'opencode' || a === 'devin' || a === 'cursor') dirs.push('.agents/skills');
     for (const d of dirs) for (const n of list(path.join(HOME, d))) {
       const p = path.join(HOME, d, n);
       if (seen.has(p)) continue;
@@ -248,7 +269,7 @@ function runCheck() {
       else if (abs === ROOT || abs.startsWith(ROOT + path.sep)) { seen.add(p); issue('shared', rel(p), `unexpected link -> ${t}`); }
     }
   }
-  console.log(`CHECK ONLY: no files will be changed. Home: ${HOME}`);
+  console.log(`CHECK ONLY: no files will be changed. Home: ${HOME}   Version: ${ver}`);
   console.log(`Agents: ${agents.join(', ')}\n`);
   const order = [...ALL, 'shared'];
   let okCount = 0;
@@ -288,7 +309,7 @@ function backup(p) {
 }
 function createdOrBackup(p) { if (lst(p)) backup(p); else manifest.created.push(rel(p)); }
 
-say(`${apply ? 'Installing' : 'DRY RUN. Nothing will be changed.'} Home: ${HOME}`);
+say(`${apply ? 'Installing' : 'DRY RUN. Nothing will be changed.'} Home: ${HOME}   Version: v${localVersion() ?? '?'}`);
 say(`Agents: ${agents.join(', ')}   System: ${ROOT}\n`);
 
 if (disableConflicting) {
@@ -366,6 +387,8 @@ const next = {
   opencode: 'OpenCode: rules, skills, subagents (reviewer, investigator) and skill-hint plugin (V2). No guard plugin; use permission.bash deny rules in opencode.jsonc for destructive commands. Restart, then check that AGENTS.md loads and the skills list shows all ' + systemSkills.length + ' skills.',
   antigravity: 'Antigravity: rules and skills only (no hooks). Restart, run /skills reload in the CLI, and check that AGENTS.md loads and the skills list shows all ' + systemSkills.length + ' skills.',
   pi: 'Pi: rules and skills only (no guard extension, no subagents). Restart pi, then check that AGENTS.md loads and the skills list shows all ' + systemSkills.length + ' skills.',
+  devin: 'Devin CLI: global rules (~/.config/devin/AGENTS.md), skills via ~/.agents/skills, update-hint hook in ~/.config/devin/config.json. Restart devin, then check /hooks lists engineering update-hint and the skills list shows all ' + systemSkills.length + ' skills.',
+  cursor: 'Cursor: skills via ~/.agents/skills (shared). User rules have no filesystem location — set them once in Settings > Rules if wanted. Restart Cursor, then check the agent can invoke the skills.',
 };
 for (const a of agents) say('  - ' + next[a]);
 if (agents.includes('claude-code') && (agents.includes('opencode') || agents.length > 1))

@@ -22,6 +22,17 @@
           }
         ]
       }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ${ENGINEERING_SYSTEM}/hooks/update-hint.mjs",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   }
 }
