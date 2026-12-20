@@ -38,6 +38,7 @@ Prevents:
 - A bar that exists (coverage gate, lint rule, performance budget) only moves up.
 - Claims about a number follow `performance.md` in this folder.
 - State what is INCONCLUSIVE and exactly what would settle it.
+- A cheap check is a reason to add a second independent check, not to stop.
 
 ## Done when
 - Every acceptance criterion has a verdict with evidence, and the verified ones are ticked in the spec.

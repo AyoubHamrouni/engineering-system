@@ -68,8 +68,10 @@ The owner can grant a standing exception in plain words ("staging deploys are fi
 
 Authority in door terms: the ask-first list above are **one-way doors** — once opened they can't be unopened, so never auto-decide them. **Two-way doors** are local and reversible (edits, builds, tests, commits, branches) — act, then report under Decisions. Unsure which kind a door is? Treat it as one-way.
 
+Prose the owner is judged on (posts, strategy, docs under their name): draft and edit, but the final voice stays theirs — writing is thinking.
+
 ## Independent review
-Security-sensitive means touching auth, access control, file paths, outbound requests, secrets or untrusted input. For such changes, Deep work or a one-way door: once tests pass, spawn the `reviewer` subagent with the spec and the diff (`review-change`), act on its findings, and name the review in the report. For those changes, also run a review on another vendor's model if its CLI is installed. Otherwise state the review was done by the same model.
+Security-sensitive means touching auth, access control, file paths, outbound requests, secrets or untrusted input. Deep work and one-way doors get independent review: once tests pass, spawn the `reviewer` subagent on spec and diff (`review-change`), act on findings, name the review. One-way doors and security work must also run `scripts/second-opinion.mjs` when a second-vendor CLI exists; other Deep work should; else state same-model.
 
 ## Reporting to the owner
 Lead with the outcome. Then give these parts, omitting empty ones:

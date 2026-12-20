@@ -27,7 +27,10 @@ put('adapters/claude-code/settings.hooks.json', json({
       { matcher: 'Edit|Write|MultiEdit|NotebookEdit', hooks: [{ type: 'command', command: `node ${PH}/hooks/guard-edit.mjs` }] },
     ],
     Stop: [{ hooks: [{ type: 'command', command: `node ${PH}/hooks/completion-check.mjs` }] }],
-    UserPromptSubmit: [{ hooks: [{ type: 'command', command: `node ${PH}/hooks/skill-hint.mjs` }] }],
+    UserPromptSubmit: [{ hooks: [
+      { type: 'command', command: `node ${PH}/hooks/skill-hint.mjs` },
+      { type: 'command', command: `node ${PH}/hooks/learnings-hint.mjs` },
+    ] }],
   },
 }));
 put('adapters/claude-code/CLAUDE.md.template', `@${PH}/core/AGENTS.md\n`);

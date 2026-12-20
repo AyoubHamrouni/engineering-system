@@ -35,7 +35,7 @@
 Three packs add capabilities per project at zero global context cost — `business` (startup/strategy journey), `web-design`, `browser-qa` (needs Chrome). Build and enable with `node scripts/packs.mjs` — see README.
 
 ## After install
-Run `/context` (or your agent's equivalent) to confirm the rules page loaded, and `/hooks` on Claude Code to confirm the four hooks are trusted. Then `node scripts/install.mjs --check` any time drift is suspected.
+Run `/context` (or your agent's equivalent) to confirm the rules page loaded, and `/hooks` on Claude Code to confirm the five hooks are trusted. Then `node scripts/install.mjs --check` any time drift is suspected.
 
 ## When agents keep making the same mistake
 `improve-the-system` turns it into a check, not another paragraph.

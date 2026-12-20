@@ -53,7 +53,7 @@ Then just ask your agent for a task. It picks the tier, writes a spec when the w
 - **Depth tiers.** A typo gets a fix and one check; a schema change gets a spec, a decision record and independent review. Ceremony scales with risk.
 - **Evidence verdicts.** "Done" requires `VERIFIED`/`NOT VERIFIED`/`INCONCLUSIVE` plus the command or observation behind it. No vibes.
 - **24 skills** covering the SDLC: intent → spec → architecture → sliced build → verification → review → ship → deploy → incident triage. See the [full table](#skills) below.
-- **Deterministic hooks**, not advisory prose: command guards, edit guards, a completion check, and a skill router — generated per agent by `scripts/build-adapters.mjs`.
+- **Deterministic hooks**, not advisory prose: command guards, edit guards, a completion check, a skill router, and a learnings surfacer — generated per agent by `scripts/build-adapters.mjs`.
 - **Owned tooling**, zero dependencies: a headless-Chrome CLI (`browser`), a SIGTERM-proof detached runner (`detach`), a learnings ledger (`learn`), workspace and usage reporters.
 - **Skill packs** you switch on per project — startup/strategy, web design, browser QA — all original sources in this repo.
 
@@ -115,6 +115,7 @@ Enabling adds symlinks only (excluded from the project's commits via `.git/info/
 | `learn` (`scripts/learn.mjs`) | Learnings ledger: add, list, query, resolve — what agents should remember between sessions |
 | `workspace` (`scripts/workspace.mjs`) | Worktree/branch/stash status and safe sweeps |
 | `usage-report` (`scripts/usage-report.mjs`) | Which skills actually get used, per agent |
+| `second-opinion` (`scripts/second-opinion.mjs`) | Cross-vendor review: hands spec+diff to a different model family's CLI (codex/gemini/opencode), saves findings |
 
 ## Install details
 

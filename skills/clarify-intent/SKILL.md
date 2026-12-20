@@ -22,7 +22,7 @@ Prevents:
 
 ## Process
 1. Read the repo and documents first. Ask only what they cannot answer.
-2. Write one sentence for your current best read of the need, with a confidence figure and what is still missing.
+2. Write one sentence for your current best read of the need, with a confidence figure and what is still missing. Name the ambitious version of the goal and the smallest version that delivers its core value; say which the intent targets and why.
 3. Work in rounds. Each round asks the whole frontier: every question whose prerequisite answers are already known. Number them, give each a recommended answer, and word each so "yes" accepts it. A question that depends on one still open waits for a later round. Facts are yours to find (read, run, or send a subagent); ask only decisions.
 4. Listen for answers that sound like best practice rather than a want ("scalable", "the standard way"). Ask: "If you did not have to justify it, what would you want?"
 5. Each answer reshapes the frontier: recompute it and ask the next round. You are done when the frontier is empty and you can predict the owner's answer to the next three questions. Expect about 3 rounds; if you cannot converge, say that something foundational is missing.
