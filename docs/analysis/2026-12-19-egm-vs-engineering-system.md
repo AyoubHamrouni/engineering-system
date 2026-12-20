@@ -1,6 +1,6 @@
 # Elephant-Goldfish Model vs this system
 
-Source: `/home/Ayoub/elephant-goldfish-model` (Google, Apache-2.0), inventoried
+Source: `~/elephant-goldfish-model` (Google, Apache-2.0), inventoried
 2026-12-19. EGM is a plugin for AI assistants: an "Elephant" agent holds project
 context and drafts a specification; "Goldfish" reviewers — fresh subagent
 contexts with no conversation history — audit the document against the real

@@ -7,7 +7,7 @@
 > and the one-way/two-way door paragraph in `core/AGENTS.md`. Nothing was
 > copied from gstack.
 
-Source: `/home/Ayoub/gstack` (v1.58.5.0, MIT), audited 2026-12-19.
+Source: `~/gstack` (v1.58.5.0, MIT), audited 2026-12-19.
 Companion to `2026-12-19-gstack-coverage.md`, which maps skill-by-skill
 coverage. This document goes deeper: how gstack is *built*, where its design
 choices diverge from this system's, what is worth adopting, and what should
