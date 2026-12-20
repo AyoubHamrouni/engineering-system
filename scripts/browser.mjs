@@ -11,6 +11,7 @@
 //   browser.mjs is <prop> <@eN|selector>         visible|enabled|disabled|checked|editable|focused|exists
 //   browser.mjs js <expr>                        evaluate JS, print JSON result
 //   browser.mjs screenshot <path> [--full]       PNG screenshot
+//   browser.mjs pdf <path>                       print the page to PDF
 //   browser.mjs viewport <WxH>                   resize the viewport
 //   browser.mjs wait <selector|ms> [--timeout ms]  poll for a selector or sleep
 //   browser.mjs url                              current URL
@@ -314,7 +315,7 @@ const COMMANDS = {};
 COMMANDS.open = async ({ cdp, st, args, home, name }) => {
   const url = args.pos[0];
   if (!url) throw new Error('open needs a URL');
-  if (!/^(https?|data|about):/i.test(url)) throw new Error(`refusing scheme in ${url} — use http(s), data:, or about:`);
+  if (!/^(https?|data|about|file):/i.test(url)) throw new Error(`refusing scheme in ${url} — use http(s), data:, about:, or file:`);
   await cdp.send('Page.enable');
   await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: LOGGER_JS });
   await cdp.send('Runtime.enable');
@@ -444,6 +445,15 @@ COMMANDS.screenshot = async ({ cdp, args }) => {
   const file = args.pos[0];
   if (!file) throw new Error('screenshot needs an output path');
   const r = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: args.has('--full') });
+  fs.mkdirSync(path.dirname(path.resolve(file)), { recursive: true });
+  fs.writeFileSync(file, Buffer.from(r.data, 'base64'));
+  return `saved ${file}`;
+};
+
+COMMANDS.pdf = async ({ cdp, args }) => {
+  const file = args.pos[0];
+  if (!file) throw new Error('pdf needs an output path');
+  const r = await cdp.send('Page.printToPDF', { printBackground: true, preferCSSPageSize: true });
   fs.mkdirSync(path.dirname(path.resolve(file)), { recursive: true });
   fs.writeFileSync(file, Buffer.from(r.data, 'base64'));
   return `saved ${file}`;

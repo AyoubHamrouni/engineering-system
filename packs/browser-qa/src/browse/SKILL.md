@@ -49,6 +49,7 @@ browser screenshot /tmp/after.png
 | `is <prop> <@eN\|selector>` | `visible enabled disabled checked editable focused exists` |
 | `js <expr>` | Evaluate JS; prints JSON result. `await` works on promises |
 | `screenshot <path> [--full]` | PNG; `--full` captures beyond viewport |
+| `pdf <path>` | Print the page to PDF (`printBackground`, honors `@page` CSS) |
 | `viewport <WxH>` | Resize, e.g. `375x812` for mobile |
 | `wait <selector\|ms> [--timeout ms]` | Poll for selector (default 10s) or sleep |
 | `url` | Current URL |
