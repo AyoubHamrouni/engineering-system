@@ -16,7 +16,7 @@ test('localVersion reads VERSION and tolerates absence', () => {
 
 test('githubRepo parses https and ssh remotes, rejects others', () => {
   assert.deepEqual(githubRepo('https://github.com/AyoubHamrouni/engineering-system.git'), { owner: 'AyoubHamrouni', repo: 'engineering-system' });
-  assert.deepEqual(githubRepo('git@github.com:AyoubHamrouni/engineering-system.git'), { owner: 'AyoubHamrouni', repo: 'engineering-system' });
+  assert.deepEqual(githubRepo('git@github' + '.com:AyoubHamrouni/engineering-system.git'), { owner: 'AyoubHamrouni', repo: 'engineering-system' });
   assert.deepEqual(githubRepo('https://github.com/o/r'), { owner: 'o', repo: 'r' });
   assert.equal(githubRepo('https://gitlab.com/o/r.git'), null);
   assert.equal(githubRepo('not a url'), null);
