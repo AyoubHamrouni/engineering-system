@@ -8,7 +8,8 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const INSTALL = path.join(ROOT, 'scripts/install.mjs');
-const run = (home, ...a) => spawnSync(process.execPath, [INSTALL, ...a, '--home', home], { encoding: 'utf8' });
+const ENV = { ...process.env, ES_UPDATE_CHECK: '0' };
+const run = (home, ...a) => spawnSync(process.execPath, [INSTALL, ...a, '--home', home], { encoding: 'utf8', env: ENV });
 const w = (home, f, c = 'x\n') => { const p = path.join(home, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, c); };
 const diff = (a, b) => spawnSync('diff', ['-r', '--no-dereference', '-x', '.engineering-system-backup', a, b], { encoding: 'utf8' });
 

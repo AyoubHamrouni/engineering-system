@@ -53,7 +53,7 @@ Then just ask your agent for a task. It picks the tier, writes a spec when the w
 - **Depth tiers.** A typo gets a fix and one check; a schema change gets a spec, a decision record and independent review. Ceremony scales with risk.
 - **Evidence verdicts.** "Done" requires `VERIFIED`/`NOT VERIFIED`/`INCONCLUSIVE` plus the command or observation behind it. No vibes.
 - **24 skills** covering the SDLC: intent → spec → architecture → sliced build → verification → review → ship → deploy → incident triage. See the [full table](#skills) below.
-- **Deterministic hooks**, not advisory prose: command guards, edit guards, a completion check, and a skill router — generated per agent by `scripts/build-adapters.mjs`.
+- **Deterministic hooks**, not advisory prose: command guards, edit guards, a completion check, a skill router, a learnings surfacer, and an update notifier — generated per agent by `scripts/build-adapters.mjs`.
 - **Owned tooling**, zero dependencies: a headless-Chrome CLI (`browser`), a SIGTERM-proof detached runner (`detach`), a learnings ledger (`learn`), workspace and usage reporters.
 - **Skill packs** you switch on per project — startup/strategy, web design, browser QA — all original sources in this repo.
 
@@ -115,6 +115,7 @@ Enabling adds symlinks only (excluded from the project's commits via `.git/info/
 | `learn` (`scripts/learn.mjs`) | Learnings ledger: add, list, query, resolve — what agents should remember between sessions |
 | `workspace` (`scripts/workspace.mjs`) | Worktree/branch/stash status and safe sweeps |
 | `usage-report` (`scripts/usage-report.mjs`) | Which skills actually get used, per agent |
+| `second-opinion` (`scripts/second-opinion.mjs`) | Cross-vendor review: hands spec+diff to a different model family's CLI (codex/gemini/opencode), saves findings |
 
 ## Install details
 
@@ -123,13 +124,14 @@ The installer is **dry-run by default** and backs up every touched path to `~/.e
 ```sh
 node scripts/build-adapters.mjs                    # regenerate adapters (lint checks freshness)
 node scripts/install.mjs --agent claude-code,codex --disable-conflicting --apply
-node scripts/install.mjs --agent opencode|pi|antigravity|all
-node scripts/install.mjs --check                   # missing/stale/dangling report, exit 1 on drift
+node scripts/install.mjs --agent opencode|pi|antigravity|devin|cursor|all
+node scripts/install.mjs --check                   # missing/stale/dangling + version report, exit 1 on drift
 node scripts/install.mjs uninstall --apply         # restore latest backup
 node scripts/ci-local.mjs                          # lint + adapters + playbook + tests
 ```
 
-- **Agents:** `claude-code` + `codex` (default, full hooks), `opencode` (V2 plugin), `pi` and `antigravity` (rules + skills). See `adapters/CAPABILITIES.md` for the verified matrix.
+- **Agents:** `claude-code` + `codex` (default, full hooks), `opencode` (V2 plugin), `devin` (rules + skills + update hook), `pi`, `antigravity` and `cursor` (rules/skills per their surfaces). Desktop apps ride along: the Claude desktop Code tab shares `~/.claude`, Antigravity desktop shares `~/.gemini`, Cursor desktop reads `~/.agents/skills`. See `adapters/CAPABILITIES.md` for the verified matrix.
+- **Updating:** the repo carries a `VERSION` file and every release is a git tag. Agents with a prompt hook (Claude Code, Codex, OpenCode, Devin) get a one-line "update available" notice at most once per release — it compares your checkout against `VERSION` on the default branch, cached for 24h, and fails open offline. Everyone else runs `install.mjs --check`, which prints the installed vs. remote version. Update = `git pull` in the repo, then re-run `install.mjs --apply`.
 - **Conflicts:** `--disable-conflicting` backs up skills that would collide — including anything `gstack`-tagged, which is removed by default (`--keep-gstack` opts out). Nothing is deleted; everything lands in the backup folder.
 - **Requirements:** Node.js 22+; Chrome/Chromium only if you use the `browser-qa`/`web-design` packs (`ES_BROWSER=/path/to/chrome` overrides discovery).
 - **Per-project:** `setup-repo` (a skill) teaches agents how to build, test and verify *that* repo — quality floors, review policy, protected paths, CI templates in `templates/ci/`.
@@ -138,7 +140,7 @@ node scripts/ci-local.mjs                          # lint + adapters + playbook 
 
 We measure, not assert. [`VALIDATION.md`](VALIDATION.md) records eval runs: real agents against fixture repos, with and without the system, graded by hidden tests plus a blind rubric judge — including routing-recall tests over 49 prompts. Samples are small; read results as direction, not proof. You can reproduce: `node evals/run.mjs --scenario <name>` (see `evals/`).
 
-**Support level:** Claude Code verified end to end; Codex hooks pending a `/hooks` trust check; OpenCode V2 installs rules/skills/subagents/plugin; Pi and Antigravity get rules and skills.
+**Support level:** Claude Code verified end to end; Codex hooks pending a `/hooks` trust check; OpenCode V2 installs rules/skills/subagents/plugins; Devin gets rules/skills/update-hook; Pi, Antigravity and Cursor get rules and/or skills per their surfaces (see `adapters/CAPABILITIES.md`).
 
 ## Documentation map
 
