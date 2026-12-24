@@ -54,6 +54,12 @@ test('skips session-continuation summaries; long briefs use a bounded sample', (
   assert.deepEqual(matchHints('This session is being continued from a previous conversation. Debug the flaky bug root cause'), []);
 });
 
+test('skips background-task notifications: the harness wrote them, not the owner', () => {
+  const work = 'The review finished: fix the failing disk check, then review the PR and its auth tokens.';
+  assert.ok(matchHints(work).length > 0);
+  assert.deepEqual(matchHints(`<task-notification>\n<summary>${work}</summary>\n</task-notification>`), []);
+});
+
 test('v9 missed prompts are hinted and informational questions are not', () => {
   const misses = [
     ['Implement the discount-code feature from the spec, one verified step at a time, tests included.', 'build-in-slices'],
