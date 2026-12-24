@@ -202,13 +202,29 @@ function agentOf(p) {
   return 'shared';
 }
 
+// Adds our hook entries to `hooks`, first dropping our own older copies so an upgraded group never runs a command twice.
+// Returns how many entries were not already in place exactly once.
+function mergeHookEntries(hooks, ours) {
+  let changed = 0;
+  for (const [ev, entries] of Object.entries(ours)) {
+    for (const e of entries) {
+      const mine = new Set(e.hooks.map((h) => h.command));
+      const has = (g) => g.matcher === e.matcher && (g.hooks ?? []).some((h) => mine.has(h.command));
+      const found = (hooks[ev] ?? []).filter(has);
+      const commands = found.flatMap((g) => g.hooks.map((h) => h.command)).filter((c) => mine.has(c));
+      if (commands.length === mine.size && new Set(commands).size === mine.size) continue;
+      const rest = (hooks[ev] ?? []).map((g) => (has(g) ? { ...g, hooks: g.hooks.filter((h) => !mine.has(h.command)) } : g)).filter((g) => g.hooks?.length !== 0);
+      hooks[ev] = [...rest, e];
+      changed++;
+    }
+  }
+  return changed;
+}
+
 function hookCountToAdd(op) {
   let cur = {};
   if (lst(op.path)) { try { cur = JSON.parse(fs.readFileSync(op.path, 'utf8')); } catch { return 'invalid JSON'; } }
-  const have = new Set(JSON.stringify(cur.hooks ?? {}).match(/"command":"[^"]*"/g) ?? []);
-  let added = 0;
-  for (const entries of Object.values(op.hooks)) for (const e of entries) if (!e.hooks.every((h) => have.has(`"command":${JSON.stringify(h.command)}`))) added++;
-  return added;
+  return mergeHookEntries(cur.hooks ?? {}, op.hooks);
 }
 
 async function runCheck() {
@@ -243,7 +259,7 @@ async function runCheck() {
     } else if (op.kind === 'merge-hooks') {
       const n = hookCountToAdd(op);
       if (n === 'invalid JSON') issue(agent, r, 'invalid JSON');
-      else if (n) issue(agent, r, `missing ${n} hook entr${n > 1 ? 'ies' : 'y'}`);
+      else if (n) issue(agent, r, `${n} hook entr${n > 1 ? 'ies' : 'y'} missing or duplicated`);
       else add(agent, true, r, 'hooks present');
     }
   }
@@ -356,15 +372,7 @@ for (const op of ops) {
   } else if (op.kind === 'merge-hooks') {
     let cur = {};
     if (lst(p)) { try { cur = JSON.parse(fs.readFileSync(p, 'utf8')); } catch { say(`  SKIP    ${rel(p)}: not valid JSON, left untouched`); continue; } }
-    const have = new Set(JSON.stringify(cur.hooks ?? {}).match(/"command":"[^"]*"/g) ?? []);
-    let added = 0;
-    cur.hooks ??= {};
-    for (const [ev, entries] of Object.entries(op.hooks)) {
-      for (const e of entries) {
-        if (e.hooks.every((h) => have.has(`"command":${JSON.stringify(h.command)}`))) continue;
-        (cur.hooks[ev] ??= []).push(e); added++;
-      }
-    }
+    const added = mergeHookEntries(cur.hooks ??= {}, op.hooks);
     if (!added) { say(`  ok      ${rel(p)} (hooks present)`); continue; }
     say(`  merge   ${rel(p)}: +${added} hook entr${added > 1 ? 'ies' : 'y'}${lst(p) ? '   (existing backed up)' : ''}`);
     ensureDir(path.dirname(p)); createdOrBackup(p);
