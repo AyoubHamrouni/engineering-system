@@ -1,4 +1,4 @@
-# Dogfood of templates/ci/agent-review.yml on this repo's pull requests. Read-only; skipped without ANTHROPIC_API_KEY.
+# Dogfood of templates/ci/agent-review.yml on this repo's pull requests. Read-only; skipped unless AGENT_REVIEW is "on".
 # Read-only agent review for pull requests. It only posts comments; it never edits files or pushes.
 # Flags and inputs checked 2026-11-29 against https://code.claude.com/docs/en/github-actions and
 # https://code.claude.com/docs/en/cli-reference (anthropics/claude-code-action@v1; `--allowedTools`, `--max-turns`).
@@ -17,19 +17,21 @@ permissions:
 jobs:
   review:
     runs-on: ubuntu-latest
-    if: github.event.pull_request.draft == false
+    # Off until the repository variable AGENT_REVIEW is "on": an unconfigured review shows as skipped, not as passed.
+    # A job-level `if` can read `vars` but not `secrets`. Fork pull requests get no secrets, so they are skipped too.
+    if: vars.AGENT_REVIEW == 'on' && github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository
     env:
       HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
     steps:
-      - name: Skip without a key
+      - name: Fail when turned on without a key
         if: env.HAS_KEY != 'true'
-        run: echo "ANTHROPIC_API_KEY is not set; skipping the agent review."
+        run: |
+          echo "::error::AGENT_REVIEW is on, but the ANTHROPIC_API_KEY secret is not set."
+          exit 1
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        if: env.HAS_KEY == 'true'
         with:
           fetch-depth: 0
       - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1
-        if: env.HAS_KEY == 'true'
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           prompt: |
