@@ -86,8 +86,11 @@ test('every check in a command is judged, not only the last one', () => {
     { assert.ok(!verified(bash(c, '2 failed\nlint ok')), c); assert.ok(verified(bash(c, '9 passed\nlint ok')), c); }
 });
 test('a check left in the shell background never counts', () => {
-  for (const c of ['npm test > /tmp/t.log 2>&1 & echo started', 'npm test > /tmp/t.log 2>&1 &\necho $!', 'npm test &\n', '(npm test &)', '(npm test; echo x) & echo y', 'npm test | tee log &', 'npm test && echo ok & sleep 1'])
+  for (const c of ['npm test > /tmp/t.log 2>&1 & echo started', 'npm test > /tmp/t.log 2>&1 &\necho $!', 'npm test &\n', '(npm test &)', '(npm test; echo x) & echo y', 'npm test | tee log &', 'npm test && echo ok & sleep 1',
+    '(cd app && npm test) > /tmp/log 2>&1 &', '(npm test; npm run lint) > /tmp/log 2>&1 &\necho $!', '{ npm test; echo done; } > /tmp/log 2>&1 &', 'for p in a b; do npm test; done > /tmp/log 2>&1 &', '(npm test; echo x) && echo ok &', 'if true; then { npm test; }; fi & echo y'])
     assert.ok(!verified(bash(c, 'started')), c);
+  for (const c of ['(sleep 9; echo x) & npm test', '{ npm start; } > log & npm test', 'for p in a b; do sleep 1; done & npm test', '(npm start &); npm test', 'for p in a b; do npm test; done'])
+    assert.ok(verified(bash(c, '3 passed')), c);
   assert.ok(verified(bash('npm start & npm test', '3 passed')), 'only the server is in the background');
   assert.ok(verified(bash('npm test > a.log & npm run lint > b.log & wait; tail -3 a.log b.log', '# fail 0')), 'waited for');
   assert.ok(!verified(bash('npm test > a.log & npm run lint > b.log & wait; tail -3 a.log b.log', '# fail 2')));
@@ -99,17 +102,19 @@ test('a hidden failure past the cut in a long output is read from the saved file
   assert.ok(verified(long('ℹ fail 0\nfinished\n')));
 });
 test('setup, listing and dry runs are not checks', () => {
-  for (const c of ['python -m pip install pytest', 'npx playwright install', 'npm --prefix app install jest', 'yarn workspace web add vitest', 'npm ls jest', 'docker logs test-db', 'docker compose logs test', 'make -n test', 'pytest --collect-only', 'conda install pytest'])
+  for (const c of ['python -m pip install pytest', 'npx playwright install', 'npm --prefix app install jest', 'yarn workspace web add vitest', 'npm ls jest', 'docker logs test-db', 'docker compose logs test', 'make -n test', 'pytest --collect-only', './build/server', '/home/x/test/app/start.sh', 'conda install pytest'])
     assert.ok(!verified(bash(c)), c);
 });
 test('more runners and repo scripts count', () => {
-  for (const c of ['rails test', 'bin/rails test', 'flutter test', 'golangci-lint run', 'xcodebuild test', 'sbt test', 'zig build test', 'conda run -n x pytest', 'bin/test', './verify', './run_tests.sh', 'mvn install', 'docker run --rm app npm test', 'docker compose -f x.yml build'])
+  for (const c of ['rails test', 'bin/rails test', 'flutter test', 'golangci-lint run', 'xcodebuild test', 'sbt test', 'zig build test', 'conda run -n x pytest', 'bin/test', './verify', './run_tests.sh', './test/run.sh', 'tests/run-all.sh', '/repo/tests/run-all.sh', '.claude/skills/verify-app/run.sh', 'conda run -n ci pytest', 'docker compose run --rm ci npm test', 'npm run lint -- --list-different', 'npm test -- --listTests=false', 'mvn install', 'docker run --rm app npm test', 'docker compose -f x.yml build'])
     assert.ok(verified(bash(c)), c);
 });
 test('expected failures and logged errors are not failures', () => {
   assert.ok(verified(bash('python -m unittest 2>&1 | tail -3', 'OK (expected failures=2)')));
   assert.ok(verified(bash('npm test | tail', 'error: bad input\n# pass 4\n# fail 0')));
   assert.ok(!verified(bash('npm test | tail', '# fail 0\nsrc/a.ts(3,1): error TS2322: x')), 'a compiler error still counts');
+  for (const out of ["a.c:3:5: error: expected ';'\n# fail 0", 'x.c:1:2: fatal error: y.h: No such file\n# fail 0', 'make: *** [all] Error 1\n# fail 0'])
+    assert.ok(!verified(bash('make 2>&1 | tail -3; npm test', out)), out);
 });
 test('code in a worktree under .agent-work or docs is code; notes there are not', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wt-'));

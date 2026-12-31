@@ -43,6 +43,9 @@ function extractHeredocs(raw) {
   return { text: out.join('\n'), bodies };
 }
 
+const GROUP_OPEN = new Set(['{', 'if', 'while', 'until', 'for', 'case']);
+const GROUP_CLOSE = new Set(['}', 'fi', 'done', 'esac']);
+const GROUP_LEAD = new Set(['do', 'then', 'else', 'elif', '!', 'time']); // a group can start right after one of these
 function tokenize(text) {
   const segs = [];
   const subs = [];
@@ -51,12 +54,21 @@ function tokenize(text) {
   let inWord = false;
   let sep = '';
   const pushWord = () => { if (inWord) words.push(cur); cur = ''; inWord = false; };
-  const groups = []; // index of the first segment of each open `(`
-  let closed = null; // the same, for a `)` just passed
+  // Command lists, so that `&` marks everything it sends to the background: `a && b &`, `(a; b) > log &`, `for ... done &`.
+  let list = 0; // index of the first segment of the current list
+  const outer = []; // the same for each enclosing group
   const pushSeg = (nextSep) => {
     pushWord();
-    if (words.length) { segs.push({ words, sep, end: nextSep }); closed = null; }
-    else if (nextSep === '&' && closed !== null) for (const s of segs.slice(closed)) s.end = '&'; // `( ... ) &`
+    if (words.length) {
+      segs.push({ words, sep, bg: false });
+      if (GROUP_CLOSE.has(words[0])) list = outer.pop() ?? list;
+      for (const w of words) {
+        if (GROUP_OPEN.has(w)) { outer.push(list); list = segs.length - 1; }
+        else if (!GROUP_LEAD.has(w)) break;
+      }
+    }
+    if (nextSep === '&') for (const s of segs.slice(list)) s.bg = true;
+    if (nextSep === '&' || nextSep === ';') list = segs.length;
     words = [];
     sep = nextSep;
   };
@@ -101,8 +113,8 @@ function tokenize(text) {
     if (c === '#' && !inWord) { while (i < text.length && text[i] !== '\n') i++; i--; continue; }
     if (c === ' ' || c === '\t') { pushWord(); continue; }
     if (c === '\n' || c === ';') { pushSeg(';'); continue; }
-    if (c === '(') { pushSeg(''); groups.push(segs.length); continue; }
-    if (c === ')') { pushSeg(''); closed = groups.pop() ?? null; continue; }
+    if (c === '(') { pushSeg(''); outer.push(list); list = segs.length; continue; }
+    if (c === ')') { pushSeg(''); list = outer.pop() ?? list; continue; }
     if (c === '|') { if (text[i + 1] === '|') { i++; pushSeg('||'); } else { if (text[i + 1] === '&') i++; pushSeg('|'); } continue; }
     if (c === '&') {
       const prev = text[i - 1], next = text[i + 1];
@@ -222,12 +234,9 @@ function gitRule(args, ctx) {
   return null;
 }
 
-// Text a previous echo, printf or cat pipes into this segment.
-const pipedText = (seg, prev) => (seg.sep === '|' && prev && ['echo', 'printf', 'cat'].includes(base(prev.words[0] ?? '')) ? prev.words.slice(1).join(' ') : '');
-
 const MERGE_MUTATION = /\b(?:mergePullRequest|enablePullRequestAutoMerge|enqueuePullRequest|mergeBranch)\b/;
-function ghRule(rawArgs, ctx, seg, prevSeg) {
-  // Simple variables set earlier in the command are filled in, so `-f query="$Q"` is read.
+function ghRule(rawArgs, ctx) {
+  // Simple variables set earlier in the command are filled in, so an endpoint in `$P` is read.
   const args = rawArgs.map((a) => a.replace(/\$\{?([A-Za-z_]\w*)\}?/g, (m, k) => ctx.segEnv[k] ?? m));
   const pos = nonFlags(args, ['-R', '--repo']);
   const [a, b] = pos;
@@ -239,8 +248,9 @@ function ghRule(rawArgs, ctx, seg, prevSeg) {
     const x = args.findIndex((a) => /^-[a-z]*X/.test(a)); // -X PUT, -XPUT, -iX PUT
     const method = (x >= 0 ? args[x].replace(/^-[a-z]*X=?/, '') || args[x + 1] || '' : flagValue(args, '--method') ?? '').toUpperCase();
     const endpoint = (re) => pos.slice(1).map((p) => p.replace(/\?.*$/, '')).find((p) => re.test(p));
+    // The whole command is searched, because the query may arrive by variable, pipe, heredoc or $(...).
     // shortcut: a query read from a file is not seen, add it if one is ever used to merge; branch protection is the real gate.
-    if (pos.includes('graphql') && MERGE_MUTATION.test([...args, seg.heredoc, pipedText(seg, prevSeg)].join('\n'))) return ask('gh api graphql merge');
+    if (pos.includes('graphql') && MERGE_MUTATION.test(ctx.command)) return ask('gh api graphql merge');
     if (method === 'PUT' && endpoint(/(^|\/)repos\/[^/]+\/[^/]+\/pulls\/[^/]+\/merge$/)) return ask('gh api pull request merge');
     if (endpoint(/^(https:\/\/[^/]+\/)?\/?repos\/[^/]+\/[^/]+\/merges$/)) return ask('gh api branch merge');
     const ep = endpoint(/repos\/.*\/(actions\/secrets|collaborators|branches\/.*\/protection)/);
@@ -321,7 +331,7 @@ function segmentRule(prog, args, ctx, seg, prevSeg) {
   const [a, b, c] = nf;
   switch (prog) {
     case 'git': return gitRule(args, ctx);
-    case 'gh': return ghRule(args, ctx, seg, prevSeg);
+    case 'gh': return ghRule(args, ctx);
     case 'terraform': case 'tofu':
       if (['apply', 'destroy', 'import'].includes(a) || (a === 'state' && b === 'rm')) return ask(`${prog} ${a}`);
       return null;
@@ -376,7 +386,7 @@ function segmentRule(prog, args, ctx, seg, prevSeg) {
     default: break;
   }
   if (DB_CLIENTS.has(prog)) {
-    const stdin = [seg.heredoc, pipedText(seg, prevSeg)].join('\n');
+    const stdin = [seg.heredoc, seg.sep === '|' && prevSeg && ['echo', 'printf', 'cat'].includes(base(prevSeg.words[0] ?? '')) ? prevSeg.words.slice(1).join(' ') : ''].join('\n');
     const why = dbSqlRule(args.join(' ') + '\n' + stdin);
     return why ? ask(`${prog}: ${why}`) : null;
   }
@@ -437,7 +447,7 @@ function classifySegment(seg, prev, ctx, env, depth) {
 }
 
 export function classify(command, opts = {}) {
-  const ctx = { cwd: opts.cwd || process.cwd(), env: opts.env ?? {}, kubeContext: opts.kubeContext };
+  const ctx = { command: String(command ?? ''), cwd: opts.cwd || process.cwd(), env: opts.env ?? {}, kubeContext: opts.kubeContext };
   try {
     return classifyText(String(command ?? ''), ctx, 0);
   } catch (e) {
@@ -482,7 +492,8 @@ export function commandOf(input) {
   return Array.isArray(c) ? c.join(' ') : typeof c === 'string' ? c : null;
 }
 
-// Quote-aware split into { words, sep, end }: what came before the segment ('' first, else && || | & ;) and after it.
+// Quote-aware split into { words, sep, bg }: `sep` is what came before the segment ('' first, else && || | & ;), and `bg`
+// is true when `&` sends it to the background.
 // `subs` holds the text of each $(...). A command that cannot be parsed falls back to a plain split.
 export function shellParts(command) {
   try {

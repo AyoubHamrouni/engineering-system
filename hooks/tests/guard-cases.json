@@ -905,5 +905,21 @@
   {
     "command": "echo mergePullRequest | gh api -X POST repos/o/r/issues/3/comments --input -",
     "expected": "allow"
+  },
+  {
+    "command": "cat <<'EOF' | gh api graphql --input -\n{\"query\":\"mutation{mergePullRequest(input:{}){clientMutationId}}\"}\nEOF",
+    "expected": "ask"
+  },
+  {
+    "command": "gh api graphql -f query=\"$(cat <<'EOF'\nmutation{ mergePullRequest(input:{}){clientMutationId} }\nEOF\n)\"",
+    "expected": "ask"
+  },
+  {
+    "command": "Q=$(cat <<'EOF'\nmutation{ mergePullRequest(input:{}){clientMutationId} }\nEOF\n)\ngh api graphql -f query=\"$Q\"",
+    "expected": "ask"
+  },
+  {
+    "command": "jq -n '{\"query\":\"mutation{mergePullRequest(input:{}){clientMutationId}}\"}' | gh api graphql --input -",
+    "expected": "ask"
   }
 ]
