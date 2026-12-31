@@ -140,7 +140,7 @@ node scripts/ci-local.mjs                          # lint + adapters + playbook 
 
 We measure, not assert. [`VALIDATION.md`](VALIDATION.md) records eval runs: real agents against fixture repos, with and without the system, graded by hidden tests plus a blind rubric judge — including routing-recall tests over 49 prompts. Samples are small; read results as direction, not proof. You can reproduce: `node evals/run.mjs --scenario <name>` (see `evals/`).
 
-**Support level:** Claude Code is the most tested: its command guard and completion check have been seen to block in real sessions, its MCP and edit guards only in tests; Codex hooks pending a `/hooks` trust check; OpenCode V2 installs rules/skills/subagents/plugins; Devin gets rules/skills/update-hook; Pi, Antigravity and Cursor get rules and/or skills per their surfaces (see `adapters/CAPABILITIES.md`).
+**Support level:** Claude Code is the most tested: its command, MCP and edit guards and its completion check have all been seen to block in live sessions; Codex hooks pending a `/hooks` trust check; OpenCode V2 installs rules/skills/subagents/plugins; Devin gets rules/skills/update-hook; Pi, Antigravity and Cursor get rules and/or skills per their surfaces (see `adapters/CAPABILITIES.md`).
 
 ## Documentation map
 

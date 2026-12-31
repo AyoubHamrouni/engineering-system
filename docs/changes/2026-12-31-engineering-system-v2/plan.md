@@ -46,8 +46,7 @@ In every slice, the new test fails first.
     - The review jobs stay off until the repository variables `AGENT_REVIEW` and `AGENT_TRIAGE` are `on`. A job that is off shows as skipped.
     - The reviewer is described as "told never to edit" on every runtime, because its shell can write.
 
-**Status, 2026-12-31:** slices 5 to 10 are built. One criterion stays open:
-- **C4** needs the live session. It could not start, because the command-line login had expired. Tests show the installed hook answers "ask" to a merge under an unknown server name.
+**Status, 2026-12-31:** slices 5 to 10 are built and C1 to C7 are ticked.
 
 **Code review:** one fresh reviewer of the same vendor, two rounds. Round one: 12 findings, all reproduced and fixed. Round two: one regression and three gaps, fixed with tests, and not reviewed a third time. The second-vendor review that security work requires has not run: the Codex sign-in expired, and Gemini no longer accepts this client.
 
