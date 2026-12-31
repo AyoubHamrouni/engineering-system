@@ -1,6 +1,6 @@
 ---
 spec: 2026-12-31-engineering-system-v2
-status: approved   # phase 1 only (owner, chat, 2026-12-31)
+status: approved   # phases 1 and 2 only (owner, chat, 2026-12-31)
 ---
 # Plan: Engineering System v2 migration
 
@@ -55,11 +55,17 @@ In every slice, the new test fails first.
 ## Phase 2: releases
 
 11. The installer can move between folders (M) — check: a test switches a temporary home to a newer release and back — blocked by: 10 — closes: C8
-    - `scripts/install.mjs`: extend `mergeHookEntries` to recognise its own hooks by file name instead of full path, replace the old rules import, remove links to the old folder, take the release folder as an argument, and make `--check` report a mixed setup.
+    - `scripts/install.mjs`: extend `mergeHookEntries` to recognise its own hooks in any copy of the system (not by file name alone, which could match the owner's own hook), replace the old rules import, remove links to the old folder, take the release as `--release <tag|latest>`, and make `--check` report a mixed setup.
     - The update step changes in `hooks/update-hint.mjs` and its test, `README.md` and the `--check` message. `git pull` does not work in a folder fixed at a tag.
     - Do not use `uninstall` to roll back. It undoes every backup, not only the last one.
 12. Raise `VERSION` to `1.1.0`, tag `v1.1.0` and install from it (S) — check: edit a skill in the development checkout; the installed copy does not change — blocked by: 11, and the owner's yes — closes: C9
-    - Create `~/.engineering-system/release` as a separate worktree at the tag. Install from it for every runtime in use, and repoint any skills path set by hand.
+    - `--release` clones the tag into `~/.engineering-system/release` and installs it for every runtime in use. Repoint any skills path set by hand.
+    - Remove the local `post-merge` hook that reinstalls from the development checkout. It would undo the switch.
+    - Tag straight after the merge: the update notice reads `VERSION` on `main`, so until the tag exists it announces a release nobody can install. No command moves a published tag.
+
+**Status, 2026-12-31:** slice 11 is built, and C8 and C9 are ticked from temporary homes. The tag and the real install in slice 12 wait for the owner's yes.
+
+**Code review:** one fresh reviewer of the same vendor, two rounds. Round one: 11 findings. Round two: one regression and five smaller gaps. All fixed, most with a test that failed first; the round-two fixes were not reviewed again. The second-vendor review did not run, because the Codex sign-in has expired.
 
 ## Phase 3: attention model
 

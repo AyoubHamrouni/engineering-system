@@ -79,8 +79,13 @@ export async function remoteVersion({ root = ROOT, cachePath = CACHE_PATH, now =
   return next;
 }
 
+// Agents run from a release folder, or straight from a clone of the repo.
+export const updateCommand = (root = ROOT) => root.endsWith(path.join('.engineering-system', 'release'))
+  ? `node ${root}/scripts/install.mjs --release latest --apply`
+  : `cd ${root} && git pull && node scripts/install.mjs --apply (add --agent for others than Claude Code and Codex)`;
+
 export function hintLine(local, remote, root = ROOT) {
-  return `engineering-system update available: v${remote} (installed v${local}). Update: cd ${root} && git pull, then re-run scripts/install.mjs --apply for your agents.`;
+  return `engineering-system update available: v${remote} (installed v${local}). Update: ${updateCommand(root)}`;
 }
 
 // Pure decision: should we print the hint? Notifies once per remote version.

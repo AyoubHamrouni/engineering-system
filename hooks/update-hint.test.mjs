@@ -88,4 +88,6 @@ test('hintLine names versions and the update command', () => {
   assert.match(line, /v1\.0\.0/);
   assert.match(line, /git pull/);
   assert.match(line, /\/repo/);
+  const release = hintLine('1.0.0', '1.1.0', '/srv/u/.engineering-system/release');
+  assert.match(release, /--release latest --apply/); assert.doesNotMatch(release, /git pull/);
 });
