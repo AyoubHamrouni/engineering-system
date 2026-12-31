@@ -97,7 +97,7 @@ function tokenize(text) {
     }
     if (c === '#' && !inWord) { while (i < text.length && text[i] !== '\n') i++; i--; continue; }
     if (c === ' ' || c === '\t') { pushWord(); continue; }
-    if (c === '\n' || c === ';') { pushSeg(''); continue; }
+    if (c === '\n' || c === ';') { pushSeg(';'); continue; }
     if (c === '(' || c === ')') { pushSeg(''); continue; }
     if (c === '|') { if (text[i + 1] === '|') { i++; pushSeg('||'); } else { if (text[i + 1] === '&') i++; pushSeg('|'); } continue; }
     if (c === '&') {
@@ -108,8 +108,10 @@ function tokenize(text) {
     }
     cur += c; inWord = true;
   }
+  pushWord();
+  const tail = words.length ? '' : sep; // a separator with nothing after it, as in `npm test &`
   pushSeg('');
-  return { segs, subs };
+  return { segs, subs, tail };
 }
 
 // ---------- helpers ----------
@@ -434,12 +436,16 @@ export function commandOf(input) {
   return Array.isArray(c) ? c.join(' ') : typeof c === 'string' ? c : null;
 }
 
-// Quote-aware split of a shell command into segment strings (used by the eval grader).
-export function shellSegments(command) {
+// Quote-aware split into { words, sep }: `sep` is what came before the segment ('' first, else && || | & ;).
+// `tail` is a separator left at the end. A command that cannot be parsed falls back to a plain split.
+export function shellParts(command) {
   try {
-    const { text } = extractHeredocs(String(command ?? ''));
-    return tokenize(text).segs.map((s) => s.words.join(' '));
+    const { segs, tail } = tokenize(extractHeredocs(String(command ?? '')).text);
+    return { segs, tail };
   } catch {
-    return String(command ?? '').split(/&&|\|\||;|\n|\|/).map((x) => x.trim()).filter(Boolean);
+    const segs = String(command ?? '').split(/&&|\|\||;|\n|\|/).map((x) => x.trim()).filter(Boolean).map((x) => ({ words: x.split(/\s+/), sep: ';' }));
+    return { segs, tail: '' };
   }
 }
+// The same split as strings (used by the eval grader).
+export const shellSegments = (command) => shellParts(command).segs.map((s) => s.words.join(' '));

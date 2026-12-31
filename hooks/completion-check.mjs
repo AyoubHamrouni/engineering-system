@@ -1,12 +1,13 @@
 #!/usr/bin/env node
-// Stop hook: block finishing a turn when code was edited after the last verification run.
+// Stop hook: block finishing a turn when code was edited and no verification has passed since.
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
 
-import { EDIT_TOOLS, VERIFY, REASON, isCodeFile, isSpecFile, uncheckedCriteria, awaitsApproval, specReason, addsSuppression, suppressReason } from './completion-core.mjs';
+import { EDIT_TOOLS, VERIFY, verification, reportsFailure, REASON, isCodeFile, isSpecFile, uncheckedCriteria, awaitsApproval, specReason, addsSuppression, suppressReason } from './completion-core.mjs';
 
-// Returns [{kind:'edit'|'verify'}] for one transcript entry (Claude Code or Codex rollout format).
+// Events for one transcript entry (Claude Code or Codex rollout format): 'edit', 'verify' (Codex: the result is not read),
+// { check } a check started, { suppress }, { spec }.
 function events(e) {
   const out = [];
   const content = e?.message?.content;
@@ -19,7 +20,10 @@ function events(e) {
         if (isCodeFile(fp) && addsSuppression(b.input)) out.push({ suppress: fp });
         if (isSpecFile(fp)) out.push({ spec: fp, cwd: e.cwd });
       }
-      else if (b.name === 'Bash' && VERIFY.test(String(b.input?.command ?? ''))) out.push('verify');
+      else if (b.name === 'Bash') {
+        const command = String(b.input?.command ?? ''), v = verification(command);
+        if (v) out.push({ check: b.id, command, hidden: v.hidden });
+      }
     }
   }
   const p = e?.payload; // Codex rollout (format not verified against a live session)
@@ -34,24 +38,61 @@ function events(e) {
   return out;
 }
 
+// Outcomes of started checks in one entry: [{ id, passed() }]. Read lazily, because only the latest one is judged.
+// A background run answers twice: "running in background" (no outcome yet), then a task notification that carries
+// its status, exit code and output file.
+function outcomes(e, checks) {
+  const out = [];
+  const content = e?.message?.content;
+  for (const b of Array.isArray(content) ? content : []) {
+    const c = b?.type === 'tool_result' && checks.get(b.tool_use_id);
+    if (!c) continue;
+    const meta = e.toolUseResult ?? {};
+    if (meta.backgroundTaskId) continue;
+    const text = typeof b.content === 'string' ? b.content : (b.content ?? []).map((x) => x?.text ?? '').join('\n');
+    out.push({ id: b.tool_use_id, passed: () => !(b.is_error || meta.interrupted || meta.hiddenRunFailure || (c.hidden && reportsFailure(`${meta.stdout ?? ''}\n${text}`, c.command))) });
+  }
+  const note = typeof content === 'string' ? content
+    : Array.isArray(content) ? content.map((b) => (b?.type === 'text' ? b.text : '')).join('\n')
+      : typeof e?.content === 'string' ? e.content : JSON.stringify(e?.attachment ?? '');
+  for (const [, n] of note.matchAll(/<task-notification>([\s\S]*?)<\/task-notification>/g)) {
+    const field = (t) => n.match(new RegExp(`<${t}>([^<]*)</${t}>`))?.[1];
+    const c = checks.get(field('tool-use-id'));
+    if (!c) continue;
+    out.push({ id: field('tool-use-id'), passed: () => {
+      if (field('status') !== 'completed' || /exit code [1-9]/.test(field('summary') ?? '')) return false;
+      let log = '';
+      if (c.hidden) { try { log = fs.readFileSync(field('output-file'), 'utf8').slice(-1_000_000); } catch { /* gone: trust the status */ } }
+      return !reportsFailure(log, c.command);
+    } });
+  }
+  return out;
+}
+
 async function needsVerification(file, sessionId) {
-  let pending = false;
+  let edited = false, unchecked = false; // unchecked: the last edit has no check after it
+  let outcome = null; // of `latest`, once known
+  let latest = null; // the newest check since the last edit; only its outcome counts
+  const checks = new Map();
   const specs = new Map();
   const suppressed = new Set();
   const rl = readline.createInterface({ input: fs.createReadStream(file, { encoding: 'utf8' }), crlfDelay: Infinity });
   for await (const line of rl) {
     // A real user message starts a new turn: suppressions from earlier turns were already raised.
     if (line.includes('"type":"user"') && !line.includes('tool_result')) suppressed.clear();
-    if (!line.includes('tool_use') && !line.includes('function_call') && !line.includes('custom_tool_call')) continue;
+    if (!line.includes('tool_use') && !line.includes('function_call') && !line.includes('custom_tool_call') && !(checks.size && line.includes('<task-notification>'))) continue;
     let e; try { e = JSON.parse(line); } catch { continue; }
     if (e.type === 'api-request-blob') continue;
     if (sessionId && e.sessionId && e.sessionId !== sessionId) continue;
     for (const ev of events(e)) {
       if (typeof ev === 'object' && ev.suppress) suppressed.add(ev.suppress);
-      else if (typeof ev === 'object') specs.set(ev.spec, ev.cwd);
-      else pending = ev === 'edit';
+      else if (typeof ev === 'object' && ev.spec) specs.set(ev.spec, ev.cwd);
+      else if (ev.check) { checks.set(ev.check, ev); latest = ev.check; outcome = null; unchecked = false; }
+      else { edited ||= ev === 'edit'; unchecked = ev === 'edit'; latest = outcome = null; }
     }
+    for (const o of outcomes(e, checks)) if (o.id === latest) outcome = o;
   }
+  const pending = edited && (unchecked || (latest !== null && !outcome?.passed()));
   return { pending, specs, suppressed };
 }
 

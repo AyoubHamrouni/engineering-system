@@ -7,9 +7,14 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const HOOK = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'completion-check.mjs');
-const tool = (name, input) => JSON.stringify({ type: 'assistant', sessionId: 's1', message: { role: 'assistant', content: [{ type: 'tool_use', name, input }] } });
+let ids = 0;
+const tool = (name, input, id = `t${++ids}`) => JSON.stringify({ type: 'assistant', sessionId: 's1', message: { role: 'assistant', content: [{ type: 'tool_use', id, name, input }] } });
 const edit = (f = '/p/src/a.js') => tool('Edit', { file_path: f });
-const bash = (command) => tool('Bash', { command });
+const started = (command, id) => tool('Bash', { command }, id);
+const result = (id, content = '', { error = false, meta = {} } = {}) => JSON.stringify({ type: 'user', sessionId: 's1', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content, is_error: error }] }, toolUseResult: error ? `Error: ${content}` : { stdout: content, stderr: '', interrupted: false, ...meta } });
+// A command and its result, as Claude Code records them.
+const bash = (command, output = '', opts) => { const id = `t${++ids}`; return [started(command, id), result(id, output, opts)].join('\n'); };
+const finished = (id, status, summary) => JSON.stringify({ type: 'user', sessionId: 's1', message: { role: 'user', content: `<task-notification>\n<task-id>b1</task-id>\n<tool-use-id>${id}</tool-use-id>\n<status>${status}</status>\n<summary>Background command "x" ${summary}</summary>\n</task-notification>` } });
 const text = JSON.stringify({ type: 'user', message: { role: 'user', content: 'hi' } });
 
 function run(lines, extra = {}) {
@@ -22,6 +27,65 @@ function run(lines, extra = {}) {
 
 test('edit with no test blocks', () => assert.equal(run([text, edit()])?.decision, 'block'));
 test('edit then test allows', () => assert.equal(run([edit(), bash('npm test')]), null));
+const failed = { error: true };
+const verified = (...lines) => run([edit(), ...lines]) === null;
+test('a check counts only when it passed', () => {
+  assert.ok(verified(bash('npm test', 'fail 0')));
+  assert.ok(!verified(bash('npm test', 'Exit code 1\n1 failed', failed)));
+  assert.ok(!verified(started('npm test', 'x1')), 'no result');
+  assert.ok(!verified(bash('npm test', '', { meta: { interrupted: true } })), 'interrupted');
+  assert.ok(!verified(bash('npm test'), bash('npm run lint', 'Exit code 1', failed)), 'the latest check failed');
+  assert.ok(verified(bash('npm test', 'Exit code 1', failed), bash('npm test')), 'fixed on the second run');
+  assert.ok(!verified(bash('npm test'), edit()), 'edit after a passing run');
+});
+test('a failure the exit code hides is read from the output', () => {
+  const T = 'npm test 2>&1 | tail -5';
+  for (const out of ['ℹ pass 9\nℹ fail 3', '# fail 1', 'Tests:       2 failed, 8 passed, 10 total', '== 1 failed, 4 passed in 0.2s ==', 'FAILED (failures=2)', 'not ok 3 - adds', '--- FAIL: TestAdd', 'FAIL src/a.test.js', 'src/a.ts(3,1): error TS2322: x', '✖ 3 problems (3 errors, 0 warnings)', 'npm ERR! code 1', 'npm error code 1', '\u001b[31m1 failed\u001b[39m', 'test result: FAILED. 3 passed', '1 failing', 'lint: 2 error(s), 0 warning(s)', '3 examples, 1 failure', 'Found 4 errors in 2 files', 'BUILD FAILED in 3s', 'error: could not compile `x`'])
+    assert.ok(!verified(bash(T, out)), out);
+  for (const out of ['ℹ pass 9\nℹ fail 0', 'Tests: 10 passed, 10 total', '0 failed, 4 passed', '✔ handles 2 errors (1ms)\n# fail 0', 'ok 4 - reports 1 failure', 'lint: 0 error(s), 1 warning(s)', '3 examples, 0 failures', 'BUILD SUCCESSFUL', 'tests/test_errors.py::test_3_failed PASSED', ''])
+    assert.ok(verified(bash(T, out)), out);
+  for (const cmd of ['npm test || true', 'npm test; echo done', 'npm test\necho done', "bash -c 'npm test | tail -3'", 'if npm test; then echo y; fi'])
+    assert.ok(!verified(bash(cmd, '2 failed')), cmd);
+  assert.ok(!verified(bash('npm test > out.log 2>&1; echo "exit $?"', 'exit 1')));
+  assert.ok(!verified(bash('npm test > out.log 2>&1; echo $?', '1')));
+  assert.ok(verified(bash('npm test > out.log 2>&1; echo $?', '0')));
+  assert.ok(!verified(bash('npm test &', '')), 'sent to the shell background');
+  assert.ok(!verified(bash(T, '', { meta: { hiddenRunFailure: 'tests' } })), 'the harness saw a failure');
+  assert.ok(verified(bash('npm test && echo "2 failed"', '2 failed')), 'the exit code is trustworthy here');
+});
+test('a background run counts when it finishes, by its start time', () => {
+  const start = [started('npm test', 'bg1'), result('bg1', 'Command running in background with ID: b1. Output is being written to: /x', { meta: { backgroundTaskId: 'b1' } })];
+  assert.ok(!verified(...start), 'still running');
+  assert.ok(verified(...start, finished('bg1', 'completed', 'completed (exit code 0)')));
+  const note = JSON.parse(finished('bg1', 'completed', 'completed (exit code 0)')).message.content;
+  for (const e of [{ type: 'queue-operation', content: note }, { type: 'attachment', attachment: { type: 'queued_command', prompt: note } }, { type: 'user', message: { role: 'user', content: [{ type: 'text', text: note }] } }])
+    assert.ok(verified(...start, JSON.stringify({ sessionId: 's1', ...e })), e.type);
+  assert.ok(!verified(...start, finished('bg1', 'failed', 'failed with exit code 1')));
+  assert.ok(!verified(...start, finished('bg1', 'killed', 'was stopped')));
+  assert.ok(!verified(...start, edit(), finished('bg1', 'completed', 'completed (exit code 0)')), 'edited while it ran');
+});
+test('a hidden failure in a background run is read from its output file', () => {
+  const log = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'bg-')), 'o.log');
+  const start = [started('npm test | tail', 'bg2'), result('bg2', 'Command running in background with ID: b1', { meta: { backgroundTaskId: 'b1' } })];
+  const end = finished('bg2', 'completed', 'completed (exit code 0)').replace('<status>', `<output-file>${log}</output-file>\\n<status>`);
+  fs.writeFileSync(log, '3 failed\n'); assert.ok(!verified(...start, end));
+  fs.writeFileSync(log, '3 passed\n'); assert.ok(verified(...start, end));
+});
+test('only commands that run a check count', () => {
+  for (const c of ['echo test', 'cat build.log', 'git commit -m "fix test"', 'grep -rn test src', 'npm install jest', 'pnpm add -D vitest', 'uv add pytest', 'pip install pytest', 'npx tsc --version', 'ls tests'])
+    assert.ok(!verified(bash(c)), c);
+  for (const c of ['npm test', 'timeout 120 npm test', 'timeout -k 5 120 npm test', 'env CI=1 npm test', 'CI=1 npm test', 'cd app && npm test', './gradlew test', './mvnw verify', 'poetry run pytest', 'bundle exec rspec', 'docker compose exec app pytest', 'pyright', 'nox', 'deno test', 'just test', 'python -m pytest', 'time make', './test.sh', "bash -lc 'npm test'", 'uv run pytest -q', '.venv/bin/pytest'])
+    assert.ok(verified(bash(c)), c);
+});
+test('code in a worktree under .agent-work or docs is code; notes there are not', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wt-'));
+  const wt = path.join(root, '.agent-work/wt-x');
+  fs.mkdirSync(path.join(root, '.git')); fs.mkdirSync(path.join(wt, 'src'), { recursive: true });
+  fs.writeFileSync(path.join(wt, '.git'), 'gitdir: elsewhere\n');
+  assert.equal(run([edit(path.join(wt, 'src/a.js'))])?.decision, 'block');
+  assert.equal(run([edit(path.join(wt, 'docs/a.js'))]), null);
+  assert.equal(run([edit(path.join(root, '.agent-work/scratch.js'))]), null);
+});
 test('test then edit blocks', () => assert.equal(run([bash('pytest -q'), edit()])?.decision, 'block'));
 test('docs-only edits allow', () => assert.equal(run([edit('/p/README.md'), edit('/p/docs/x.js'), edit('/p/.agent-work/s.json'), edit('/p/n.txt')]), null));
 test('stop_hook_active allows', () => assert.equal(run([edit()], { stop_hook_active: true }), null));

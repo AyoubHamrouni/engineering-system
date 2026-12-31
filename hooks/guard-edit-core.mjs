@@ -79,6 +79,13 @@ export function isProtected(filePath, cfg) {
   return hit;
 }
 
+// The path with links resolved, for a file that may not exist yet.
+function realPath(p) {
+  for (let d = p; ; d = path.dirname(d)) {
+    try { return path.join(fs.realpathSync(d), path.relative(d, p)); } catch { if (path.dirname(d) === d) return p; }
+  }
+}
+
 // Returns { decision: 'allow' | 'ask' | 'deny', reason }.
 export function classifyEdit(input) {
   if (!EDIT_TOOL_NAMES.has(input?.tool_name)) return { decision: 'allow' };
@@ -87,7 +94,9 @@ export function classifyEdit(input) {
     const name = findSecret(text, file);
     if (name) return { decision: 'deny', reason: `Blocked: the new content of ${file || 'this edit'} holds what looks like a secret (${name}). Read it from an environment variable or the secret store instead. In a test or fixture file, mark the line with the word fake, example, dummy or test.` };
   }
-  const cfg = loadProtected(input.cwd);
-  if (isProtected(file, cfg)) return { decision: 'ask', reason: `${file} matches ${PROTECTED_FILE} (generated, frozen or infrastructure code). Approve this edit only if the owner asked for a change here.` };
+  // Rules of the repo that holds the file, as named and with links resolved, plus those of the session's folder.
+  const named = path.resolve(input.cwd || '.', file), real = realPath(named);
+  const hit = file && (isProtected(named, loadProtected(path.dirname(named))) || isProtected(real, loadProtected(path.dirname(real))) || isProtected(named, loadProtected(input.cwd)));
+  if (hit) return { decision: 'ask', reason: `${file} matches ${PROTECTED_FILE} (generated, frozen or infrastructure code). Approve this edit only if the owner asked for a change here.` };
   return { decision: 'allow' };
 }
