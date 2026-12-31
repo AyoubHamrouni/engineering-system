@@ -166,7 +166,8 @@ function gitRule(args, ctx) {
   const rest = args.slice(i + 1);
   if (!sub) return null;
   if (sub === 'push') {
-    const force = hasFlag(rest, '--force', '--force-with-lease', '--force-if-includes') || shortCluster(rest, 'f') || rest.some((a) => a.startsWith('+'));
+    const plain = rest.includes('--force') || shortCluster(rest, 'f') || rest.some((a) => a.startsWith('+'));
+    const force = plain || hasFlag(rest, '--force-with-lease');
     const pos = nonFlags(rest, ['--repo', '--receive-pack', '--exec', '-o', '--push-option']);
     const refspecs = pos.slice(1);
     let targets = refspecs.map((r) => {
@@ -183,6 +184,8 @@ function gitRule(args, ctx) {
     if (force) {
       const t = targets.find((x) => PROTECTED.test(x));
       if (t) return ask(`force push to protected branch ${t}`);
+      // --force-with-lease refuses when the remote moved since the last fetch, so a feature branch may use it.
+      if (plain) return ask('git push --force can overwrite work on the remote (on a feature branch, use --force-with-lease)');
     }
     const t = targets.find((x) => x === 'main' || x === 'master' || defaults.has(x));
     if (t) return ask(`push to default branch ${t}`);
@@ -215,7 +218,8 @@ function gitRule(args, ctx) {
   return null;
 }
 
-function ghRule(args) {
+const MERGE_MUTATION = /\b(?:mergePullRequest|enablePullRequestAutoMerge|enqueuePullRequest|mergeBranch)\b/;
+function ghRule(args, seg) {
   const pos = nonFlags(args, ['-R', '--repo']);
   const [a, b] = pos;
   if (a === 'pr' && b === 'merge') return ask('gh pr merge');
@@ -224,8 +228,13 @@ function ghRule(args) {
   if (a === 'secret' && ['set', 'delete', 'remove'].includes(b)) return ask(`gh secret ${b}`);
   if (a === 'api') {
     const method = (flagValue(args, '-X') ?? flagValue(args, '--method') ?? args.find((x) => /^-X[A-Za-z]+$/.test(x))?.slice(2) ?? '').toUpperCase();
-    const ep = pos.slice(1).find((x) => x.includes('/')) ?? '';
-    if (['DELETE', 'PUT', 'PATCH', 'POST'].includes(method) && /repos\/.*\/(actions\/secrets|collaborators|branches\/.*\/protection)/.test(ep))
+    const endpoint = (re) => pos.slice(1).find((x) => re.test(x));
+    // shortcut: a query read from a file is not seen, add it if one is ever used to merge; branch protection is the real gate.
+    if (pos.includes('graphql') && MERGE_MUTATION.test(args.join(' ') + seg.heredoc)) return ask('gh api graphql merge');
+    if (method === 'PUT' && endpoint(/(^|\/)repos\/[^/]+\/[^/]+\/pulls\/[^/]+\/merge$/)) return ask('gh api pull request merge');
+    if (endpoint(/^(https:\/\/[^/]+\/)?\/?repos\/[^/]+\/[^/]+\/merges$/)) return ask('gh api branch merge');
+    const ep = endpoint(/repos\/.*\/(actions\/secrets|collaborators|branches\/.*\/protection)/);
+    if (ep && ['DELETE', 'PUT', 'PATCH', 'POST'].includes(method))
       return ask(`gh api ${method} on ${ep}`);
   }
   return null;
@@ -302,7 +311,7 @@ function segmentRule(prog, args, ctx, seg, prevSeg) {
   const [a, b, c] = nf;
   switch (prog) {
     case 'git': return gitRule(args, ctx);
-    case 'gh': return ghRule(args);
+    case 'gh': return ghRule(args, seg);
     case 'terraform': case 'tofu':
       if (['apply', 'destroy', 'import'].includes(a) || (a === 'state' && b === 'rm')) return ask(`${prog} ${a}`);
       return null;
@@ -426,6 +435,33 @@ export function classify(command, opts = {}) {
     const re = new RegExp(`(^|[^\\w-])(${TRIGGERS.join('|')})($|[^\\w-])`);
     return re.test(String(command)) ? ask('unparseable command mentioning a guarded program') : { decision: 'allow', reason: '' };
   }
+}
+
+// ---------- MCP tools ----------
+// Ask-first actions that MCP connectors offer. Exact names, so reads never match. The server part of the full name
+// (mcp__<server>__<tool>) differs per install, so only the tool part is compared. A tool not listed here is not covered.
+const MCP_ASK = {
+  merge: ['merge_pull_request', 'enable_pull_request_auto_merge', 'set_auto_merge'],
+  deployment: ['create_deployment', 'deploy_to_vercel', 'request_promote', 'request_rollback', 'start_rolling_release', 'approve_rolling_release_stage', 'complete_rolling_release'],
+  purchase: ['buy_domain', 'buy_credits'],
+  'outside message': ['send_message', 'slack_send_message', 'send_email', 'reply', 'forward'],
+  'secret or environment change': ['create_project_env', 'edit_project_env', 'delete_project_env', 'create_or_update_secret', 'delete_secret'],
+};
+const MCP_WRITE = new Set(['push_files', 'create_or_update_file', 'delete_file']);
+const LOCAL_SERVERS = new Set(['ccd_session_mgmt']); // the desktop app's own: messages go to the owner's other sessions
+export const MCP_MATCHER = `mcp__.*__(${[...Object.values(MCP_ASK).flat(), ...MCP_WRITE].join('|')})`;
+
+export function classifyMcp(name, input) {
+  const cut = String(name).lastIndexOf('__');
+  const server = String(name).slice('mcp__'.length, cut), tool = String(name).slice(cut + 2);
+  const kind = Object.keys(MCP_ASK).find((k) => MCP_ASK[k].includes(tool));
+  if (kind && !LOCAL_SERVERS.has(server)) return ask(`${tool} (${kind})`);
+  if (MCP_WRITE.has(tool)) {
+    // The remote repo's default branch is not known here, so every usual name for one asks.
+    const branch = typeof input?.branch === 'string' ? input.branch.replace(/^refs\/heads\//, '') : '';
+    if (!branch || PROTECTED.test(branch)) return ask(`${tool} on ${branch || 'an unnamed branch'}`);
+  }
+  return { decision: 'allow', reason: '' };
 }
 
 // Shared by the Claude Code and Codex entry points.

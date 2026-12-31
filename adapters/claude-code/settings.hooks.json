@@ -18,6 +18,15 @@
             "command": "node ${ENGINEERING_SYSTEM}/hooks/guard-edit.mjs"
           }
         ]
+      },
+      {
+        "matcher": "mcp__.*__(merge_pull_request|enable_pull_request_auto_merge|set_auto_merge|create_deployment|deploy_to_vercel|request_promote|request_rollback|start_rolling_release|approve_rolling_release_stage|complete_rolling_release|buy_domain|buy_credits|send_message|slack_send_message|send_email|reply|forward|create_project_env|edit_project_env|delete_project_env|create_or_update_secret|delete_secret|push_files|create_or_update_file|delete_file)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ${ENGINEERING_SYSTEM}/hooks/guard-mcp.mjs"
+          }
+        ]
       }
     ],
     "Stop": [
