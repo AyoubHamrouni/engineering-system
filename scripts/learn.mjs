@@ -142,7 +142,8 @@ function parseArgs(argv) {
   return { cmd: pos[0], arg: pos[1], opts, extra: pos.slice(2) };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+// Real path: the installed launcher is a symlink to this file.
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     const parsed = parseArgs(process.argv.slice(2));
     if (parsed.help || !parsed.cmd) { console.log(USAGE); process.exit(parsed.help ? 0 : 2); }
