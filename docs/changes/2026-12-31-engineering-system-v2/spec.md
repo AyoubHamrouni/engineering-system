@@ -27,7 +27,7 @@ v2 improves the existing system. It is not a new platform.
 - [ ] **C4** In a live Claude Code session, an MCP call that merges a pull request is stopped before it runs, whatever the server is called. Listing pull requests or deployments is not stopped.
 - [x] **C5** `gh api` and GraphQL merges ask. A plain force push (`--force`, `-f`, `+branch`) asks on every branch. `--force-with-lease` to an unprotected feature branch does not ask. — `hooks/tests/guard-cases.json`; the installed hooks give the same answers
 - [x] **C6** Editing a protected path in repo B asks, even when the session started in repo A. A code file in a worktree under `.agent-work/` counts as code. — `hooks/tests/guard-edit.test.mjs` and the worktree test in `hooks/tests/completion-check.test.mjs`
-- [ ] **C7** `README.md` and `adapters/CAPABILITIES.md` call a control "enforced" only where a live block is recorded. An agent review that did not run shows as skipped in the PR's check list.
+- [x] **C7** `README.md` and `adapters/CAPABILITIES.md` call a control "enforced" only where a live block is recorded. An agent review that did not run shows as skipped in the PR's check list. — documents read against `adapters/`; on PR #4 the `agent-review` run ended as `skipped`
 
 ### Projects run released versions (phase 2)
 - [ ] **C8** Switching a temporary home from one release to a newer one and back, both times with the newer installer, leaves every hook, rule import and skill link present exactly once, and none pointing at a missing file.
