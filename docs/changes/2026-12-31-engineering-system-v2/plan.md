@@ -61,7 +61,7 @@ In every slice, the new test fails first.
 12. Raise `VERSION` to `1.1.0`, tag `v1.1.0` and install from it (S) — check: edit a skill in the development checkout; the installed copy does not change — blocked by: 11, and the owner's yes — closes: C9
     - `--release` clones the tag into `~/.engineering-system/release` and installs it for every runtime in use. Repoint any skills path set by hand.
     - Remove the local `post-merge` hook that reinstalls from the development checkout. It would undo the switch.
-    - Tag only after the merge. No command moves a published tag.
+    - Tag straight after the merge: the update notice reads `VERSION` on `main`, so until the tag exists it announces a release nobody can install. No command moves a published tag.
 
 ## Phase 3: attention model
 

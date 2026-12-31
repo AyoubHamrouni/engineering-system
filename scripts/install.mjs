@@ -2,7 +2,7 @@
 // Installer. Dry run by default. Usage:
 //   install.mjs [--agent claude-code,codex (default)|opencode|pi|antigravity|all] [--apply] [--disable-conflicting] [--keep-gstack] [--home DIR]
 //   install.mjs --release <vX.Y.Z|latest> [--agent ...] [--apply]   (run agents from that release, kept in ~/.engineering-system/release;
-//                                        without --agent it covers every agent already installed; an earlier tag rolls back)
+//                                        every agent already installed moves too, because they share that folder; an earlier tag rolls back)
 //   install.mjs --check [--agent ...]   (read-only: report missing, stale or dangling entries; exit 1 if any)
 //   install.mjs uninstall [--home DIR]
 import fs from 'node:fs';
@@ -77,8 +77,17 @@ function ownerOf(p, inner) {
   return root && isSystemRoot(root) ? root : null;
 }
 const IMPORT = 'core/AGENTS\\.md', HOOK = 'hooks/[\\w-]+\\.mjs';
-const importRoot = (line) => (line.trim().startsWith('@') ? ownerOf(line.trim().slice(1), IMPORT) : null);
-const hookRoot = (h) => (h?.command?.startsWith('node ') ? ownerOf(h.command.slice(5), HOOK) : null);
+const importRoot = (line) => (line.trim().startsWith('@') ? ownerOf(line.trim().slice(1).replace(/^~(?=\/)/, HOME), IMPORT) : null);
+const RELEASE = path.join(lst(HOME) ? fs.realpathSync(HOME) : HOME, '.engineering-system/release');
+// A copy's hooks folder may also hold a hook the owner wrote, so an existing file is ours only when that copy installs it.
+function hookRoot(h) {
+  const file = typeof h?.command === 'string' && h.command.startsWith('node ') ? h.command.slice(5) : null, root = ownerOf(file, HOOK);
+  if (!root || root === RELEASE || !fs.existsSync(file)) return root;
+  const shipped = ['claude-code/settings.hooks.json', 'codex/hooks.json', 'devin/config.hooks.json'].some((f) => {
+    try { return fs.readFileSync(path.join(root, 'adapters', f), 'utf8').includes(`/hooks/${path.basename(file)}`); } catch { return false; }
+  });
+  return shipped ? root : null;
+}
 
 function installedAgents() {
   const rules = { codex: '.codex/AGENTS.md', opencode: '.config/opencode/AGENTS.md', pi: '.pi/agent/AGENTS.md', antigravity: '.gemini/AGENTS.md', devin: '.config/devin/AGENTS.md' };
@@ -91,7 +100,8 @@ function installedAgents() {
 // ---------- release ----------
 // Agents run from a separate clone, so an unfinished edit in a development checkout never reaches them. Its path stays
 // the same across releases, so links and hook commands do too.
-let agentArg = opt('--agent', 'claude-code,codex');
+const parseAgents = (a) => { const l = a === 'all' ? ALL : String(a).split(','); for (const x of l) if (!ALL.includes(x)) { console.error('unknown agent ' + x); process.exit(2); } return l; };
+let agents = parseAgents(opt('--agent', 'claude-code,codex'));
 if (argv.includes('--release')) useRelease(String(opt('--release') ?? ''));
 
 function useRelease(wanted) {
@@ -105,24 +115,39 @@ function useRelease(wanted) {
   };
   if (check) fail('--release and --check do not combine: run --check on its own');
   if (wanted !== 'latest' && !/^v\d+\.\d+\.\d+$/.test(wanted)) fail(`--release needs a tag such as v1.1.0, or latest (got "${wanted}")`);
-  const dir = path.join(HOME, '.engineering-system/release'), exists = !!lst(dir);
-  if (exists && !fs.existsSync(path.join(dir, '.git'))) fail(`${dir} exists but is not a release clone. Move it away first.`);
+  // Git looks in parent folders when a folder is not a repo of its own, and could then act on the owner's repo.
+  const ownRepo = (d) => { const r = spawnSync('git', ['-C', d, 'rev-parse', '--show-toplevel'], { encoding: 'utf8', env }); return r.status === 0 && r.stdout.trim() === fs.realpathSync(d); };
+  const dir = RELEASE, exists = !!lst(dir);
+  if (!exists && !ownRepo(ROOT)) fail(`${ROOT} is not a git clone, so there is no origin to download a release from`);
+  if (exists && (!fs.existsSync(dir) || !ownRepo(dir))) fail(`${dir} exists but is not a release clone. Move it away first.`);
   const url = git('-C', exists ? dir : ROOT, 'remote', 'get-url', 'origin');
   const tags = git('ls-remote', '--tags', '--refs', '--', url).split('\n').map((l) => l.split('refs/tags/')[1]).filter((t) => /^v\d+\.\d+\.\d+$/.test(t ?? ''));
   const tag = wanted === 'latest' ? tags.reduce((a, b) => (!a || isNewer(b.slice(1), a.slice(1)) ? b : a), null) : wanted;
   if (!tag || !tags.includes(tag)) fail(`no release ${wanted} at ${url}`);
-  if (exists && git('-C', dir, 'status', '--porcelain')) fail(`${dir} has local changes. Releases are not edited: move the changes to a development checkout first.`);
-  if (!argv.includes('--agent')) agentArg = installedAgents().join(',') || agentArg;
-  console.log(`Release ${tag} -> ${dir}   (now: ${exists ? 'v' + localVersion(dir) : 'none'})`);
-  if (!apply) { console.log(`Agents: ${agentArg.replaceAll(',', ', ')}\nDry run. Nothing was downloaded or changed. Re-run with --apply.`); process.exit(0); }
   const mine = localVersion(ROOT);
-  if (!exists) { fs.mkdirSync(path.dirname(dir), { recursive: true }); git('clone', '-q', '--no-local', '--no-checkout', '--', url, dir); }
-  else git('-C', dir, 'fetch', '-q', 'origin', `refs/tags/${tag}:refs/tags/${tag}`); // fails when a published tag was moved
-  git('-C', dir, 'checkout', '-q', '--detach', `refs/tags/${tag}`);
+  if (exists && isNewer(localVersion(dir), mine)) fail(`the installed release v${localVersion(dir)} is newer than this installer (v${mine}). Run: node ${dir}/scripts/install.mjs --release ${wanted}${apply ? ' --apply' : ''}`);
+  if (exists && git('-C', dir, 'status', '--porcelain')) fail(`${dir} has local changes. Releases are not edited: move your edits elsewhere. If you made none, an earlier run was interrupted: move the folder away and run this again.`);
+  // Every installed agent shares the folder, so all of them move, not only the named ones.
+  const installed = installedAgents(), named = argv.includes('--agent') || !installed.length ? agents : [];
+  agents = ALL.filter((a) => installed.includes(a) || named.includes(a));
+  console.log(`Release ${tag} -> ${dir}   (now: ${exists ? 'v' + localVersion(dir) : 'none'})`);
+  if (!apply) { console.log(`Agents: ${agents.join(', ')}\nDry run. Nothing was downloaded or changed. Re-run with --apply.`); process.exit(0); }
+  if (!exists) {
+    // Built beside its final place and renamed, so an interrupted download never looks like a release.
+    fs.mkdirSync(path.dirname(dir), { recursive: true });
+    const part = fs.mkdtempSync(dir + '-part-');
+    process.on('exit', () => fs.rmSync(part, { recursive: true, force: true }));
+    git('clone', '-q', '--no-local', '--no-checkout', '--', url, part);
+    git('-C', part, 'checkout', '-q', '--detach', `refs/tags/${tag}`);
+    fs.renameSync(part, dir);
+  } else {
+    git('-C', dir, 'fetch', '-q', 'origin', `refs/tags/${tag}:refs/tags/${tag}`); // fails when a published tag was moved
+    git('-C', dir, 'checkout', '-q', '--detach', `refs/tags/${tag}`);
+  }
   // The newer of the two installers does the work: an older one cannot clean up after a newer release.
   if (isNewer(tag.slice(1), mine)) {
     const pass = argv.filter((a, i) => a !== '--release' && argv[i - 1] !== '--release' && a !== '--agent' && argv[i - 1] !== '--agent');
-    const r = spawnSync(process.execPath, [path.join(dir, 'scripts/install.mjs'), ...pass, '--agent', agentArg], { stdio: 'inherit', env });
+    const r = spawnSync(process.execPath, [path.join(dir, 'scripts/install.mjs'), ...pass, '--agent', agents.join(',')], { stdio: 'inherit', env });
     process.exit(r.status ?? 1);
   }
   ROOT = dir;
@@ -130,7 +155,6 @@ function useRelease(wanted) {
 const systemSkills = list(path.join(ROOT, 'skills'));
 
 // ---------- plan ----------
-const agents = (() => { const a = agentArg; const l = a === 'all' ? ALL : a.split(','); for (const x of l) if (!ALL.includes(x)) { console.error('unknown agent ' + x); process.exit(2); } return l; })();
 const ops = []; // {kind, path, ...}
 const moves = [];
 const keeps = [];
@@ -275,21 +299,27 @@ function agentOf(p) {
 
 // Adds our hook entries to `hooks`, first dropping our own older copies (another copy of the system, a hook this release
 // lacks, an older matcher), so nothing runs twice. Returns how many entries were not already in place exactly once.
-function mergeHookEntries(hooks, ours) {
+// Values of an unexpected shape are the owner's and pass through. `removed` collects the commands dropped.
+function mergeHookEntries(hooks, ours, removed = []) {
   let changed = 0;
-  for (const [ev, groups] of Object.entries(hooks)) {
+  const hooksIn = (g) => (Array.isArray(g?.hooks) ? g.hooks : []), groupsIn = (ev) => (Array.isArray(hooks[ev]) ? hooks[ev] : []);
+  const without = (g, drop) => ({ ...g, hooks: g.hooks.filter((h) => !drop(h)) });
+  for (const ev of Object.keys(hooks)) {
     const stale = (g, h) => hookRoot(h) && !(ours[ev] ?? []).some((e) => e.matcher === g.matcher && e.hooks.some((x) => x.command === h.command));
-    const kept = groups.map((g) => (g.hooks?.some((h) => stale(g, h)) ? (changed++, { ...g, hooks: g.hooks.filter((h) => !stale(g, h)) }) : g)).filter((g) => g.hooks?.length !== 0);
-    if (kept.length) hooks[ev] = kept; else delete hooks[ev];
+    const gone = groupsIn(ev).flatMap((g) => hooksIn(g).filter((h) => stale(g, h)).map((h) => h.command));
+    if (!gone.length) continue;
+    changed += gone.length; removed.push(...gone);
+    hooks[ev] = hooks[ev].map((g) => (hooksIn(g).some((h) => stale(g, h)) ? without(g, (h) => stale(g, h)) : g)).filter((g) => g?.hooks?.length !== 0);
+    if (!hooks[ev].length) delete hooks[ev];
   }
   for (const [ev, entries] of Object.entries(ours)) {
     for (const e of entries) {
       const mine = new Set(e.hooks.map((h) => h.command));
-      const has = (g) => g.matcher === e.matcher && (g.hooks ?? []).some((h) => mine.has(h.command));
-      const found = (hooks[ev] ?? []).filter(has);
-      const commands = found.flatMap((g) => g.hooks.map((h) => h.command)).filter((c) => mine.has(c));
+      const has = (g) => g?.matcher === e.matcher && hooksIn(g).some((h) => mine.has(h?.command));
+      const found = groupsIn(ev).filter(has);
+      const commands = found.flatMap((g) => g.hooks.map((h) => h?.command)).filter((c) => mine.has(c));
       if (commands.length === mine.size && new Set(commands).size === mine.size) continue;
-      const rest = (hooks[ev] ?? []).map((g) => (has(g) ? { ...g, hooks: g.hooks.filter((h) => !mine.has(h.command)) } : g)).filter((g) => g.hooks?.length !== 0);
+      const rest = groupsIn(ev).map((g) => (has(g) ? without(g, (h) => mine.has(h?.command)) : g)).filter((g) => g?.hooks?.length !== 0);
       hooks[ev] = [...rest, e];
       changed++;
     }
@@ -401,6 +431,15 @@ function backup(p) {
   }
   manifest.backedUp.push(r);
 }
+// Also runs on a crash, so a half-finished install can still be undone.
+function writeManifest() {
+  if (!apply || !(manifest.backedUp.length || manifest.created.length || manifest.moved.length)) return false;
+  fs.mkdirSync(BDIR, { recursive: true });
+  fs.writeFileSync(path.join(BDIR, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
+  return true;
+}
+process.on('exit', writeManifest);
+const skipped = [];
 function createdOrBackup(p) { if (lst(p)) backup(p); else manifest.created.push(rel(p)); }
 
 say(`${apply ? 'Installing' : 'DRY RUN. Nothing will be changed.'} Home: ${HOME}   Version: v${localVersion(ROOT) ?? '?'}`);
@@ -453,10 +492,11 @@ for (const op of ops) {
     } else if (apply) fs.writeFileSync(p, text ? text.replace(/\n*$/, '\n\n') + op.line + '\n' : op.line + '\n');
   } else if (op.kind === 'merge-hooks') {
     let cur = {};
-    if (lst(p)) { try { cur = JSON.parse(fs.readFileSync(p, 'utf8')); } catch { say(`  SKIP    ${rel(p)}: not valid JSON, left untouched`); continue; } }
-    const added = mergeHookEntries(cur.hooks ??= {}, op.hooks);
-    if (!added) { say(`  ok      ${rel(p)} (hooks present)`); continue; }
-    say(`  merge   ${rel(p)}: +${added} hook entr${added > 1 ? 'ies' : 'y'}${lst(p) ? '   (existing backed up)' : ''}`);
+    if (lst(p)) { try { cur = JSON.parse(fs.readFileSync(p, 'utf8')); } catch { skipped.push(rel(p)); say(`  SKIP    ${rel(p)}: not valid JSON, left untouched`); continue; } }
+    const removed = [], changes = mergeHookEntries(cur.hooks ??= {}, op.hooks, removed);
+    if (!changes) { say(`  ok      ${rel(p)} (hooks present)`); continue; }
+    for (const c of removed) say(`  remove hook ${rel(p)}: ${c}`);
+    say(`  merge   ${rel(p)}: ${changes} hook change${changes > 1 ? 's' : ''}${lst(p) ? '   (existing backed up)' : ''}`);
     ensureDir(path.dirname(p)); createdOrBackup(p);
     if (apply) fs.writeFileSync(p, JSON.stringify(cur, null, 2) + '\n');
   }
@@ -464,11 +504,7 @@ for (const op of ops) {
 
 for (const s of strayFolders) say(`  CHANGE BY HAND  ${s.file} ${s.detail}`);
 
-if (apply && (manifest.backedUp.length || manifest.created.length || manifest.moved.length)) {
-  fs.mkdirSync(BDIR, { recursive: true });
-  fs.writeFileSync(path.join(BDIR, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
-  say(`\nBackup: ${BDIR}`);
-}
+if (writeManifest()) say(`\nBackup: ${BDIR}`);
 if (!apply) say('\nDry run only. Re-run with --apply to make these changes. Undo with: install.mjs uninstall --apply');
 else say('\nUninstall: node scripts/install.mjs uninstall --apply');
 
@@ -483,5 +519,9 @@ const next = {
   cursor: 'Cursor: skills via ~/.agents/skills (shared). User rules have no filesystem location — set them once in Settings > Rules if wanted. Restart Cursor, then check the agent can invoke the skills.',
 };
 for (const a of agents) say('  - ' + next[a]);
+if (skipped.length) {
+  console.error(`\nNOT DONE: ${skipped.join(', ')} is not valid JSON, so its hooks were not changed. Fix the file and run this again.`);
+  process.exitCode = 1;
+}
 if (agents.includes('claude-code') && (agents.includes('opencode') || agents.length > 1))
   say('  Note: OpenCode reads both ~/.claude/skills and ~/.agents/skills; duplicate skills across directories are deduplicated by skill id (see adapters/CAPABILITIES.md).');

@@ -132,3 +132,70 @@ test('a renamed or moved checkout leaves no dangling entries behind', () => {
   fs.renameSync(up, moved);
   ok(install(moved, h, '--apply')); assertOnly(h, moved, '1.10.0');
 });
+
+const settingsOf = (h) => JSON.parse(read(path.join(h, '.claude/settings.json')));
+test('the owner\'s own hook survives, even from the checkout\'s hooks folder', () => {
+  const up = upstream(), h = home(), mine = `node ${up}/hooks/my-notify.mjs`;
+  write(path.join(up, 'hooks/my-notify.mjs'), '');
+  write(path.join(h, '.claude/settings.json'), JSON.stringify({ hooks: { Notification: [{ hooks: [{ type: 'command', command: mine }] }] } }));
+  ok(install(up, h, '--apply'));
+  const r = ok(install(up, h, '--release', 'latest', '--apply'));
+  assert.equal(settingsOf(h).hooks.Notification[0].hooks[0].command, mine);
+  assert.match(r.stdout, new RegExp(`remove hook .*${up}/hooks/guard-command\\.mjs`), 'replaced hooks are named');
+});
+test('naming one agent still moves every installed agent, and a typo moves nothing', () => {
+  const up = upstream(), h = home(), rel = relDir(h);
+  ok(install(up, h, '--release', 'latest', '--apply'));
+  const typo = install(rel, h, '--release', 'v1.8.0', '--agent', 'claude', '--apply');
+  assert.equal(typo.status, 2); assert.equal(read(path.join(rel, 'VERSION')).trim(), '1.10.0');
+  ok(install(rel, h, '--release', 'v1.8.0', '--agent', 'claude-code', '--apply')); assertOnly(h, rel, '1.8.0');
+});
+test('odd hook values are left alone, and a crash can still be undone', () => {
+  const up = upstream(), h = home(), f = path.join(h, '.claude/settings.json');
+  write(f, JSON.stringify({ hooks: { Notification: null, SessionStart: [{ matcher: 'x', hooks: {} }, null] } }));
+  ok(install(up, h, '--release', 'latest', '--apply'));
+  assert.equal(settingsOf(h).hooks.Notification, null);
+  assert.deepEqual(settingsOf(h).hooks.SessionStart, [{ matcher: 'x', hooks: {} }, null]);
+  const h2 = home(); write(path.join(h2, '.codex/skills'), ''); write(path.join(h2, '.agents'), 'a file'); // the shared links fail after Claude Code was changed
+  const before = read(path.join(h2, '.claude/CLAUDE.md'));
+  assert.notEqual(install(up, h2, '--apply').status, 0);
+  assert.notEqual(read(path.join(h2, '.claude/CLAUDE.md')), before);
+  ok(install(up, h2, 'uninstall', '--apply'));
+  assert.equal(read(path.join(h2, '.claude/CLAUDE.md')), before);
+});
+test('an import written with ~ is recognised', () => {
+  const h = home(), up = path.join(h, 'skills'); fs.renameSync(upstream(), up); git(up, 'remote', 'set-url', 'origin', up);
+  write(path.join(h, '.claude/CLAUDE.md'), '# mine\n@~/notes.md\n@~/skills/core/AGENTS.md\n');
+  assert.match(ok(install(up, h, '--release', 'latest', '--apply')).stdout, /Agents: claude-code /);
+  assert.deepEqual(read(path.join(h, '.claude/CLAUDE.md')).split('\n').filter((l) => /core/.test(l)), [`@${relDir(h)}/core/AGENTS.md`]);
+});
+test('settings that cannot be read make the switch fail loudly', () => {
+  const up = upstream(), h = home(), f = path.join(h, '.claude/settings.json');
+  write(f, '{ // note\n}');
+  const r = install(up, h, '--release', 'latest', '--apply');
+  assert.equal(r.status, 1); assert.match(r.stderr, /settings\.json/); assert.equal(read(f), '{ // note\n}');
+});
+test('an older installer does not switch a newer release', () => {
+  const up = upstream(), h = home(), rel = relDir(h);
+  ok(install(up, h, '--release', 'latest', '--apply'));
+  git(up, 'checkout', '-q', 'v1.8.0');
+  const r = install(up, h, '--release', 'v1.8.0', '--apply');
+  assert.equal(r.status, 1); assert.match(r.stderr, new RegExp(`node ${rel}/scripts/install\\.mjs --release v1\\.8\\.0`));
+  assertOnly(h, rel, '1.10.0');
+});
+test('a failed download leaves nothing behind, and a damaged release folder never touches a repo around it', () => {
+  const up = upstream(), h = home(), rel = relDir(h);
+  git(up, 'tag', '-d', 'v1.10.0'); const blob = git(up, 'rev-parse', 'HEAD:VERSION'); git(up, 'tag', 'v1.10.0', blob); // a tag that cannot be checked out
+  assert.equal(install(up, h, '--release', 'latest', '--apply').status, 1);
+  assert.deepEqual(fs.readdirSync(path.dirname(rel)), []);
+  git(up, 'tag', '-d', 'v1.10.0'); git(up, 'tag', 'v1.10.0');
+  git(h, 'init', '-q'); write(path.join(h, '.gitignore'), '*\n'); write(path.join(h, 'keep'), 'x'); git(h, 'remote', 'add', 'origin', up);
+  fs.mkdirSync(path.join(rel, '.git'), { recursive: true });
+  const r = install(up, h, '--release', 'latest', '--apply');
+  assert.equal(r.status, 1); assert.match(r.stderr, /not a release clone/); assert.ok(!fs.existsSync(path.join(h, 'VERSION')));
+});
+test('a home reached through a link passes its own check', () => {
+  const up = upstream(), h = home(), link = h + '-link'; fs.symlinkSync(h, link);
+  ok(install(up, link, '--release', 'latest', '--apply'));
+  ok(install(relDir(h), link, '--check'));
+});
