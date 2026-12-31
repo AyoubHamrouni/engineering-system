@@ -48,7 +48,7 @@ In every slice, the new test fails first.
 
 **Status, 2026-12-31:** slices 5 to 10 are built and C1 to C7 are ticked.
 
-**Code review:** one fresh reviewer of the same vendor, two rounds. Round one: 12 findings, all reproduced and fixed. Round two: one regression and three gaps, fixed with tests, and not reviewed a third time. The second-vendor review that security work requires has not run: the Codex sign-in expired, and Gemini no longer accepts this client.
+**Code review:** one fresh reviewer of the same vendor, two rounds. Round one: 12 findings, all reproduced and fixed. Round two: one regression and three gaps, fixed with tests, and not reviewed a third time. The second-vendor review that security work requires did not run: the Codex sign-in expired, and Gemini no longer accepts this client. The owner chose to skip it for this phase (chat, 2026-12-31).
 
 **Phase check:** `node scripts/ci-local.mjs` passes, then an independent `review-change`, because this phase changes security controls. The fixes reach real sessions only after the owner merges and reinstalls.
 
