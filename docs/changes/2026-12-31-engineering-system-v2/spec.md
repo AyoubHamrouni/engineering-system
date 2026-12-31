@@ -21,12 +21,12 @@ v2 improves the existing system. It is not a new platform.
 ## Acceptance criteria
 
 ### Controls tell the truth (phase 1)
-- [ ] **C1** `learn`, `browser` and `second-opinion`, each run through an installed link, give the same output and exit code as running the script directly.
-- [ ] **C2** `second-opinion`, run inside another repo, reviews that repo's changes since its default branch, uncommitted edits included, and prints which repo it reviewed. It exits non-zero on a diff or spec too large to send whole, unless given `--allow-truncated`.
-- [ ] **C3** After a code edit, the Stop hook blocks once when the latest check failed, was interrupted or has no result. A check still running in the background does not block, because the hook runs again when it ends. `echo test` does not count as a check. A failing test hidden by `| tail` or `|| true` does not count when its output reports failures. A passing `npm test | tail` does count.
+- [x] **C1** `learn`, `browser` and `second-opinion`, each run through an installed link, give the same output and exit code as running the script directly. — `scripts/launchers.test.mjs`; all three also run from a real install in a throwaway home folder
+- [x] **C2** `second-opinion`, run inside another repo, reviews that repo's changes since its default branch, uncommitted edits included, and prints which repo it reviewed. It exits non-zero on a diff or spec too large to send whole, unless given `--allow-truncated`. — `scripts/second-opinion.test.mjs`, in a temporary repo with a stub vendor. No real vendor has answered yet: the Codex sign-in expired and Gemini no longer accepts this client
+- [x] **C3** After a code edit, the Stop hook blocks once when the latest check failed, was interrupted or has no result. A check still running in the background does not block, because the hook runs again when it ends. `echo test` does not count as a check. A failing test hidden by `| tail` or `|| true` does not count when its output reports failures. A passing `npm test | tail` does count. — `hooks/tests/completion-check.test.mjs`, and a replay over recorded commands
 - [ ] **C4** In a live Claude Code session, an MCP call that merges a pull request is stopped before it runs, whatever the server is called. Listing pull requests or deployments is not stopped.
-- [ ] **C5** `gh api` and GraphQL merges ask. A plain force push (`--force`, `-f`, `+branch`) asks on every branch. `--force-with-lease` to an unprotected feature branch does not ask.
-- [ ] **C6** Editing a protected path in repo B asks, even when the session started in repo A. A code file in a worktree under `.agent-work/` counts as code.
+- [x] **C5** `gh api` and GraphQL merges ask. A plain force push (`--force`, `-f`, `+branch`) asks on every branch. `--force-with-lease` to an unprotected feature branch does not ask. — `hooks/tests/guard-cases.json`; the installed hooks give the same answers
+- [x] **C6** Editing a protected path in repo B asks, even when the session started in repo A. A code file in a worktree under `.agent-work/` counts as code. — `hooks/tests/guard-edit.test.mjs` and the worktree test in `hooks/tests/completion-check.test.mjs`
 - [ ] **C7** `README.md` and `adapters/CAPABILITIES.md` call a control "enforced" only where a live block is recorded. An agent review that did not run shows as skipped in the PR's check list.
 
 ### Projects run released versions (phase 2)
