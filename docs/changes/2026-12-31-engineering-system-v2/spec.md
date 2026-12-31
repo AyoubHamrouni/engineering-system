@@ -1,7 +1,7 @@
 ---
 id: 2026-12-31-engineering-system-v2
 status: building
-approved_by: owner (chat, 2026-12-31), phase 1 only
+approved_by: owner (chat, 2026-12-31), phases 1 and 2 only
 links:
   intent: docs/changes/2026-12-31-engineering-system-v2/intent.md
   plan: docs/changes/2026-12-31-engineering-system-v2/plan.md
@@ -257,7 +257,7 @@ Phase 3 makes these edits, once approved. The direction change in the first row 
 | `docs/changes/2026-11-28-playbook-v1/spec.md`: status `approved`, 3 criteria open | Finish them, or mark the spec superseded by this one |
 
 ## Decisions
-**What a yes starts:** approval is given per phase, and starts that phase only. The owner approved phase 1 on 2026-12-31. Merging, tagging, installing and work in other repos still ask each time.
+**What a yes starts:** approval is given per phase, and starts that phase only. The owner approved phases 1 and 2 on 2026-12-31. Merging, tagging, installing and work in other repos still ask each time.
 
 "Yes" to a phase accepts the defaults it uses.
 
@@ -269,6 +269,7 @@ Phase 3 makes these edits, once approved. The direction change in the first row 
 | 4 | Do the uncommitted laptop-maintenance skills join the core? | No. Move them to personal files or an optional pack | They are not software delivery | Yes |
 | 5 | How do projects get this system? | From tagged releases, with this repo's `main` protected | An unfinished edit here changes every project today | Yes |
 | 6 | Which runtimes are "enforced"? | Claude Code only, until another is seen to block | Claims must match evidence | Yes |
+| 7 | What is the release folder? | A separate clone, not a worktree of the development checkout | A worktree shares the checkout's git data, so moving or cleaning the checkout would break every agent | Yes |
 
 ## Risks
 

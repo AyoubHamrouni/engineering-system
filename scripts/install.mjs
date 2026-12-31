@@ -1,15 +1,18 @@
 #!/usr/bin/env node
 // Installer. Dry run by default. Usage:
 //   install.mjs [--agent claude-code,codex (default)|opencode|pi|antigravity|all] [--apply] [--disable-conflicting] [--keep-gstack] [--home DIR]
+//   install.mjs --release <vX.Y.Z|latest> [--agent ...] [--apply]   (run agents from that release, kept in ~/.engineering-system/release;
+//                                        without --agent it covers every agent already installed; an earlier tag rolls back)
 //   install.mjs --check [--agent ...]   (read-only: report missing, stale or dangling entries; exit 1 if any)
 //   install.mjs uninstall [--home DIR]
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { localVersion, remoteVersion, isNewer } from '../hooks/update-hint.mjs';
+import { localVersion, remoteVersion, isNewer, updateCommand } from '../hooks/update-hint.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+let ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PH = '${ENGINEERING_SYSTEM}';
 const argv = process.argv.slice(2);
 const uninstall = argv[0] === 'uninstall';
@@ -23,7 +26,7 @@ const BACKUP_ROOT = path.join(HOME, '.engineering-system-backup');
 const ALL = ['claude-code', 'codex', 'opencode', 'pi', 'antigravity', 'devin', 'cursor'];
 
 if (argv.includes('--help') || argv.includes('-h')) {
-  console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 5).join('\n').replace(/^\/\/ ?/gm, ''));
+  console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 7).join('\n').replace(/^\/\/ ?/gm, ''));
   process.exit(0);
 }
 
@@ -31,7 +34,6 @@ const lst = (p) => { try { return fs.lstatSync(p); } catch { return null; } };
 const rel = (p) => path.relative(HOME, p);
 const resolvePh = (s) => s.split(PH).join(ROOT);
 const list = (d) => { try { return fs.readdirSync(d).sort(); } catch { return []; } };
-const systemSkills = list(path.join(ROOT, 'skills'));
 
 // ---------- uninstall ----------
 function runUninstall() {
@@ -63,8 +65,72 @@ function runUninstall() {
 }
 if (uninstall) runUninstall();
 
+// ---------- copies of this system ----------
+// Entries are ours when they point into a copy of this system: this one, the one the launchers point at (it may have been
+// moved or deleted since), or any folder that looks like one. So a switch replaces them instead of adding a second set.
+const linkOf = (p) => { try { return fs.readlinkSync(p); } catch { return null; } };
+const previousRoot = linkOf(path.join(HOME, '.engineering-system/bin/workspace'))?.replace(/\/scripts\/workspace\.mjs$/, '');
+const isSystemRoot = (r) => r === ROOT || r === previousRoot || ['core/AGENTS.md', 'scripts/install.mjs', 'adapters'].every((f) => fs.existsSync(path.join(r, f)));
+// The copy a path such as <copy>/skills/<name> belongs to, or null.
+function ownerOf(p, inner) {
+  const root = p?.match(new RegExp(`^(/.*)/${inner}$`))?.[1];
+  return root && isSystemRoot(root) ? root : null;
+}
+const IMPORT = 'core/AGENTS\\.md', HOOK = 'hooks/[\\w-]+\\.mjs';
+const importRoot = (line) => (line.trim().startsWith('@') ? ownerOf(line.trim().slice(1), IMPORT) : null);
+const hookRoot = (h) => (h?.command?.startsWith('node ') ? ownerOf(h.command.slice(5), HOOK) : null);
+
+function installedAgents() {
+  const rules = { codex: '.codex/AGENTS.md', opencode: '.config/opencode/AGENTS.md', pi: '.pi/agent/AGENTS.md', antigravity: '.gemini/AGENTS.md', devin: '.config/devin/AGENTS.md' };
+  let md = ''; try { md = fs.readFileSync(path.join(HOME, '.claude/CLAUDE.md'), 'utf8'); } catch { /* none */ }
+  // Cursor has no file of its own: it reads the shared skills folder.
+  const shared = list(path.join(HOME, '.agents/skills')).some((n) => ownerOf(linkOf(path.join(HOME, '.agents/skills', n)), 'skills/[^/]+'));
+  return ALL.filter((a) => (a === 'claude-code' ? md.split('\n').some(importRoot) : a === 'cursor' ? shared && fs.existsSync(path.join(HOME, '.cursor')) : ownerOf(linkOf(path.join(HOME, rules[a])), IMPORT)));
+}
+
+// ---------- release ----------
+// Agents run from a separate clone, so an unfinished edit in a development checkout never reaches them. Its path stays
+// the same across releases, so links and hook commands do too.
+let agentArg = opt('--agent', 'claude-code,codex');
+if (argv.includes('--release')) useRelease(String(opt('--release') ?? ''));
+
+function useRelease(wanted) {
+  const fail = (msg) => { console.error(msg); process.exit(1); };
+  // Git's own variables, set when a git hook calls this, would redirect these commands to another repo.
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
+  const git = (...args) => {
+    const r = spawnSync('git', ['-c', 'core.hooksPath=/dev/null', '-c', 'advice.detachedHead=false', ...args], { encoding: 'utf8', env, timeout: 120_000 });
+    if (r.status !== 0) fail(`git ${args.filter((a) => !a.startsWith('/')).join(' ')} failed: ${(r.stderr || r.error?.message || '').trim()}`);
+    return r.stdout.trim();
+  };
+  if (check) fail('--release and --check do not combine: run --check on its own');
+  if (wanted !== 'latest' && !/^v\d+\.\d+\.\d+$/.test(wanted)) fail(`--release needs a tag such as v1.1.0, or latest (got "${wanted}")`);
+  const dir = path.join(HOME, '.engineering-system/release'), exists = !!lst(dir);
+  if (exists && !fs.existsSync(path.join(dir, '.git'))) fail(`${dir} exists but is not a release clone. Move it away first.`);
+  const url = git('-C', exists ? dir : ROOT, 'remote', 'get-url', 'origin');
+  const tags = git('ls-remote', '--tags', '--refs', '--', url).split('\n').map((l) => l.split('refs/tags/')[1]).filter((t) => /^v\d+\.\d+\.\d+$/.test(t ?? ''));
+  const tag = wanted === 'latest' ? tags.reduce((a, b) => (!a || isNewer(b.slice(1), a.slice(1)) ? b : a), null) : wanted;
+  if (!tag || !tags.includes(tag)) fail(`no release ${wanted} at ${url}`);
+  if (exists && git('-C', dir, 'status', '--porcelain')) fail(`${dir} has local changes. Releases are not edited: move the changes to a development checkout first.`);
+  if (!argv.includes('--agent')) agentArg = installedAgents().join(',') || agentArg;
+  console.log(`Release ${tag} -> ${dir}   (now: ${exists ? 'v' + localVersion(dir) : 'none'})`);
+  if (!apply) { console.log(`Agents: ${agentArg.replaceAll(',', ', ')}\nDry run. Nothing was downloaded or changed. Re-run with --apply.`); process.exit(0); }
+  const mine = localVersion(ROOT);
+  if (!exists) { fs.mkdirSync(path.dirname(dir), { recursive: true }); git('clone', '-q', '--no-local', '--no-checkout', '--', url, dir); }
+  else git('-C', dir, 'fetch', '-q', 'origin', `refs/tags/${tag}:refs/tags/${tag}`); // fails when a published tag was moved
+  git('-C', dir, 'checkout', '-q', '--detach', `refs/tags/${tag}`);
+  // The newer of the two installers does the work: an older one cannot clean up after a newer release.
+  if (isNewer(tag.slice(1), mine)) {
+    const pass = argv.filter((a, i) => a !== '--release' && argv[i - 1] !== '--release' && a !== '--agent' && argv[i - 1] !== '--agent');
+    const r = spawnSync(process.execPath, [path.join(dir, 'scripts/install.mjs'), ...pass, '--agent', agentArg], { stdio: 'inherit', env });
+    process.exit(r.status ?? 1);
+  }
+  ROOT = dir;
+}
+const systemSkills = list(path.join(ROOT, 'skills'));
+
 // ---------- plan ----------
-const agents = (() => { const a = opt('--agent', 'claude-code,codex'); const l = a === 'all' ? ALL : a.split(','); for (const x of l) if (!ALL.includes(x)) { console.error('unknown agent ' + x); process.exit(2); } return l; })();
+const agents = (() => { const a = agentArg; const l = a === 'all' ? ALL : a.split(','); for (const x of l) if (!ALL.includes(x)) { console.error('unknown agent ' + x); process.exit(2); } return l; })();
 const ops = []; // {kind, path, ...}
 const moves = [];
 const keeps = [];
@@ -112,16 +178,16 @@ if (!keepGstack) {
 const symlink = (target, p) => ops.push({ kind: 'symlink', path: p, target });
 const copy = (src, p) => ops.push({ kind: 'copy', path: p, content: resolvePh(fs.readFileSync(src, 'utf8')) });
 const mergeHooks = (src, p) => ops.push({ kind: 'merge-hooks', path: p, hooks: JSON.parse(resolvePh(fs.readFileSync(src, 'utf8'))).hooks });
-const skillLinks = (dir) => {
-  for (const s of systemSkills) symlink(path.join(ROOT, 'skills', s), path.join(HOME, dir, s));
-  // Links this system made earlier for skills that were since removed or renamed would dangle.
+// Links every file or folder in ROOT/<from> into HOME/<dir>, and prunes links this system made for names it no longer has.
+const linkAll = (from, dir, names = list(path.join(ROOT, from))) => {
+  for (const n of names) symlink(path.join(ROOT, from, n), path.join(HOME, dir, n));
   for (const n of list(path.join(HOME, dir))) {
-    const p = path.join(HOME, dir, n), cur = lst(p);
-    if (systemSkills.includes(n) || !cur?.isSymbolicLink()) continue;
-    const t = fs.readlinkSync(p);
-    if (t.startsWith(path.join(ROOT, 'skills') + path.sep) && !fs.existsSync(t)) ops.push({ kind: 'prune', path: p });
+    const p = path.join(HOME, dir, n), t = linkOf(p), root = ownerOf(t, `${from}/[^/]+`);
+    if (!names.includes(n) && root && (root !== ROOT || !fs.existsSync(t))) ops.push({ kind: 'prune', path: p });
   }
 };
+const skillLinks = (dir) => linkAll('skills', dir);
+// shortcut: a copied agent or plugin file that an older release lacks stays behind, prune copies once a release removes one.
 const copyDir = (srcDir, dstDir, ext) => { for (const f of list(srcDir).filter((x) => x.endsWith(ext))) copy(path.join(srcDir, f), path.join(dstDir, f)); };
 const A = (n) => path.join(ROOT, 'adapters', n);
 
@@ -130,7 +196,7 @@ for (const a of agents) {
   if (a === 'claude-code') {
     ops.push({ kind: 'import-line', path: path.join(HOME, '.claude/CLAUDE.md'), line: resolvePh(fs.readFileSync(A('claude-code/CLAUDE.md.template'), 'utf8')).trim() });
     skillLinks('.claude/skills');
-    for (const f of list(path.join(ROOT, 'agents'))) symlink(path.join(ROOT, 'agents', f), path.join(HOME, '.claude/agents', f));
+    linkAll('agents', '.claude/agents');
     mergeHooks(A('claude-code/settings.hooks.json'), path.join(HOME, '.claude/settings.json'));
   } else if (a === 'codex') {
     symlink(path.join(ROOT, 'core/AGENTS.md'), path.join(HOME, '.codex/AGENTS.md'));
@@ -176,16 +242,20 @@ if (agents.includes('opencode') && !opencodeOwnDir) {
   const dir = path.join(HOME, '.config/opencode/skills');
   for (const n of list(dir)) {
     const p = path.join(dir, n), cur = lst(p);
-    if (!cur?.isSymbolicLink()) continue;
-    const t = fs.readlinkSync(p);
-    if (t.startsWith(path.join(ROOT, 'skills') + path.sep)) ops.push({ kind: 'prune', path: p });
+    if (cur?.isSymbolicLink() && ownerOf(linkOf(p), 'skills/[^/]+')) ops.push({ kind: 'prune', path: p });
   }
 }
 // Portable launchers so skills can inspect workspaces and learnings from any repo.
-symlink(path.join(ROOT, 'scripts/workspace.mjs'), path.join(HOME, '.engineering-system/bin/workspace'));
-symlink(path.join(ROOT, 'scripts/learn.mjs'), path.join(HOME, '.engineering-system/bin/learn'));
-symlink(path.join(ROOT, 'scripts/browser.mjs'), path.join(HOME, '.engineering-system/bin/browser'));
-symlink(path.join(ROOT, 'scripts/second-opinion.mjs'), path.join(HOME, '.engineering-system/bin/second-opinion'));
+for (const n of ['workspace', 'learn', 'browser', 'second-opinion']) {
+  const target = path.join(ROOT, 'scripts', `${n}.mjs`), p = path.join(HOME, '.engineering-system/bin', n);
+  if (fs.existsSync(target)) symlink(target, p); else if (lst(p)) ops.push({ kind: 'prune', path: p });
+}
+
+// OpenCode's own config may name a skills folder. It is the owner's file, so a wrong folder is reported, not edited.
+const strayFolders = agents.includes('opencode') ? ['opencode.jsonc', 'opencode.json'].flatMap((f) => {
+  let text = ''; try { text = fs.readFileSync(path.join(HOME, '.config/opencode', f), 'utf8'); } catch { return []; }
+  return [...text.matchAll(/"(\/[^"\n]+)\/skills\/?"/g)].filter((m) => m[1] !== ROOT && isSystemRoot(m[1])).map((m) => ({ file: `.config/opencode/${f}`, detail: `loads skills from another copy: ${m[1]}/skills (change it to ${ROOT}/skills)` }));
+}) : [];
 
 // ---------- check ----------
 if (check) await runCheck();
@@ -203,10 +273,15 @@ function agentOf(p) {
   return 'shared';
 }
 
-// Adds our hook entries to `hooks`, first dropping our own older copies so an upgraded group never runs a command twice.
-// Returns how many entries were not already in place exactly once.
+// Adds our hook entries to `hooks`, first dropping our own older copies (another copy of the system, a hook this release
+// lacks, an older matcher), so nothing runs twice. Returns how many entries were not already in place exactly once.
 function mergeHookEntries(hooks, ours) {
   let changed = 0;
+  for (const [ev, groups] of Object.entries(hooks)) {
+    const stale = (g, h) => hookRoot(h) && !(ours[ev] ?? []).some((e) => e.matcher === g.matcher && e.hooks.some((x) => x.command === h.command));
+    const kept = groups.map((g) => (g.hooks?.some((h) => stale(g, h)) ? (changed++, { ...g, hooks: g.hooks.filter((h) => !stale(g, h)) }) : g)).filter((g) => g.hooks?.length !== 0);
+    if (kept.length) hooks[ev] = kept; else delete hooks[ev];
+  }
   for (const [ev, entries] of Object.entries(ours)) {
     for (const e of entries) {
       const mine = new Set(e.hooks.map((h) => h.command));
@@ -230,13 +305,14 @@ function hookCountToAdd(op) {
 
 async function runCheck() {
   const remote = await remoteVersion().catch(() => null);
-  const local = localVersion();
-  const ver = `v${local ?? '?'}${isNewer(remote?.version, local) ? ` (v${remote.version} available — git pull + reinstall)` : ''}`;
+  const local = localVersion(ROOT);
+  const ver = `v${local ?? '?'}${isNewer(remote?.version, local) ? ` (v${remote.version} available — update: ${updateCommand(ROOT)})` : ''}`;
   const groups = new Map();
   const add = (agent, ok, label, detail) => { if (!groups.has(agent)) groups.set(agent, []); groups.get(agent).push({ ok, label, detail }); };
   const seen = new Set();
   let issues = 0;
   const issue = (agent, label, detail) => { issues++; add(agent, false, label, detail); };
+  for (const s of strayFolders) issue('opencode', s.file, s.detail);
   for (const m of moves) issue(agentOf(path.join(HOME, m.dir, m.name)), `${m.dir}/${m.name}`, `${m.why} (would move to backup)`);
   for (const op of ops) {
     const p = op.path, r = rel(p), cur = lst(p), agent = agentOf(p), seenPath = p;
@@ -255,8 +331,9 @@ async function runCheck() {
       else add(agent, true, r, 'ok');
     } else if (op.kind === 'import-line') {
       const text = cur ? fs.readFileSync(p, 'utf8') : '';
-      if (text.split('\n').some((l) => l.trim() === op.line)) add(agent, true, r, 'import present');
-      else issue(agent, r, 'missing import line');
+      const found = text.split('\n').filter(importRoot);
+      if (found.length === 1 && found[0].trim() === op.line) add(agent, true, r, 'import present');
+      else issue(agent, r, found.length ? 'imports the rules from another copy, or twice' : 'missing import line');
     } else if (op.kind === 'merge-hooks') {
       const n = hookCountToAdd(op);
       if (n === 'invalid JSON') issue(agent, r, 'invalid JSON');
@@ -283,7 +360,7 @@ async function runCheck() {
       if (!cur?.isSymbolicLink()) continue;
       const t = fs.readlinkSync(p), abs = path.resolve(path.dirname(p), t);
       if (!fs.existsSync(p)) { seen.add(p); issue('shared', rel(p), `dangling link -> ${t}`); }
-      else if (abs === ROOT || abs.startsWith(ROOT + path.sep)) { seen.add(p); issue('shared', rel(p), `unexpected link -> ${t}`); }
+      else if (abs === ROOT || abs.startsWith(ROOT + path.sep) || ownerOf(abs, '(?:skills|agents)/[^/]+')) { seen.add(p); issue('shared', rel(p), `unexpected link -> ${t}`); }
     }
   }
   console.log(`CHECK ONLY: no files will be changed. Home: ${HOME}   Version: ${ver}`);
@@ -326,7 +403,7 @@ function backup(p) {
 }
 function createdOrBackup(p) { if (lst(p)) backup(p); else manifest.created.push(rel(p)); }
 
-say(`${apply ? 'Installing' : 'DRY RUN. Nothing will be changed.'} Home: ${HOME}   Version: v${localVersion() ?? '?'}`);
+say(`${apply ? 'Installing' : 'DRY RUN. Nothing will be changed.'} Home: ${HOME}   Version: v${localVersion(ROOT) ?? '?'}`);
 say(`Agents: ${agents.join(', ')}   System: ${ROOT}\n`);
 
 if (disableConflicting) {
@@ -366,10 +443,14 @@ for (const op of ops) {
     if (apply) { fs.rmSync(p, { recursive: true, force: true }); fs.writeFileSync(p, op.content); }
   } else if (op.kind === 'import-line') {
     const text = lst(p) ? fs.readFileSync(p, 'utf8') : '';
-    if (text.split('\n').some((l) => l.trim() === op.line)) { say(`  ok      ${rel(p)} (import present)`); continue; }
-    say(`  append  ${rel(p)}: ${op.line}${lst(p) ? '   (existing backed up)' : ''}`);
+    const lines = text.split('\n'), found = lines.filter(importRoot);
+    if (found.length === 1 && found[0].trim() === op.line) { say(`  ok      ${rel(p)} (import present)`); continue; }
+    say(`  ${found.length ? 'replace' : 'append '} ${rel(p)}: ${op.line}${lst(p) ? '   (existing backed up)' : ''}`);
     ensureDir(path.dirname(p)); createdOrBackup(p);
-    if (apply) fs.writeFileSync(p, text ? text.replace(/\n*$/, '\n\n') + op.line + '\n' : op.line + '\n');
+    if (apply && found.length) {
+      const first = lines.findIndex(importRoot);
+      fs.writeFileSync(p, lines.map((l, i) => (i === first ? op.line : l)).filter((l, i) => i === first || !importRoot(lines[i])).join('\n'));
+    } else if (apply) fs.writeFileSync(p, text ? text.replace(/\n*$/, '\n\n') + op.line + '\n' : op.line + '\n');
   } else if (op.kind === 'merge-hooks') {
     let cur = {};
     if (lst(p)) { try { cur = JSON.parse(fs.readFileSync(p, 'utf8')); } catch { say(`  SKIP    ${rel(p)}: not valid JSON, left untouched`); continue; } }
@@ -380,6 +461,8 @@ for (const op of ops) {
     if (apply) fs.writeFileSync(p, JSON.stringify(cur, null, 2) + '\n');
   }
 }
+
+for (const s of strayFolders) say(`  CHANGE BY HAND  ${s.file} ${s.detail}`);
 
 if (apply && (manifest.backedUp.length || manifest.created.length || manifest.moved.length)) {
   fs.mkdirSync(BDIR, { recursive: true });
