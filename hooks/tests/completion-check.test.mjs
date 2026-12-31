@@ -81,6 +81,36 @@ test('only commands that run a check count', () => {
   for (const c of ['npm test', 'timeout 120 npm test', 'timeout -k 5 120 npm test', 'env CI=1 npm test', 'CI=1 npm test', 'cd app && npm test', './gradlew test', './mvnw verify', 'poetry run pytest', 'bundle exec rspec', 'docker compose exec app pytest', 'pyright', 'nox', 'deno test', 'just test', 'python -m pytest', 'time make', './test.sh', "bash -lc 'npm test'", 'uv run pytest -q', '.venv/bin/pytest'])
     assert.ok(verified(bash(c)), c);
 });
+test('every check in a command is judged, not only the last one', () => {
+  for (const c of ['npm test; npm run lint', 'npm test\nnpm run lint', 'npm test | tail -5; npm run build', '! npm test', 'out=$(npm test 2>&1); echo "$out" | tail'])
+    { assert.ok(!verified(bash(c, '2 failed\nlint ok')), c); assert.ok(verified(bash(c, '9 passed\nlint ok')), c); }
+});
+test('a check left in the shell background never counts', () => {
+  for (const c of ['npm test > /tmp/t.log 2>&1 & echo started', 'npm test > /tmp/t.log 2>&1 &\necho $!', 'npm test &\n', '(npm test &)', '(npm test; echo x) & echo y', 'npm test | tee log &', 'npm test && echo ok & sleep 1'])
+    assert.ok(!verified(bash(c, 'started')), c);
+  assert.ok(verified(bash('npm start & npm test', '3 passed')), 'only the server is in the background');
+  assert.ok(verified(bash('npm test > a.log & npm run lint > b.log & wait; tail -3 a.log b.log', '# fail 0')), 'waited for');
+  assert.ok(!verified(bash('npm test > a.log & npm run lint > b.log & wait; tail -3 a.log b.log', '# fail 2')));
+});
+test('a hidden failure past the cut in a long output is read from the saved file', () => {
+  const log = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'long-')), 'o.txt');
+  const long = (end) => { fs.writeFileSync(log, 'ok line\n'.repeat(200_000) + end); return bash('npm test; echo finished', 'ok line\n'.repeat(3000), { meta: { persistedOutputPath: log } }); };
+  assert.ok(!verified(long('ℹ fail 3\nfinished\n')));
+  assert.ok(verified(long('ℹ fail 0\nfinished\n')));
+});
+test('setup, listing and dry runs are not checks', () => {
+  for (const c of ['python -m pip install pytest', 'npx playwright install', 'npm --prefix app install jest', 'yarn workspace web add vitest', 'npm ls jest', 'docker logs test-db', 'docker compose logs test', 'make -n test', 'pytest --collect-only', 'conda install pytest'])
+    assert.ok(!verified(bash(c)), c);
+});
+test('more runners and repo scripts count', () => {
+  for (const c of ['rails test', 'bin/rails test', 'flutter test', 'golangci-lint run', 'xcodebuild test', 'sbt test', 'zig build test', 'conda run -n x pytest', 'bin/test', './verify', './run_tests.sh', 'mvn install', 'docker run --rm app npm test', 'docker compose -f x.yml build'])
+    assert.ok(verified(bash(c)), c);
+});
+test('expected failures and logged errors are not failures', () => {
+  assert.ok(verified(bash('python -m unittest 2>&1 | tail -3', 'OK (expected failures=2)')));
+  assert.ok(verified(bash('npm test | tail', 'error: bad input\n# pass 4\n# fail 0')));
+  assert.ok(!verified(bash('npm test | tail', '# fail 0\nsrc/a.ts(3,1): error TS2322: x')), 'a compiler error still counts');
+});
 test('code in a worktree under .agent-work or docs is code; notes there are not', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wt-'));
   const wt = path.join(root, '.agent-work/wt-x');

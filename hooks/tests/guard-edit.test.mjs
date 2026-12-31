@@ -110,3 +110,21 @@ test('a nested worktree uses its own rules, and the outer repo rules still apply
   fs.writeFileSync(path.join(wt, '.agent-protected-paths'), 'infra/\n');
   assert.equal(write(d, path.join(wt, 'infra/a.tf')).decision, 'ask');
 });
+test('a rules file in a subfolder adds to the root rules', () => {
+  const a = project(), b = project('sub/x/gen.js\n');
+  fs.mkdirSync(path.join(b, 'sub')); fs.writeFileSync(path.join(b, 'sub/.agent-protected-paths'), 'foo\n!x/gen.js\n');
+  for (const cwd of [a, b]) {
+    assert.equal(write(cwd, path.join(b, 'sub/x/gen.js')).decision, 'ask');
+    assert.equal(write(cwd, path.join(b, 'sub/foo')).decision, 'ask');
+    assert.equal(write(cwd, path.join(b, 'sub/bar')).decision, 'allow');
+  }
+});
+test('a link whose target does not exist yet is still protected', () => {
+  const a = project(), b = project('infra/\n');
+  fs.symlinkSync(path.join(b, 'infra/new.tf'), path.join(a, 'l.tf'));
+  fs.symlinkSync('l.tf', path.join(a, 'chain.tf'));
+  fs.symlinkSync('loop', path.join(a, 'loop'));
+  assert.equal(write(a, path.join(a, 'l.tf')).decision, 'ask');
+  assert.equal(write(a, path.join(a, 'chain.tf')).decision, 'ask');
+  assert.equal(write(a, path.join(a, 'loop')).decision, 'allow');
+});

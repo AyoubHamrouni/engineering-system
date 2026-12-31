@@ -861,5 +861,49 @@
   {
     "command": "gh api -X POST repos/o/r/issues/3/comments -f body=\"see /merges and mergePullRequest\"",
     "expected": "allow"
+  },
+  {
+    "command": "Q='mutation{mergePullRequest(input:{}){clientMutationId}}'; gh api graphql -f query=\"$Q\"",
+    "expected": "ask"
+  },
+  {
+    "command": "echo '{\"query\":\"mutation{mergePullRequest(input:{}){clientMutationId}}\"}' | gh api graphql --input -",
+    "expected": "ask"
+  },
+  {
+    "command": "gh api -iX PUT repos/o/r/pulls/3/merge",
+    "expected": "ask"
+  },
+  {
+    "command": "gh api -iXPUT repos/o/r/pulls/3/merge",
+    "expected": "ask"
+  },
+  {
+    "command": "gh api -X PUT \"repos/o/r/pulls/3/merge?x=1\"",
+    "expected": "ask"
+  },
+  {
+    "command": "P=repos/o/r/pulls/3/merge; gh api -X PUT ${P}",
+    "expected": "ask"
+  },
+  {
+    "command": "git push --force-with-lease --all origin",
+    "expected": "ask"
+  },
+  {
+    "command": "git push --force-with-lease --branches origin",
+    "expected": "ask"
+  },
+  {
+    "command": "git push --force-with-lease origin 'refs/heads/*:refs/heads/*'",
+    "expected": "ask"
+  },
+  {
+    "command": "gh api -i repos/o/r/pulls/3/merge",
+    "expected": "allow"
+  },
+  {
+    "command": "echo mergePullRequest | gh api -X POST repos/o/r/issues/3/comments --input -",
+    "expected": "allow"
   }
 ]

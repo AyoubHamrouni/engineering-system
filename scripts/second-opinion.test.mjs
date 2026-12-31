@@ -73,7 +73,7 @@ function otherRepo() {
   git(repo, 'checkout', '-qb', 'feature');
   const run = (cwd, ...args) => spawnSync(process.execPath, [SCRIPT, '--vendor', 'gemini', ...args], { cwd, encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } });
   const saved = (r) => fs.readFileSync(r.stdout.match(/^saved (.+)$/m)[1], 'utf8');
-  return { repo, run, saved };
+  return { repo, run, saved, bin };
 }
 
 test('reviews the repo it is run in: commits and uncommitted edits since the default branch', () => {
@@ -117,4 +117,18 @@ test('outside a repo it fails, and says so; --diff still works there', () => {
   assert.equal(r.status, 1); assert.match(r.stderr, /not inside a git repo/);
   fs.writeFileSync(path.join(d, 'x.diff'), '+FROMFILE\n');
   assert.match(saved(run(d, '--diff', 'x.diff')), /FROMFILE/);
+});
+test('a vendor that answers nothing is a failure', () => {
+  const { repo, run, bin } = otherRepo();
+  fs.writeFileSync(path.join(bin, 'gemini'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+  fs.writeFileSync(path.join(repo, 'sub/a.txt'), 'y\n');
+  const r = run(repo);
+  assert.equal(r.status, 1); assert.match(r.stderr, /no output/);
+});
+test("the user's own diff settings do not change what is reviewed", () => {
+  const { repo, run, saved } = otherRepo();
+  git(repo, 'config', 'diff.external', 'echo EXTERNAL'); git(repo, 'config', 'color.ui', 'always');
+  fs.writeFileSync(path.join(repo, 'sub/a.txt'), 'CHANGED\n');
+  const body = saved(run(repo));
+  assert.match(body, /^\+CHANGED$/m); assert.doesNotMatch(body, /EXTERNAL/);
 });

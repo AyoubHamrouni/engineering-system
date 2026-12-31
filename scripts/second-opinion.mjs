@@ -85,7 +85,7 @@ function getDiff(opts, root) {
   if (!base) throw new Error('no default branch found; pass --base');
   const from = git(root, 'merge-base', base, 'HEAD');
   if (!from) throw new Error(`no common history between ${base} and HEAD`);
-  const text = git(root, 'diff', from);
+  const text = git(root, 'diff', '--no-ext-diff', '--no-textconv', '--no-color', from); // not the user's own diff settings
   if (text === null) throw new Error(`git diff ${from} failed`);
   const untracked = (git(root, 'ls-files', '--others', '--exclude-standard') || '').split('\n').filter(Boolean);
   if (untracked.length) console.error(`second-opinion: ${untracked.length} untracked file(s) not reviewed (git add them first): ${untracked.slice(0, 5).join(', ')}`);
@@ -145,6 +145,7 @@ function main() {
   console.log(`repo ${root}`);
   console.log(`vendor ${vendor} · diff from ${source}`);
   console.log(`saved ${out}`);
+  if (r.status === 0 && !r.stdout.trim()) { console.error(`second-opinion: ${vendor} gave no output, so nothing was reviewed — see ${out}`); process.exit(1); }
   if (r.status !== 0) { console.error(`second-opinion: ${vendor} exited ${r.status ?? 'error'} — see ${out}`); process.exit(1); }
 }
 

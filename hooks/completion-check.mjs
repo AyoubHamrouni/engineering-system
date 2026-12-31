@@ -38,6 +38,18 @@ function events(e) {
   return out;
 }
 
+// The end of a saved output, where runners print their summary. Empty when the file is gone: trust the status then.
+function endOf(file, bytes = 1_000_000) {
+  try {
+    const fd = fs.openSync(file, 'r');
+    try {
+      const size = fs.fstatSync(fd).size, buf = Buffer.alloc(Math.min(size, bytes));
+      fs.readSync(fd, buf, 0, buf.length, size - buf.length);
+      return buf.toString('utf8');
+    } finally { fs.closeSync(fd); }
+  } catch { return ''; }
+}
+
 // Outcomes of started checks in one entry: [{ id, passed() }]. Read lazily, because only the latest one is judged.
 // A background run answers twice: "running in background" (no outcome yet), then a task notification that carries
 // its status, exit code and output file.
@@ -50,7 +62,7 @@ function outcomes(e, checks) {
     const meta = e.toolUseResult ?? {};
     if (meta.backgroundTaskId) { c.task = meta.backgroundTaskId; continue; }
     const text = typeof b.content === 'string' ? b.content : (b.content ?? []).map((x) => x?.text ?? '').join('\n');
-    out.push({ id: b.tool_use_id, passed: () => !(b.is_error || meta.interrupted || meta.hiddenRunFailure || (c.hidden && reportsFailure(`${meta.stdout ?? ''}\n${text}`, c.command))) });
+    out.push({ id: b.tool_use_id, passed: () => !(b.is_error || meta.interrupted || meta.hiddenRunFailure || (c.hidden && reportsFailure(`${meta.stdout ?? ''}\n${text}\n${meta.persistedOutputPath ? endOf(meta.persistedOutputPath) : ''}`, c.command))) });
   }
   const note = typeof content === 'string' ? content
     : Array.isArray(content) ? content.map((b) => (b?.type === 'text' ? b.text : '')).join('\n')
@@ -61,9 +73,7 @@ function outcomes(e, checks) {
     if (!c) continue;
     out.push({ id: field('tool-use-id'), passed: () => {
       if (field('status') !== 'completed' || /exit code [1-9]/.test(field('summary') ?? '')) return false;
-      let log = '';
-      if (c.hidden) { try { log = fs.readFileSync(field('output-file'), 'utf8').slice(-1_000_000); } catch { /* gone: trust the status */ } }
-      return !reportsFailure(log, c.command);
+      return !(c.hidden && reportsFailure(endOf(field('output-file')), c.command));
     } });
   }
   return out;

@@ -51,9 +51,12 @@ function tokenize(text) {
   let inWord = false;
   let sep = '';
   const pushWord = () => { if (inWord) words.push(cur); cur = ''; inWord = false; };
+  const groups = []; // index of the first segment of each open `(`
+  let closed = null; // the same, for a `)` just passed
   const pushSeg = (nextSep) => {
     pushWord();
-    if (words.length) segs.push({ words, sep });
+    if (words.length) { segs.push({ words, sep, end: nextSep }); closed = null; }
+    else if (nextSep === '&' && closed !== null) for (const s of segs.slice(closed)) s.end = '&'; // `( ... ) &`
     words = [];
     sep = nextSep;
   };
@@ -98,7 +101,8 @@ function tokenize(text) {
     if (c === '#' && !inWord) { while (i < text.length && text[i] !== '\n') i++; i--; continue; }
     if (c === ' ' || c === '\t') { pushWord(); continue; }
     if (c === '\n' || c === ';') { pushSeg(';'); continue; }
-    if (c === '(' || c === ')') { pushSeg(''); continue; }
+    if (c === '(') { pushSeg(''); groups.push(segs.length); continue; }
+    if (c === ')') { pushSeg(''); closed = groups.pop() ?? null; continue; }
     if (c === '|') { if (text[i + 1] === '|') { i++; pushSeg('||'); } else { if (text[i + 1] === '&') i++; pushSeg('|'); } continue; }
     if (c === '&') {
       const prev = text[i - 1], next = text[i + 1];
@@ -108,10 +112,8 @@ function tokenize(text) {
     }
     cur += c; inWord = true;
   }
-  pushWord();
-  const tail = words.length ? '' : sep; // a separator with nothing after it, as in `npm test &`
   pushSeg('');
-  return { segs, subs, tail };
+  return { segs, subs };
 }
 
 // ---------- helpers ----------
@@ -166,6 +168,7 @@ function gitRule(args, ctx) {
   const rest = args.slice(i + 1);
   if (!sub) return null;
   if (sub === 'push') {
+    const many = hasFlag(rest, '--all', '--branches') || rest.some((a) => a.includes('*'));
     const plain = rest.includes('--force') || shortCluster(rest, 'f') || rest.some((a) => a.startsWith('+'));
     const force = plain || hasFlag(rest, '--force-with-lease');
     const pos = nonFlags(rest, ['--repo', '--receive-pack', '--exec', '-o', '--push-option']);
@@ -184,6 +187,7 @@ function gitRule(args, ctx) {
     if (force) {
       const t = targets.find((x) => PROTECTED.test(x));
       if (t) return ask(`force push to protected branch ${t}`);
+      if (many) return ask('force push to every branch, protected ones included');
       // --force-with-lease refuses when the remote moved since the last fetch, so a feature branch may use it.
       if (plain) return ask('git push --force can overwrite work on the remote (on a feature branch, use --force-with-lease)');
     }
@@ -218,8 +222,13 @@ function gitRule(args, ctx) {
   return null;
 }
 
+// Text a previous echo, printf or cat pipes into this segment.
+const pipedText = (seg, prev) => (seg.sep === '|' && prev && ['echo', 'printf', 'cat'].includes(base(prev.words[0] ?? '')) ? prev.words.slice(1).join(' ') : '');
+
 const MERGE_MUTATION = /\b(?:mergePullRequest|enablePullRequestAutoMerge|enqueuePullRequest|mergeBranch)\b/;
-function ghRule(args, seg) {
+function ghRule(rawArgs, ctx, seg, prevSeg) {
+  // Simple variables set earlier in the command are filled in, so `-f query="$Q"` is read.
+  const args = rawArgs.map((a) => a.replace(/\$\{?([A-Za-z_]\w*)\}?/g, (m, k) => ctx.segEnv[k] ?? m));
   const pos = nonFlags(args, ['-R', '--repo']);
   const [a, b] = pos;
   if (a === 'pr' && b === 'merge') return ask('gh pr merge');
@@ -227,10 +236,11 @@ function ghRule(args, seg) {
   if (a === 'repo' && b === 'delete') return ask('gh repo delete');
   if (a === 'secret' && ['set', 'delete', 'remove'].includes(b)) return ask(`gh secret ${b}`);
   if (a === 'api') {
-    const method = (flagValue(args, '-X') ?? flagValue(args, '--method') ?? args.find((x) => /^-X[A-Za-z]+$/.test(x))?.slice(2) ?? '').toUpperCase();
-    const endpoint = (re) => pos.slice(1).find((x) => re.test(x));
+    const x = args.findIndex((a) => /^-[a-z]*X/.test(a)); // -X PUT, -XPUT, -iX PUT
+    const method = (x >= 0 ? args[x].replace(/^-[a-z]*X=?/, '') || args[x + 1] || '' : flagValue(args, '--method') ?? '').toUpperCase();
+    const endpoint = (re) => pos.slice(1).map((p) => p.replace(/\?.*$/, '')).find((p) => re.test(p));
     // shortcut: a query read from a file is not seen, add it if one is ever used to merge; branch protection is the real gate.
-    if (pos.includes('graphql') && MERGE_MUTATION.test(args.join(' ') + seg.heredoc)) return ask('gh api graphql merge');
+    if (pos.includes('graphql') && MERGE_MUTATION.test([...args, seg.heredoc, pipedText(seg, prevSeg)].join('\n'))) return ask('gh api graphql merge');
     if (method === 'PUT' && endpoint(/(^|\/)repos\/[^/]+\/[^/]+\/pulls\/[^/]+\/merge$/)) return ask('gh api pull request merge');
     if (endpoint(/^(https:\/\/[^/]+\/)?\/?repos\/[^/]+\/[^/]+\/merges$/)) return ask('gh api branch merge');
     const ep = endpoint(/repos\/.*\/(actions\/secrets|collaborators|branches\/.*\/protection)/);
@@ -311,7 +321,7 @@ function segmentRule(prog, args, ctx, seg, prevSeg) {
   const [a, b, c] = nf;
   switch (prog) {
     case 'git': return gitRule(args, ctx);
-    case 'gh': return ghRule(args, seg);
+    case 'gh': return ghRule(args, ctx, seg, prevSeg);
     case 'terraform': case 'tofu':
       if (['apply', 'destroy', 'import'].includes(a) || (a === 'state' && b === 'rm')) return ask(`${prog} ${a}`);
       return null;
@@ -366,7 +376,7 @@ function segmentRule(prog, args, ctx, seg, prevSeg) {
     default: break;
   }
   if (DB_CLIENTS.has(prog)) {
-    const stdin = [seg.heredoc, seg.sep === '|' && prevSeg && ['echo', 'printf', 'cat'].includes(base(prevSeg.words[0] ?? '')) ? prevSeg.words.slice(1).join(' ') : ''].join('\n');
+    const stdin = [seg.heredoc, pipedText(seg, prevSeg)].join('\n');
     const why = dbSqlRule(args.join(' ') + '\n' + stdin);
     return why ? ask(`${prog}: ${why}`) : null;
   }
@@ -472,15 +482,14 @@ export function commandOf(input) {
   return Array.isArray(c) ? c.join(' ') : typeof c === 'string' ? c : null;
 }
 
-// Quote-aware split into { words, sep }: `sep` is what came before the segment ('' first, else && || | & ;).
-// `tail` is a separator left at the end. A command that cannot be parsed falls back to a plain split.
+// Quote-aware split into { words, sep, end }: what came before the segment ('' first, else && || | & ;) and after it.
+// `subs` holds the text of each $(...). A command that cannot be parsed falls back to a plain split.
 export function shellParts(command) {
   try {
-    const { segs, tail } = tokenize(extractHeredocs(String(command ?? '')).text);
-    return { segs, tail };
+    return tokenize(extractHeredocs(String(command ?? '')).text);
   } catch {
     const segs = String(command ?? '').split(/&&|\|\||;|\n|\|/).map((x) => x.trim()).filter(Boolean).map((x) => ({ words: x.split(/\s+/), sep: ';' }));
-    return { segs, tail: '' };
+    return { segs, subs: [] };
   }
 }
 // The same split as strings (used by the eval grader).
