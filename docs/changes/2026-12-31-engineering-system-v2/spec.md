@@ -30,8 +30,8 @@ v2 improves the existing system. It is not a new platform.
 - [x] **C7** `README.md` and `adapters/CAPABILITIES.md` call a control "enforced" only where a live block is recorded. An agent review that did not run shows as skipped in the PR's check list. — documents read against `adapters/`; on PR #4 the `agent-review` run ended as `skipped`
 
 ### Projects run released versions (phase 2)
-- [ ] **C8** Switching a temporary home from one release to a newer one and back, both times with the newer installer, leaves every hook, rule import and skill link present exactly once, and none pointing at a missing file.
-- [ ] **C9** After a release install, an edit in the development checkout changes nothing that a project loads.
+- [x] **C8** Switching a temporary home from one release to a newer one and back, both times with the newer installer, leaves every hook, rule import and skill link present exactly once, and none pointing at a missing file. — `scripts/release.test.mjs`, and a rehearsal with this repo's real `v1.0.0` and a stand-in `v1.1.0`, for all seven agents
+- [x] **C9** After a release install, an edit in the development checkout changes nothing that a project loads. — `scripts/release.test.mjs`, in a temporary home. A skills path the owner wrote into OpenCode's own config is reported, not changed
 
 ### Attention goes to decisions (phase 3)
 - [ ] **C10** The rules page asks risk, uncertainty and coordination as separate questions, ties approval to the decision, and ranks project rules. It is no longer than before (9,646 bytes at `a796df7`).

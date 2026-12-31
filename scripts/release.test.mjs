@@ -180,7 +180,7 @@ test('an older installer does not switch a newer release', () => {
   ok(install(up, h, '--release', 'latest', '--apply'));
   git(up, 'checkout', '-q', 'v1.8.0');
   const r = install(up, h, '--release', 'v1.8.0', '--apply');
-  assert.equal(r.status, 1); assert.match(r.stderr, new RegExp(`node ${rel}/scripts/install\\.mjs --release v1\\.8\\.0`));
+  assert.equal(r.status, 1); assert.ok(r.stderr.includes(`node '${rel}/scripts/install.mjs' '--release' 'v1.8.0' '--apply' '--home' '${h}'`), r.stderr);
   assertOnly(h, rel, '1.10.0');
 });
 test('a failed download leaves nothing behind, and a damaged release folder never touches a repo around it', () => {
@@ -198,4 +198,44 @@ test('a home reached through a link passes its own check', () => {
   const up = upstream(), h = home(), link = h + '-link'; fs.symlinkSync(h, link);
   ok(install(up, link, '--release', 'latest', '--apply'));
   ok(install(relDir(h), link, '--check'));
+});
+
+test('undo keeps a skill whose move to the backup failed', () => {
+  const up = upstream(), h = home(), skill = path.join(h, '.claude/skills/gstack-mine/SKILL.md');
+  write(skill, 'mine');
+  fs.chmodSync(path.dirname(path.dirname(skill)), 0o555); // the move cannot take it away
+  assert.notEqual(install(up, h, '--apply').status, 0);
+  fs.chmodSync(path.dirname(path.dirname(skill)), 0o755);
+  install(up, h, 'uninstall', '--apply');
+  assert.equal(read(skill), 'mine');
+  // A manifest from an older installer may list a move that never happened.
+  const b = path.join(h, '.engineering-system-backup/2020-01-01T00-00-00-000Z');
+  write(path.join(b, 'manifest.json'), JSON.stringify({ created: [], backedUp: [], createdDirs: [], moved: [{ from: '.claude/skills/gstack-mine', to: 'gone' }] }));
+  ok(install(up, h, 'uninstall', '--apply'));
+  assert.equal(read(skill), 'mine');
+});
+test('a hook still running from another copy is reported', () => {
+  const up = upstream(), h = home(), f = path.join(h, '.claude/settings.json');
+  write(path.join(up, 'hooks/retired.mjs'), '');
+  write(f, JSON.stringify({ hooks: { Stop: [{ hooks: [{ type: 'command', command: `node ${up}/hooks/retired.mjs` }] }] } }));
+  assert.match(ok(install(up, h, '--release', 'latest', '--apply')).stdout, /CHANGE BY HAND.*settings\.json.*retired\.mjs/);
+  const c = install(relDir(h), h, '--check');
+  assert.equal(c.status, 1); assert.match(c.stdout, /ISSUE.*settings\.json.*retired\.mjs/);
+});
+test('an agent with its own rules file but our hooks stops the switch', () => {
+  const up = upstream(), h = home(), rel = relDir(h);
+  ok(install(up, h, '--release', 'latest', '--apply'));
+  fs.rmSync(path.join(h, '.codex/AGENTS.md')); write(path.join(h, '.codex/AGENTS.md'), 'my own rules');
+  const r = install(rel, h, '--release', 'v1.8.0', '--apply');
+  assert.equal(r.status, 1); assert.match(r.stderr, /codex/); assert.equal(read(path.join(rel, 'VERSION')).trim(), '1.10.0');
+  ok(install(rel, h, '--release', 'v1.8.0', '--agent', 'codex', '--apply')); assertOnly(h, rel, '1.8.0');
+});
+test('hooks of an unexpected shape are left alone and reported', () => {
+  const up = upstream();
+  for (const hooks of [[], { Stop: { mine: 1 } }]) {
+    const h = home(), f = path.join(h, '.claude/settings.json'), text = JSON.stringify({ hooks });
+    write(f, text);
+    assert.equal(install(up, h, '--apply').status, 1); assert.equal(read(f), text);
+    assert.equal(install(up, h, '--check').status, 1);
+  }
 });

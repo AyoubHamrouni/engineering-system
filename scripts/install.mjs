@@ -55,7 +55,7 @@ function runUninstall() {
       if (lst(src).isSymbolicLink()) fs.symlinkSync(fs.readlinkSync(src), dst); // cpSync fails on a dangling link
       else fs.cpSync(src, dst, { recursive: true, verbatimSymlinks: true, preserveTimestamps: true });
     });
-    for (const { from, to } of m.moved) act(`move back ${from}`, () => { fs.mkdirSync(path.dirname(path.join(HOME, from)), { recursive: true }); fs.rmSync(path.join(HOME, from), { recursive: true, force: true }); fs.renameSync(path.join(dir, 'moved', to), path.join(HOME, from)); });
+    for (const { from, to } of m.moved) if (!lst(path.join(dir, 'moved', to))) console.log(`  leave ${from}: the backup has no copy of it`); else act(`move back ${from}`, () => { fs.mkdirSync(path.dirname(path.join(HOME, from)), { recursive: true }); fs.rmSync(path.join(HOME, from), { recursive: true, force: true }); fs.renameSync(path.join(dir, 'moved', to), path.join(HOME, from)); });
     for (const d of [...m.createdDirs].reverse()) act(`remove empty dir ${d}`, () => { try { fs.rmdirSync(path.join(HOME, d)); } catch { /* not empty: leave */ } });
     // Keep the backup (never delete owner data) but mark it so a later uninstall skips it.
     if (apply) fs.renameSync(dir, path.join(BACKUP_ROOT, `restored-${stamp}`));
@@ -97,6 +97,19 @@ function installedAgents() {
   return ALL.filter((a) => (a === 'claude-code' ? md.split('\n').some(importRoot) : a === 'cursor' ? shared && fs.existsSync(path.join(HOME, '.cursor')) : ownerOf(linkOf(path.join(HOME, rules[a])), IMPORT)));
 }
 
+const HOOK_FILES = { 'claude-code': '.claude/settings.json', codex: '.codex/hooks.json', devin: '.config/devin/config.json' };
+function hookCommands(file) {
+  let hooks; try { hooks = JSON.parse(fs.readFileSync(path.join(HOME, file), 'utf8')).hooks; } catch { return []; }
+  return Object.values(hooks ?? {}).flatMap((groups) => (Array.isArray(groups) ? groups : [])).flatMap((g) => (Array.isArray(g?.hooks) ? g.hooks : []));
+}
+// Agents that load our hooks or skills although their rules file is the owner's own, so installedAgents() cannot see them.
+function missedAgents(covered) {
+  const skills = { '.claude/skills': ['claude-code'], '.gemini/config/skills': ['antigravity'], '.agents/skills': ['codex', 'pi', 'devin', 'cursor'], '.config/opencode/skills': ['opencode'] };
+  const byHook = Object.keys(HOOK_FILES).filter((a) => !covered.includes(a) && hookCommands(HOOK_FILES[a]).some(hookRoot));
+  const bySkill = Object.entries(skills).filter(([d, as]) => !as.some((a) => covered.includes(a) || byHook.includes(a)) && list(path.join(HOME, d)).some((n) => ownerOf(linkOf(path.join(HOME, d, n)), 'skills/[^/]+'))).map(([, as]) => as[0]);
+  return [...new Set([...byHook, ...bySkill])];
+}
+
 // ---------- release ----------
 // Agents run from a separate clone, so an unfinished edit in a development checkout never reaches them. Its path stays
 // the same across releases, so links and hook commands do too.
@@ -125,11 +138,13 @@ function useRelease(wanted) {
   const tag = wanted === 'latest' ? tags.reduce((a, b) => (!a || isNewer(b.slice(1), a.slice(1)) ? b : a), null) : wanted;
   if (!tag || !tags.includes(tag)) fail(`no release ${wanted} at ${url}`);
   const mine = localVersion(ROOT);
-  if (exists && isNewer(localVersion(dir), mine)) fail(`the installed release v${localVersion(dir)} is newer than this installer (v${mine}). Run: node ${dir}/scripts/install.mjs --release ${wanted}${apply ? ' --apply' : ''}`);
+  if (exists && isNewer(localVersion(dir), mine)) fail(`the installed release v${localVersion(dir)} is newer than this installer (v${mine}). Run: node ${[path.join(dir, 'scripts/install.mjs'), ...argv].map((a) => `'${a.replaceAll("'", `'\\''`)}'`).join(' ')}`);
   if (exists && git('-C', dir, 'status', '--porcelain')) fail(`${dir} has local changes. Releases are not edited: move your edits elsewhere. If you made none, an earlier run was interrupted: move the folder away and run this again.`);
   // Every installed agent shares the folder, so all of them move, not only the named ones.
   const installed = installedAgents(), named = argv.includes('--agent') || !installed.length ? agents : [];
   agents = ALL.filter((a) => installed.includes(a) || named.includes(a));
+  const missed = missedAgents(agents);
+  if (missed.length) fail(`${missed.join(', ')} still uses this system's hooks or skills, but its rules file is not ours, so it was not named. Add --agent ${missed.join(',')} to move it too (this replaces its rules file, with a backup).`);
   console.log(`Release ${tag} -> ${dir}   (now: ${exists ? 'v' + localVersion(dir) : 'none'})`);
   if (!apply) { console.log(`Agents: ${agents.join(', ')}\nDry run. Nothing was downloaded or changed. Re-run with --apply.`); process.exit(0); }
   if (!exists) {
@@ -140,6 +155,7 @@ function useRelease(wanted) {
     git('clone', '-q', '--no-local', '--no-checkout', '--', url, part);
     git('-C', part, 'checkout', '-q', '--detach', `refs/tags/${tag}`);
     fs.renameSync(part, dir);
+    for (const n of list(path.dirname(dir))) if (n.startsWith('release-part-')) fs.rmSync(path.join(path.dirname(dir), n), { recursive: true, force: true }); // from a killed run
   } else {
     git('-C', dir, 'fetch', '-q', 'origin', `refs/tags/${tag}:refs/tags/${tag}`); // fails when a published tag was moved
     git('-C', dir, 'checkout', '-q', '--detach', `refs/tags/${tag}`);
@@ -280,6 +296,11 @@ const strayFolders = agents.includes('opencode') ? ['opencode.jsonc', 'opencode.
   let text = ''; try { text = fs.readFileSync(path.join(HOME, '.config/opencode', f), 'utf8'); } catch { return []; }
   return [...text.matchAll(/"(\/[^"\n]+)\/skills\/?"/g)].filter((m) => m[1] !== ROOT && isSystemRoot(m[1])).map((m) => ({ file: `.config/opencode/${f}`, detail: `loads skills from another copy: ${m[1]}/skills (change it to ${ROOT}/skills)` }));
 }) : [];
+// A hook in another copy that the copy does not install may be the owner's, so it is kept and reported.
+const strayHooks = agents.filter((a) => HOOK_FILES[a]).flatMap((a) => hookCommands(HOOK_FILES[a]).filter((h) => {
+  const root = typeof h?.command === 'string' && h.command.startsWith('node ') ? ownerOf(h.command.slice(5), HOOK) : null;
+  return root && root !== ROOT && !hookRoot(h);
+}).map((h) => ({ agent: a, file: HOOK_FILES[a], detail: `runs a hook from another copy: ${h.command} (delete the entry, or move the file elsewhere if it is yours)` })));
 
 // ---------- check ----------
 if (check) await runCheck();
@@ -327,10 +348,18 @@ function mergeHookEntries(hooks, ours, removed = []) {
   return changed;
 }
 
+// The parsed settings, or null when our hooks cannot be merged into them without losing what is there.
+function readSettings(op) {
+  if (!lst(op.path)) return { hooks: {} };
+  const isMap = (x) => typeof x === 'object' && x !== null && !Array.isArray(x);
+  let cur; try { cur = JSON.parse(fs.readFileSync(op.path, 'utf8')); } catch { return null; }
+  if (!isMap(cur) || !isMap(cur.hooks ??= {})) return null;
+  return Object.keys(op.hooks).every((ev) => Array.isArray(cur.hooks[ev] ?? [])) ? cur : null;
+}
+
 function hookCountToAdd(op) {
-  let cur = {};
-  if (lst(op.path)) { try { cur = JSON.parse(fs.readFileSync(op.path, 'utf8')); } catch { return 'invalid JSON'; } }
-  return mergeHookEntries(cur.hooks ?? {}, op.hooks);
+  const cur = readSettings(op);
+  return cur ? mergeHookEntries(cur.hooks, op.hooks) : 'unreadable';
 }
 
 async function runCheck() {
@@ -343,6 +372,7 @@ async function runCheck() {
   let issues = 0;
   const issue = (agent, label, detail) => { issues++; add(agent, false, label, detail); };
   for (const s of strayFolders) issue('opencode', s.file, s.detail);
+  for (const s of strayHooks) issue(s.agent, s.file, s.detail);
   for (const m of moves) issue(agentOf(path.join(HOME, m.dir, m.name)), `${m.dir}/${m.name}`, `${m.why} (would move to backup)`);
   for (const op of ops) {
     const p = op.path, r = rel(p), cur = lst(p), agent = agentOf(p), seenPath = p;
@@ -366,7 +396,7 @@ async function runCheck() {
       else issue(agent, r, found.length ? 'imports the rules from another copy, or twice' : 'missing import line');
     } else if (op.kind === 'merge-hooks') {
       const n = hookCountToAdd(op);
-      if (n === 'invalid JSON') issue(agent, r, 'invalid JSON');
+      if (n === 'unreadable') issue(agent, r, 'not valid JSON, or its hooks have an unexpected shape');
       else if (n) issue(agent, r, `${n} hook entr${n > 1 ? 'ies' : 'y'} missing or duplicated`);
       else add(agent, true, r, 'hooks present');
     }
@@ -457,8 +487,8 @@ if (moves.length) {
   for (const m of moves) {
     const from = path.join(HOME, m.dir, m.name);
     const to = `${m.dir.replace(/\//g, '_')}__${m.name}`;
-    manifest.moved.push({ from: rel(from), to });
     if (apply) { fs.mkdirSync(path.join(BDIR, 'moved'), { recursive: true }); fs.renameSync(from, path.join(BDIR, 'moved', to)); }
+    manifest.moved.push({ from: rel(from), to }); // only once moved: undo clears `from` before bringing the copy back
   }
 }
 
@@ -491,9 +521,9 @@ for (const op of ops) {
       fs.writeFileSync(p, lines.map((l, i) => (i === first ? op.line : l)).filter((l, i) => i === first || !importRoot(lines[i])).join('\n'));
     } else if (apply) fs.writeFileSync(p, text ? text.replace(/\n*$/, '\n\n') + op.line + '\n' : op.line + '\n');
   } else if (op.kind === 'merge-hooks') {
-    let cur = {};
-    if (lst(p)) { try { cur = JSON.parse(fs.readFileSync(p, 'utf8')); } catch { skipped.push(rel(p)); say(`  SKIP    ${rel(p)}: not valid JSON, left untouched`); continue; } }
-    const removed = [], changes = mergeHookEntries(cur.hooks ??= {}, op.hooks, removed);
+    const cur = readSettings(op);
+    if (!cur) { skipped.push(rel(p)); say(`  SKIP    ${rel(p)}: not valid JSON, or its hooks have an unexpected shape. Left untouched`); continue; }
+    const removed = [], changes = mergeHookEntries(cur.hooks, op.hooks, removed);
     if (!changes) { say(`  ok      ${rel(p)} (hooks present)`); continue; }
     for (const c of removed) say(`  remove hook ${rel(p)}: ${c}`);
     say(`  merge   ${rel(p)}: ${changes} hook change${changes > 1 ? 's' : ''}${lst(p) ? '   (existing backed up)' : ''}`);
@@ -502,7 +532,7 @@ for (const op of ops) {
   }
 }
 
-for (const s of strayFolders) say(`  CHANGE BY HAND  ${s.file} ${s.detail}`);
+for (const s of [...strayFolders, ...strayHooks]) say(`  CHANGE BY HAND  ${s.file} ${s.detail}`);
 
 if (writeManifest()) say(`\nBackup: ${BDIR}`);
 if (!apply) say('\nDry run only. Re-run with --apply to make these changes. Undo with: install.mjs uninstall --apply');
@@ -520,7 +550,7 @@ const next = {
 };
 for (const a of agents) say('  - ' + next[a]);
 if (skipped.length) {
-  console.error(`\nNOT DONE: ${skipped.join(', ')} is not valid JSON, so its hooks were not changed. Fix the file and run this again.`);
+  console.error(`\nNOT DONE: ${skipped.join(', ')} is not valid JSON or its hooks have an unexpected shape, so its hooks were not changed. Fix the file and run this again.`);
   process.exitCode = 1;
 }
 if (agents.includes('claude-code') && (agents.includes('opencode') || agents.length > 1))

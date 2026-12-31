@@ -63,6 +63,10 @@ In every slice, the new test fails first.
     - Remove the local `post-merge` hook that reinstalls from the development checkout. It would undo the switch.
     - Tag straight after the merge: the update notice reads `VERSION` on `main`, so until the tag exists it announces a release nobody can install. No command moves a published tag.
 
+**Status, 2026-12-31:** slice 11 is built, and C8 and C9 are ticked from temporary homes. The tag and the real install in slice 12 wait for the owner's yes.
+
+**Code review:** one fresh reviewer of the same vendor, two rounds. Round one: 11 findings. Round two: one regression and five smaller gaps. All fixed, most with a test that failed first; the round-two fixes were not reviewed again. The second-vendor review did not run, because the Codex sign-in has expired.
+
 ## Phase 3: attention model
 
 13. The playbook stops promising an engine (S) — check: `PLAYBOOK.md` sections 1 and 9 agree with decision 003, which becomes accepted — blocked by: 10 — closes: decision 1
