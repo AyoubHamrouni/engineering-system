@@ -102,7 +102,7 @@ test('a hidden failure past the cut in a long output is read from the saved file
   assert.ok(verified(long('ℹ fail 0\nfinished\n')));
 });
 test('setup, listing and dry runs are not checks', () => {
-  for (const c of ['python -m pip install pytest', 'npx playwright install', 'npm --prefix app install jest', 'yarn workspace web add vitest', 'npm ls jest', 'docker logs test-db', 'docker compose logs test', 'make -n test', 'pytest --collect-only', './build/server', '/home/x/test/app/start.sh', 'conda install pytest'])
+  for (const c of ['python -m pip install pytest', 'npx playwright install', 'npm --prefix app install jest', 'yarn workspace web add vitest', 'npm ls jest', 'docker logs test-db', 'docker compose logs test', 'make -n test', 'pytest --collect-only', './build/server', '/srv/test/app/start.sh', 'conda install pytest'])
     assert.ok(!verified(bash(c)), c);
 });
 test('more runners and repo scripts count', () => {
