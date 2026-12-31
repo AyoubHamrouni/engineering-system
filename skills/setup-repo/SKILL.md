@@ -28,7 +28,7 @@ Prevents:
 6. **Security products:** record the product purpose, the authorized-use statement and the local lab targets used for testing, so agents neither refuse legitimate work nor touch real systems (`build-security-tooling`).
 7. **AI products:** record the eval command, the eval-set location and the model configuration file (`build-ai-feature`).
 8. **Set the bar once, with numbers.** Measure where the repo is today (coverage, lint warnings, type errors, bundle or response size) and record each as a floor in the repo's AGENTS.md. A floor only moves toward better; lowering one is an owner decision. Where the repo's linter allows it, ban new suppressions in code.
-9. **Prove each command runs.** Run the whole path once: start, health check, drive one feature, capture evidence, clean up, confirm the evidence remains. Fix the skill until it passes.
+9. **Prove each command runs.** Run the whole path once from a fresh clone outside the repo folder (a worktree inside it borrows the main checkout's dependencies, build output and ignored files): start, health check, drive one feature, capture evidence, clean up, confirm the evidence remains. Fix the skill until it passes.
 
 10. **Review policy:** create `REVIEW.md` from `review-policy.md` in this folder.
 11. **Project hooks:** create `.agent-protected-paths` and, if wanted, a formatter hook, per `project-hooks.md`.

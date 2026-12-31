@@ -27,12 +27,12 @@ function boundedText(text) {
 
 // Returns up to `max` skill names. A skill is hinted when any strong pattern matches or 2+ weak patterns match.
 // Ranked by score (strong = 2, weak = 1); ties keep file order. Skips slash commands, tiny prompts,
-// informational questions and session-continuation summaries. Long briefs use a bounded sample.
+// informational questions, session-continuation summaries and background-task notifications. Long briefs use a bounded sample.
 export function matchHints(prompt, hints, max = 2) {
   if (typeof prompt !== 'string') return [];
   const text = prompt.trim();
   const words = text.split(/\s+/).filter(Boolean).length;
-  if (text.startsWith('/') || words < 4 || INFO_PROMPT.test(text) || /^This session is being continued/i.test(text)) return [];
+  if (text.startsWith('/') || words < 4 || INFO_PROMPT.test(text) || /^(?:This session is being continued|<task-notification>)/i.test(text)) return [];
   const sample = boundedText(text);
   const table = hints ? load(hints) : (compiled ??= load(JSON.parse(fs.readFileSync(HINTS_PATH, 'utf8'))));
   const ranked = table

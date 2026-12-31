@@ -264,3 +264,26 @@ test('installing opencode with another agent prunes its own system skill links, 
   assert.ok(real(path.join(h, '.config/opencode/skills/my-own'))?.isDirectory());
   assert.ok(real(path.join(h, '.claude/skills/write-spec'))?.isSymbolicLink());
 });
+
+test('an upgraded hook group replaces its older copy and keeps the owner hooks', () => {
+  const h = fs.mkdtempSync(path.join(os.tmpdir(), 'es-hooks-'));
+  const file = path.join(h, '.claude/settings.json');
+  const hint = { type: 'command', command: `node ${path.join(ROOT, 'hooks/skill-hint.mjs')}` };
+  const mine = { type: 'command', command: 'echo mine' };
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [hint, mine] }] } }));
+  const install = (...args) => run(h, '--agent', 'claude-code', ...args);
+  const count = () => { const t = fs.readFileSync(file, 'utf8'); return [t.split('skill-hint.mjs').length - 1, t.split('echo mine').length - 1]; };
+  install('--apply');
+  assert.deepEqual(count(), [1, 1]);
+  const before = fs.readFileSync(file, 'utf8');
+  install('--apply');
+  assert.equal(fs.readFileSync(file, 'utf8'), before);
+  const doubled = JSON.parse(before);
+  doubled.hooks.UserPromptSubmit.push({ hooks: [hint] });
+  fs.writeFileSync(file, JSON.stringify(doubled));
+  assert.match(install('--check').stdout, /settings\.json.*hook entr/);
+  install('--apply');
+  assert.deepEqual(count(), [1, 1]);
+  fs.rmSync(h, { recursive: true, force: true });
+});
