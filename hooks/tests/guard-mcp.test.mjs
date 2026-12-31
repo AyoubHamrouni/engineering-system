@@ -29,7 +29,7 @@ test('file writes ask on a protected or unnamed branch only', () => {
   }
 });
 test('the installed matcher selects exactly the tools the guard knows', () => {
-  const re = new RegExp(`^(?:${MCP_MATCHER})$`);
+  const re = new RegExp(MCP_MATCHER); // Claude Code reads it as an unanchored JavaScript regular expression
   for (const s of SERVERS) assert.ok(re.test(`mcp__${s}__merge_pull_request`), s);
   for (const n of ['mcp__github__list_pull_requests', 'mcp__github__send_message_draft', 'Bash', 'merge_pull_request']) assert.ok(!re.test(n), n);
   const settings = JSON.parse(fs.readFileSync(path.join(path.dirname(HOOK), '../adapters/claude-code/settings.hooks.json'), 'utf8'));

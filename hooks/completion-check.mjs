@@ -48,7 +48,7 @@ function outcomes(e, checks) {
     const c = b?.type === 'tool_result' && checks.get(b.tool_use_id);
     if (!c) continue;
     const meta = e.toolUseResult ?? {};
-    if (meta.backgroundTaskId) continue;
+    if (meta.backgroundTaskId) { c.task = meta.backgroundTaskId; continue; }
     const text = typeof b.content === 'string' ? b.content : (b.content ?? []).map((x) => x?.text ?? '').join('\n');
     out.push({ id: b.tool_use_id, passed: () => !(b.is_error || meta.interrupted || meta.hiddenRunFailure || (c.hidden && reportsFailure(`${meta.stdout ?? ''}\n${text}`, c.command))) });
   }
@@ -69,7 +69,7 @@ function outcomes(e, checks) {
   return out;
 }
 
-async function needsVerification(file, sessionId) {
+async function needsVerification(file, sessionId, running) {
   let edited = false, unchecked = false; // unchecked: the last edit has no check after it
   let outcome = null; // of `latest`, once known
   let latest = null; // the newest check since the last edit; only its outcome counts
@@ -92,7 +92,9 @@ async function needsVerification(file, sessionId) {
     }
     for (const o of outcomes(e, checks)) if (o.id === latest) outcome = o;
   }
-  const pending = edited && (unchecked || (latest !== null && !outcome?.passed()));
+  // A check still running in the background is not a claim to be done: the hook runs again when it ends.
+  const waiting = latest !== null && !outcome && running.has(checks.get(latest).task);
+  const pending = edited && !waiting && (unchecked || (latest !== null && !outcome?.passed()));
   return { pending, specs, suppressed };
 }
 
@@ -103,7 +105,7 @@ process.stdin.on('end', async () => {
   try {
     const input = JSON.parse(data);
     if (input.stop_hook_active || !input.transcript_path) return;
-    const { pending, specs, suppressed } = await needsVerification(input.transcript_path, input.session_id);
+    const { pending, specs, suppressed } = await needsVerification(input.transcript_path, input.session_id, new Set((input.background_tasks ?? []).map((t) => t.id)));
     const reasons = [];
     for (const [p, cwd] of specs) {
       let text; try { text = fs.readFileSync(path.resolve(cwd ?? input.cwd ?? '.', p), 'utf8'); } catch { continue; }

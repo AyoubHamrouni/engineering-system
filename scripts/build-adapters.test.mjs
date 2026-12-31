@@ -13,6 +13,8 @@ test('stale generated openai.yaml is reported by --check and pruned by a build',
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'adapters-'));
   fs.mkdirSync(path.join(root, 'scripts'), { recursive: true });
   fs.copyFileSync(SRC, path.join(root, 'scripts/build-adapters.mjs'));
+  fs.mkdirSync(path.join(root, 'hooks'));
+  fs.copyFileSync(fileURLToPath(new URL('../hooks/guard-core.mjs', import.meta.url)), path.join(root, 'hooks/guard-core.mjs'));
   const writeSkill = (name, fm) => {
     fs.mkdirSync(path.join(root, 'skills', name), { recursive: true });
     fs.writeFileSync(path.join(root, 'skills', name, 'SKILL.md'), `---\nname: ${name}\ndescription: d\n${fm}---\n# x\n`);

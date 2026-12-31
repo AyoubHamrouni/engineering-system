@@ -449,7 +449,7 @@ const MCP_ASK = {
 };
 const MCP_WRITE = new Set(['push_files', 'create_or_update_file', 'delete_file']);
 const LOCAL_SERVERS = new Set(['ccd_session_mgmt']); // the desktop app's own: messages go to the owner's other sessions
-export const MCP_MATCHER = `mcp__.*__(${[...Object.values(MCP_ASK).flat(), ...MCP_WRITE].join('|')})`;
+export const MCP_MATCHER = `mcp__.*__(${[...Object.values(MCP_ASK).flat(), ...MCP_WRITE].join('|')})$`;
 
 export function classifyMcp(name, input) {
   const cut = String(name).lastIndexOf('__');

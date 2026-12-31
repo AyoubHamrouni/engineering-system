@@ -55,7 +55,11 @@ test('a failure the exit code hides is read from the output', () => {
 });
 test('a background run counts when it finishes, by its start time', () => {
   const start = [started('npm test', 'bg1'), result('bg1', 'Command running in background with ID: b1. Output is being written to: /x', { meta: { backgroundTaskId: 'b1' } })];
-  assert.ok(!verified(...start), 'still running');
+  assert.ok(!verified(...start), 'not running, and it never reported back');
+  const waiting = (id, ...lines) => run([edit(), ...start, ...lines], { background_tasks: [{ id, type: 'shell', status: 'running' }] });
+  assert.equal(waiting('b1'), null, 'still running: the hook runs again when it ends');
+  assert.equal(waiting('other')?.decision, 'block', 'some other task is running');
+  assert.equal(waiting('b1', edit())?.decision, 'block', 'edited after it started');
   assert.ok(verified(...start, finished('bg1', 'completed', 'completed (exit code 0)')));
   const note = JSON.parse(finished('bg1', 'completed', 'completed (exit code 0)')).message.content;
   for (const e of [{ type: 'queue-operation', content: note }, { type: 'attachment', attachment: { type: 'queued_command', prompt: note } }, { type: 'user', message: { role: 'user', content: [{ type: 'text', text: note }] } }])
