@@ -24,9 +24,9 @@ you ask for a task
   bodies only when a task needs them
       │
       ▼
-Hooks enforce the non-negotiables:
-  ask-first commands · protected paths · secrets ·
-  verify-before-done · skill routing hints
+Hooks catch the common slips (Claude Code):
+  ask-first commands and MCP calls · protected paths ·
+  secrets · verify-before-done · skill routing hints
       │
       ▼
 Every claim ships with a verdict:
@@ -115,7 +115,7 @@ Enabling adds symlinks only (excluded from the project's commits via `.git/info/
 | `learn` (`scripts/learn.mjs`) | Learnings ledger: add, list, query, resolve — what agents should remember between sessions |
 | `workspace` (`scripts/workspace.mjs`) | Worktree/branch/stash status and safe sweeps |
 | `usage-report` (`scripts/usage-report.mjs`) | Which skills actually get used, per agent |
-| `second-opinion` (`scripts/second-opinion.mjs`) | Cross-vendor review: hands spec+diff to a different model family's CLI (codex/gemini/opencode), saves findings |
+| `second-opinion` (`scripts/second-opinion.mjs`) | Cross-vendor review of the repo you run it in: hands spec+diff to a different model family's CLI (codex/gemini/opencode), saves findings. Installed as `~/.engineering-system/bin/second-opinion` |
 
 ## Install details
 
@@ -130,7 +130,7 @@ node scripts/install.mjs uninstall --apply         # restore latest backup
 node scripts/ci-local.mjs                          # lint + adapters + playbook + tests
 ```
 
-- **Agents:** `claude-code` + `codex` (default, full hooks), `opencode` (V2 plugin), `devin` (rules + skills + update hook), `pi`, `antigravity` and `cursor` (rules/skills per their surfaces). Desktop apps ride along: the Claude desktop Code tab shares `~/.claude`, Antigravity desktop shares `~/.gemini`, Cursor desktop reads `~/.agents/skills`. See `adapters/CAPABILITIES.md` for the verified matrix.
+- **Agents:** `claude-code` (default, hooks) + `codex` (default; its hooks are installed but not yet seen to run), `opencode` (V2 plugin), `devin` (rules + skills + update hook), `pi`, `antigravity` and `cursor` (rules/skills per their surfaces). Desktop apps ride along: the Claude desktop Code tab shares `~/.claude`, Antigravity desktop shares `~/.gemini`, Cursor desktop reads `~/.agents/skills`. See `adapters/CAPABILITIES.md` for the verified matrix.
 - **Updating:** the repo carries a `VERSION` file and every release is a git tag. Agents with a prompt hook (Claude Code, Codex, OpenCode, Devin) get a one-line "update available" notice at most once per release — it compares your checkout against `VERSION` on the default branch, cached for 24h, and fails open offline. Everyone else runs `install.mjs --check`, which prints the installed vs. remote version. Update = `git pull` in the repo, then re-run `install.mjs --apply`.
 - **Conflicts:** `--disable-conflicting` backs up skills that would collide — including anything `gstack`-tagged, which is removed by default (`--keep-gstack` opts out). Nothing is deleted; everything lands in the backup folder.
 - **Requirements:** Node.js 22+; Chrome/Chromium only if you use the `browser-qa`/`web-design` packs (`ES_BROWSER=/path/to/chrome` overrides discovery).

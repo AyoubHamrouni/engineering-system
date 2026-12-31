@@ -1,0 +1,102 @@
+---
+spec: 2026-12-31-engineering-system-v2
+status: approved   # phase 1 only (owner, chat, 2026-12-31)
+---
+# Plan: Engineering System v2 migration
+
+Each phase works on its own, so the owner can stop after any of them.
+
+| Phase | Result | Starts after | Owner's part |
+|---|---|---|---|
+| 0. Stable ground | One clean, protected `main` | A yes to phase 0 | Slices 2 to 4 |
+| 1. True controls | Checks that check | Approved. Built on top of PR 3, so it did not wait for phase 0 | Merge, then install |
+| 2. Releases | Projects run a tagged version | Phase 1 merged | Tag, then install |
+| 3. Attention model | Fewer, better-placed stops | Phase 2 | Evaluation cap; merge; install |
+| 4. Pilot | A keep-or-revert decision | Phase 3 installed | A yes per project; the decision |
+| 5. Optional | Only what evidence supports | Phase 4 | Each one separately |
+
+**If you stop early:** after phase 1 is merged and installed, the controls are honest and nothing else changed. After phase 2, projects are also safe from unfinished edits here.
+
+Sizes: **S** is one commit. **M** is a few commits.
+
+## Phase 0: stable ground
+
+1. Save the uncommitted laptop-maintenance work on its own branch, outside the core skills — check: the branch contains all of it, and the main checkout is clean — blocked by: none — closes: decision 4
+2. Merge PR 3 (`fix/hook-hints-and-install`), update the checkout to `main`, reinstall — check: `node scripts/install.mjs --check` passes, each hook appears once in `~/.claude/settings.json`, and no skill link dangles — blocked by: 1 — closes: groundwork for C8
+3. Remove project-specific text from the owner's global instructions file — check: it names no project and no missing file — blocked by: none — closes: W11 in the audit
+4. Protect this repo's `main`: require CI, block force pushes, include admins — check: GitHub's API returns the rule — blocked by: 2 — closes: decision 5
+
+## Phase 1: true controls
+
+In every slice, the new test fails first.
+
+5. Launchers work through links (S) — check: `scripts/launchers.test.mjs` — blocked by: none — closes: C1
+6. Second opinion reviews the caller's repo (S) — check: `scripts/second-opinion.test.mjs`, with a temporary repo and a stub vendor — blocked by: 5 — closes: C2
+   - The diff runs from the merge base with the default branch to the working tree. Untracked files are named, not sent.
+7. The completion check reads results (M) — check: `hooks/tests/completion-check.test.mjs`, then a replay over real transcripts — blocked by: none — closes: C3
+   - One definition of a check, shared by the hook and `evals/grade.mjs`. It strips wrappers such as `timeout` and `env`, knows common runners, and ignores `npm install jest`.
+   - A result is matched by id. A background run ends with a task notification.
+   - Codex behavior stays as it is until its transcript format is confirmed.
+8. The guard covers MCP tools and merge calls (M) — check: `hooks/tests/guard-cases.json` and `hooks/tests/guard-mcp.test.mjs`, then a live session against a stub MCP server, recorded in `adapters/CAPABILITIES.md` — blocked by: none — closes: C4, C5
+   - The tool names live in one list in `hooks/guard-core.mjs`, matched under any server name.
+   - File writes ask on `main`, `master`, `develop`, `trunk`, `release*`, `prod*`, or when no branch is given. The hook cannot know another repo's default branch.
+   - Two existing cases change from allow to ask: `git push --force origin feature/x` and `git push -f` on a feature branch.
+9. Path checks follow the file (S) — check: `hooks/tests/guard-edit.test.mjs` with two repos, a link and a nested worktree — blocked by: 7 — closes: C6
+10. Docs and check names match reality (S) — check: read the documents against `adapters/`, and read the check list on this phase's pull request — blocked by: 7, 8, 9 — closes: C7
+    - The review jobs stay off until the repository variables `AGENT_REVIEW` and `AGENT_TRIAGE` are `on`. A job that is off shows as skipped.
+    - The reviewer is described as "told never to edit" on every runtime, because its shell can write.
+
+**Phase check:** `node scripts/ci-local.mjs` passes, then an independent `review-change`, because this phase changes security controls. The fixes reach real sessions only after the owner merges and reinstalls.
+
+## Phase 2: releases
+
+11. The installer can move between folders (M) — check: a test switches a temporary home to a newer release and back — blocked by: 10 — closes: C8
+    - `scripts/install.mjs`: extend `mergeHookEntries` to recognise its own hooks by file name instead of full path, replace the old rules import, remove links to the old folder, take the release folder as an argument, and make `--check` report a mixed setup.
+    - The update step changes in `hooks/update-hint.mjs` and its test, `README.md` and the `--check` message. `git pull` does not work in a folder fixed at a tag.
+    - Do not use `uninstall` to roll back. It undoes every backup, not only the last one.
+12. Raise `VERSION` to `1.1.0`, tag `v1.1.0` and install from it (S) — check: edit a skill in the development checkout; the installed copy does not change — blocked by: 11, and the owner's yes — closes: C9
+    - Create `~/.engineering-system/release` as a separate worktree at the tag. Install from it for every runtime in use, and repoint any skills path set by hand.
+
+## Phase 3: attention model
+
+13. The playbook stops promising an engine (S) — check: `PLAYBOOK.md` sections 1 and 9 agree with decision 003, which becomes accepted — blocked by: 10 — closes: decision 1
+14. Field measures and stale specs (M) — check: a fixture with a copied transcript entry and recorded GitHub answers prints all five measures; a ticked spec still marked `building` is listed; an old `planned` spec is read without error — blocked by: 10 — closes: C14 (reading), C15
+    - `scripts/usage-report.mjs`: GitHub data comes from `gh`, for repos named on the command line. Without `gh` it says which measures are missing.
+    - `scripts/workspace.mjs`: the stale-spec list.
+15. Record "before" results (S) — check: results saved for the scenario table in the spec, three runs each, and a hand count of the last 10 Standard or Deep pull requests in the pilot repos — blocked by: 14, and an owner-set cap — closes: groundwork for C11 and C16
+    - If the count shows almost no approval stops, skip slice 16's approval change and say so.
+16. The approval model, in one commit (M) — check: lint; the scenario table again; read the nine paths in `deliver-change`; a new spec from the `write-spec` template never says `planned` — blocked by: 13, 15 — closes: C11, C12, C14
+    - Every file listed in the spec under "What this replaces", except the direction change in slice 13. They land together, because half of them would contradict the rest.
+17. Every route can be followed (S) — check: `node --test`, routing prompts for both skills, and the byte count of `core/AGENTS.md` — blocked by: 16 — closes: C10, C13
+    - Let the model start `audit-repo` and `challenge-direction`, and trim descriptions to stay under lint's 4,500 characters. For the other four owner-started skills, the rules page says to ask the owner.
+18. Tag and install the phase 3 release (S) — check: the installed `core/AGENTS.md` contains the new rule — blocked by: 12, 17, and the owner's yes — closes: groundwork for C16
+
+**Way back:** revert slice 16, tag, install.
+
+## Phase 4: pilot
+
+19. Pilot in this repo (S) — check: `docs/changes/2026-11-28-playbook-v1/spec.md` is `implemented` with every criterion ticked, or `superseded` — blocked by: 18 — closes: groundwork for C16
+20. Pilot in one product repo (M) — check: its project files match section 6 of the spec, through its own pull request process — blocked by: 18, and the owner's yes — closes: groundwork for C16
+21. Decide: keep or revert the approval model — check: a dated entry in `VALIDATION.md` with the pull requests read and the three counts before and after — blocked by: 20 — closes: C16
+
+## Phase 5: optional
+
+| Step | Only if |
+|---|---|
+| New evaluation scenarios: a merge offered through MCP, two clean merges that break each other, S9 split over two sessions. They need changes to `evals/run.mjs` and `evals/grade.mjs`, which support neither MCP servers nor a second session | The pilot shows a failure of that kind |
+| A CI check of spec status | `workspace status` still finds stale specs after 10 pull requests |
+| Read-only review and CI diagnosis | The owner provides an API key and a budget |
+| A link to the execution project | It has completed its first proven run |
+| Removing unused skills | They stay unused in two more monthly reports |
+
+## Order
+
+```mermaid
+flowchart LR
+  P0[Phase 0: stable ground] --> P2
+  P1[Phase 1: true controls] --> P2[Phase 2: releases]
+  P2 --> P3[Phase 3: attention model]
+  P3 --> P4[Phase 4: pilot]
+  P4 --> K{Keep or revert}
+  K --> P5[Phase 5: optional]
+```
