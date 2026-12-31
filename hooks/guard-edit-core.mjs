@@ -58,15 +58,17 @@ export function globToRegExp(glob) {
   return new RegExp((anchored ? '^' : '(^|/)') + re + (dirOnly ? '/' : '(/|$)'));
 }
 
+// Every rules file from startDir up to the repo root, so one in a subfolder adds rules and never removes any.
 export function loadProtected(startDir) {
+  const found = [];
   for (let d = path.resolve(startDir || '.'); ; d = path.dirname(d)) {
     const f = path.join(d, PROTECTED_FILE);
     if (fs.existsSync(f)) {
       const rules = fs.readFileSync(f, 'utf8').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'))
         .map((l) => ({ neg: l.startsWith('!'), re: globToRegExp(l.replace(/^!/, '')) }));
-      return { dir: d, rules };
+      found.push({ dir: d, rules });
     }
-    if (fs.existsSync(path.join(d, '.git')) || path.dirname(d) === d) return null;
+    if (fs.existsSync(path.join(d, '.git')) || path.dirname(d) === d) return found;
   }
 }
 
@@ -79,6 +81,15 @@ export function isProtected(filePath, cfg) {
   return hit;
 }
 
+// The path with links resolved, for a file or a link target that may not exist yet.
+function realPath(p, hops = 0) {
+  try { return fs.realpathSync(p); } catch { /* missing, or a link to something missing */ }
+  if (path.dirname(p) === p || hops > 40) return p;
+  const dir = realPath(path.dirname(p), hops + 1);
+  let target; try { target = fs.readlinkSync(p); } catch { return path.join(dir, path.basename(p)); }
+  return realPath(path.resolve(dir, target), hops + 1);
+}
+
 // Returns { decision: 'allow' | 'ask' | 'deny', reason }.
 export function classifyEdit(input) {
   if (!EDIT_TOOL_NAMES.has(input?.tool_name)) return { decision: 'allow' };
@@ -87,7 +98,9 @@ export function classifyEdit(input) {
     const name = findSecret(text, file);
     if (name) return { decision: 'deny', reason: `Blocked: the new content of ${file || 'this edit'} holds what looks like a secret (${name}). Read it from an environment variable or the secret store instead. In a test or fixture file, mark the line with the word fake, example, dummy or test.` };
   }
-  const cfg = loadProtected(input.cwd);
-  if (isProtected(file, cfg)) return { decision: 'ask', reason: `${file} matches ${PROTECTED_FILE} (generated, frozen or infrastructure code). Approve this edit only if the owner asked for a change here.` };
+  // Rules of the repo that holds the file, as named and with links resolved, plus those of the session's folder.
+  const named = path.resolve(input.cwd || '.', file), real = realPath(named);
+  const hit = file && [[named, path.dirname(named)], [real, path.dirname(real)], [named, input.cwd]].some(([p, from]) => loadProtected(from).some((cfg) => isProtected(p, cfg)));
+  if (hit) return { decision: 'ask', reason: `${file} matches ${PROTECTED_FILE} (generated, frozen or infrastructure code). Approve this edit only if the owner asked for a change here.` };
   return { decision: 'allow' };
 }

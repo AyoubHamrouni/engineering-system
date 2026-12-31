@@ -35,7 +35,7 @@ export function check(root = ROOT) {
       if (!existsSync(join(root, t))) errors.push(`path does not exist: ${t}`);
     }
   }
-  for (const h of ['guard-command', 'guard-edit', 'completion-check', 'skill-hint']) {
+  for (const h of ['guard-command', 'guard-mcp', 'guard-edit', 'completion-check', 'skill-hint']) {
     if (text.includes('`' + h + '`') && !existsSync(join(root, 'hooks', h + '.mjs'))) errors.push(`hook missing: hooks/${h}.mjs`);
   }
   if (text.includes('`reviewer` agent') && !existsSync(join(root, 'agents', 'reviewer.md'))) errors.push('agent missing: agents/reviewer.md');

@@ -3,12 +3,14 @@
 // family's CLI and save its findings. Different vendors have different blind
 // spots, so this catches what the author's model family tends to miss.
 //
-//   second-opinion.mjs [--base main] [--spec FILE] [--diff FILE] [--vendor codex|gemini|opencode]
-//                      [--out FILE] [--timeout SEC]
+//   second-opinion.mjs [--base BRANCH] [--spec FILE] [--diff FILE] [--vendor codex|gemini|opencode]
+//                      [--out FILE] [--timeout SEC] [--allow-truncated]
 //
+// Reviews the repo you run it in: everything since it left the default branch, uncommitted edits
+// included. --base HEAD reviews uncommitted edits only. An oversized diff or spec is refused, not cut.
 // Vendor detection order: codex, gemini, opencode — first installed wins,
 // skipping the vendor matching the current agent (CODEX_*/GEMINI_*/OPENCODE_*
-// env). Output lands in .agent-work/second-opinion/ by default. Best-effort:
+// env). Output lands in that repo's .agent-work/second-opinion/ by default. Best-effort:
 // a missing CLI or a failed run exits 1 with a clear message, never hangs.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -16,7 +18,6 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MAX_DIFF = 60_000;
 const MAX_SPEC = 20_000;
 
@@ -57,6 +58,7 @@ export function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--help' || a === '-h') return { help: true };
+    if (a === '--allow-truncated') { opts.allowTruncated = true; continue; }
     if (VAL.has(a)) {
       if (i + 1 >= argv.length) throw new Error(`missing value for ${a}`);
       opts[a.slice(2)] = argv[++i];
@@ -67,17 +69,31 @@ export function parseArgs(argv) {
   return { opts };
 }
 
-function getDiff(opts, cwd) {
-  if (opts.diff) return { text: fs.readFileSync(opts.diff, 'utf8'), source: opts.diff };
-  const base = opts.base || 'HEAD';
-  const range = base === 'HEAD' ? 'HEAD' : `${base}...HEAD`;
-  const r = spawnSync('git', ['diff', range], { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-  if (r.status !== 0) throw new Error(`git diff failed: ${(r.stderr || '').trim()}`);
-  if (!r.stdout.trim()) throw new Error('empty diff — nothing to review');
-  return { text: r.stdout, source: `git diff ${range}` };
+function git(cwd, ...args) {
+  const r = spawnSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  return r.status === 0 ? r.stdout.trim() : null;
 }
 
-export function runReview(vendor, prompt, { cwd = ROOT, timeoutSec = 180, spawn = spawnSync } = {}) {
+function defaultBranch(root) {
+  const candidates = [git(root, 'symbolic-ref', '--short', 'refs/remotes/origin/HEAD'), 'origin/main', 'origin/master', 'main', 'master'];
+  return candidates.find((b) => b && git(root, 'rev-parse', '--verify', '--quiet', `${b}^{commit}`) !== null);
+}
+
+function getDiff(opts, root) {
+  if (opts.diff) return { text: fs.readFileSync(opts.diff, 'utf8'), source: opts.diff };
+  const base = opts.base || defaultBranch(root);
+  if (!base) throw new Error('no default branch found; pass --base');
+  const from = git(root, 'merge-base', base, 'HEAD');
+  if (!from) throw new Error(`no common history between ${base} and HEAD`);
+  const text = git(root, 'diff', '--no-ext-diff', '--no-textconv', '--no-color', from); // not the user's own diff settings
+  if (text === null) throw new Error(`git diff ${from} failed`);
+  const untracked = (git(root, 'ls-files', '--others', '--exclude-standard') || '').split('\n').filter(Boolean);
+  if (untracked.length) console.error(`second-opinion: ${untracked.length} untracked file(s) not reviewed (git add them first): ${untracked.slice(0, 5).join(', ')}`);
+  if (!text) throw new Error(`empty diff since ${base} — nothing to review`);
+  return { text, source: `git diff ${from.slice(0, 12)} (since ${base}, uncommitted edits included)` };
+}
+
+export function runReview(vendor, prompt, { cwd = process.cwd(), timeoutSec = 180, spawn = spawnSync } = {}) {
   const v = VENDORS[vendor];
   if (!v) throw new Error(`unknown vendor "${vendor}" (expected: ${Object.keys(VENDORS).join(', ')})`);
   const r = spawn(v.bin, v.args(prompt), { cwd, encoding: 'utf8', timeout: timeoutSec * 1000, maxBuffer: 32 * 1024 * 1024 });
@@ -87,7 +103,7 @@ export function runReview(vendor, prompt, { cwd = ROOT, timeoutSec = 180, spawn 
 function main() {
   const { help, opts } = parseArgs(process.argv.slice(2));
   if (help) {
-    console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 12).join('\n').replace(/^\/\/ ?/gm, ''));
+    console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 14).join('\n').replace(/^\/\/ ?/gm, ''));
     return;
   }
   const vendors = opts.vendor ? [opts.vendor] : findVendors();
@@ -96,19 +112,26 @@ function main() {
     process.exit(1);
   }
   const vendor = vendors[0];
-  const { text: diff, source } = getDiff(opts, ROOT);
+  const top = git(process.cwd(), 'rev-parse', '--show-toplevel');
+  if (!top && !opts.diff) throw new Error(`not inside a git repo: ${process.cwd()}. Run it in the repo to review, or pass --diff.`);
+  const root = top ?? process.cwd();
+  const { text: diff, source } = getDiff(opts, root);
   const spec = opts.spec ? fs.readFileSync(opts.spec, 'utf8') : '';
+  if (!opts.allowTruncated) for (const [what, text, max] of [['diff', diff, MAX_DIFF], ['spec', spec, MAX_SPEC]]) {
+    if (text.length > max) throw new Error(`the ${what} is ${text.length} characters and only ${max} would be reviewed. Review it in parts with --diff FILE, or pass --allow-truncated.`);
+  }
   const prompt = buildPrompt({ spec, diff });
   const timeout = Math.max(10, parseInt(opts.timeout || '180', 10));
-  const outDir = path.join(ROOT, '.agent-work/second-opinion');
+  const outDir = path.join(root, '.agent-work/second-opinion');
   fs.mkdirSync(outDir, { recursive: true });
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   const out = opts.out ? path.resolve(opts.out) : path.join(outDir, `${stamp}-${vendor}.md`);
 
-  const r = runReview(vendor, prompt, { cwd: ROOT, timeoutSec: timeout });
+  const r = runReview(vendor, prompt, { cwd: root, timeoutSec: timeout });
   const body = [
     `# Second opinion — ${vendor}`,
     `Date: ${new Date().toISOString()}`,
+    `Repo: ${root}`,
     `Source: ${source}${opts.spec ? ` · spec: ${opts.spec}` : ''}`,
     `Exit: ${r.status ?? 'timeout/error'}${r.error ? ` (${r.error})` : ''}`,
     '',
@@ -119,10 +142,13 @@ function main() {
   ].join('\n');
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, body + '\n');
+  console.log(`repo ${root}`);
   console.log(`vendor ${vendor} · diff from ${source}`);
   console.log(`saved ${out}`);
+  if (r.status === 0 && !r.stdout.trim()) { console.error(`second-opinion: ${vendor} gave no output, so nothing was reviewed — see ${out}`); process.exit(1); }
   if (r.status !== 0) { console.error(`second-opinion: ${vendor} exited ${r.status ?? 'error'} — see ${out}`); process.exit(1); }
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+// Real path: the installed launcher is a symlink to this file.
+const isMain = process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) { try { main(); } catch (e) { console.error('second-opinion: ' + (e.message || e)); process.exit(1); } }

@@ -90,3 +90,41 @@ test('hook wrapper prints ask, deny and nothing', () => {
   assert.equal(run({ tool_name: 'Write', cwd: d, tool_input: { file_path: path.join(d, 'a.js'), content: 'ok' } }).stdout, '');
   assert.equal(run('not json').status, 0);
 });
+test('rules come from the repo that holds the file, whichever folder the session is in', () => {
+  const a = project(), b = project('infra/\n');
+  assert.equal(write(a, path.join(b, 'infra/main.tf')).decision, 'ask');
+  assert.equal(write(a, path.join(b, 'src/app.ts')).decision, 'allow');
+  assert.equal(write(b, path.join(a, 'infra/main.tf')).decision, 'allow', "b's rules do not apply to a");
+  assert.equal(write(path.join(b, 'src'), '../infra/main.tf').decision, 'ask', 'a relative path resolves from the session folder');
+  assert.equal(write(a, path.join(b, 'infra/new/deep/x.tf')).decision, 'ask', 'folders that do not exist yet');
+});
+test('a link into a protected path is still protected', () => {
+  const a = project(), b = project('infra/\n');
+  fs.mkdirSync(path.join(b, 'infra')); fs.symlinkSync(path.join(b, 'infra'), path.join(a, 'link'));
+  assert.equal(write(a, path.join(a, 'link/main.tf')).decision, 'ask');
+});
+test('a nested worktree uses its own rules, and the outer repo rules still apply', () => {
+  const d = project('*.lock\n'), wt = path.join(d, '.agent-work/wt');
+  fs.mkdirSync(wt, { recursive: true }); fs.writeFileSync(path.join(wt, '.git'), 'gitdir: x\n');
+  assert.equal(write(d, path.join(wt, 'yarn.lock')).decision, 'ask');
+  fs.writeFileSync(path.join(wt, '.agent-protected-paths'), 'infra/\n');
+  assert.equal(write(d, path.join(wt, 'infra/a.tf')).decision, 'ask');
+});
+test('a rules file in a subfolder adds to the root rules', () => {
+  const a = project(), b = project('sub/x/gen.js\n');
+  fs.mkdirSync(path.join(b, 'sub')); fs.writeFileSync(path.join(b, 'sub/.agent-protected-paths'), 'foo\n!x/gen.js\n');
+  for (const cwd of [a, b]) {
+    assert.equal(write(cwd, path.join(b, 'sub/x/gen.js')).decision, 'ask');
+    assert.equal(write(cwd, path.join(b, 'sub/foo')).decision, 'ask');
+    assert.equal(write(cwd, path.join(b, 'sub/bar')).decision, 'allow');
+  }
+});
+test('a link whose target does not exist yet is still protected', () => {
+  const a = project(), b = project('infra/\n');
+  fs.symlinkSync(path.join(b, 'infra/new.tf'), path.join(a, 'l.tf'));
+  fs.symlinkSync('l.tf', path.join(a, 'chain.tf'));
+  fs.symlinkSync('loop', path.join(a, 'loop'));
+  assert.equal(write(a, path.join(a, 'l.tf')).decision, 'ask');
+  assert.equal(write(a, path.join(a, 'chain.tf')).decision, 'ask');
+  assert.equal(write(a, path.join(a, 'loop')).decision, 'allow');
+});

@@ -43,7 +43,7 @@ Seven stages: Plan, Design, Build, Verify, Review, Ship, Maintain closes the loo
 | 2 | Chart large work | Plan | `chart-the-way` | map and tickets (scratch); decisions go into specs and records | none |
 | 3 | Define done | Design | `write-spec` | `docs/changes/<id>/spec.md` and `plan.md` | Deep: spec and plan approved together (ask-first) |
 | 4 | Choose the shape | Design | `design-architecture`, `challenge-direction`, `review-design` | `docs/decisions/NNN-*.md` for one-way doors | Independent review of one-way doors and Deep specs |
-| 5 | Build in slices | Build | `build-in-slices`, `build-ui`, `build-ai-feature`, `build-security-tooling`, `migrate-and-refactor`, `secure-change` | commits at green points | `guard-command`, `guard-edit` |
+| 5 | Build in slices | Build | `build-in-slices`, `build-ui`, `build-ai-feature`, `build-security-tooling`, `migrate-and-refactor`, `secure-change` | commits at green points | `guard-command`, `guard-mcp`, `guard-edit` |
 | 6 | Run work in parallel | Build | `coordinate-agents` | worktrees, branches | one writer per file set |
 | 7 | Prove it | Verify | `verify-work`, `debug-root-cause` | ticked criteria with evidence | `completion-check` |
 | 8 | Review | Review | `review-change`, `reviewer` agent, `REVIEW.md`, agent-review job | findings | Must-fix resolved |
@@ -78,7 +78,7 @@ Seven stages: Plan, Design, Build, Verify, Review, Ship, Maintain closes the loo
 
 ### Play 5. Build in slices
 - **Trigger:** the build step of any change.
-- **Backing:** `guard-command` (risky commands) and `guard-edit` (protected paths, secrets in content), plus the repo's own tests and lint.
+- **Backing:** `guard-command` (risky commands), `guard-mcp` (merges, deploys, purchases, messages and secrets through MCP) and `guard-edit` (protected paths, secrets in content), plus the repo's own tests and lint.
 - **Measure:** first-pass CI rate (speed), paired with rework after review (quality).
 
 ### Play 6. Run work in parallel
@@ -88,7 +88,7 @@ Seven stages: Plan, Design, Build, Verify, Review, Ship, Maintain closes the loo
 
 ### Play 7. Prove it
 - **Trigger:** before any "done" claim, and any failing check.
-- **Backing:** `completion-check` (verification after edits, ticked spec criteria, no new check suppressions).
+- **Backing:** `completion-check` (a check that passed after the last edit, ticked spec criteria, no new check suppressions).
 - **Measure:** time from last edit to verified (speed), paired with defects found after merge (quality).
 
 ### Play 8. Review
@@ -155,8 +155,9 @@ Front matter, formats and the reasoning are in `docs/decisions/001-artifact-home
 | Rules page and skills | advisory | `core/AGENTS.md`, `skills/` |
 | Hint hook | advisory, makes the right skill load | `skill-hint` (Claude Code; OpenCode V2 plugin via `adapters/opencode/plugins/skill-hint.ts`) |
 | Command guard | deterministic, string-level | `guard-command` (Claude Code; Codex variant unverified) |
-| Edit guard | deterministic | `guard-edit`: asks before edits to `.agent-protected-paths`, denies content with high-confidence secrets |
-| Completion check | deterministic | `completion-check`: verification after edits, ticked spec criteria, no new check suppressions |
+| MCP guard | deterministic, listed tools only | `guard-mcp` (Claude Code) |
+| Edit guard | deterministic | `guard-edit`: asks before edits to `.agent-protected-paths` of the repo that holds the file, denies content with high-confidence secrets |
+| Completion check | deterministic | `completion-check`: a check that passed after the last edit, ticked spec criteria, no new check suppressions |
 | Tests, lint, quality floors | deterministic | per repo, via `setup-repo` |
 | CI in this repo | deterministic | `.github/workflows/ci.yml`: lint, adapters check, full tests |
 | Read-only agent jobs | advisory output, read-only power | `templates/ci/agent-review.yml`, `templates/ci/agent-triage.yml`; they only post comments |
@@ -166,7 +167,7 @@ Front matter, formats and the reasoning are in `docs/decisions/001-artifact-home
 Each play has a speed measure paired with a quality counter-metric (section 4). Faster review on its own may only mean rubber-stamping. For the system itself, `evals/run.mjs` runs real agents on fixture repos with and without the system, graded by hidden tests plus a blind judge (`VALIDATION.md`). Samples are small (n=1 to 3), so the numbers show direction, not proof. Fixtures saturate: a bare model passes most single-session scenarios. `scripts/usage-report.mjs` shows which skills are actually used. An idle skill is a candidate for removal, not proof that it has no value. Delivery metrics from git are defined here and collected by the next plan.
 
 ## 9. The loop and automation
-Runs headless today: the CI `agent-review` and `agent-triage` jobs. Both are read-only and only post comments, and both skip without an API key. Everything else starts with a person in a session.
+Runs headless today: the CI `agent-review` and `agent-triage` jobs. Both are read-only and only post comments, and both show as skipped until a repository variable turns them on. Everything else starts with a person in a session.
 
 Next plan: triggers between plays (a merged intent starts a spec job), delivery metrics from git, multi-stage evals (intent to merged PR on a fixture), and a Maintain loop with metric bands.
 

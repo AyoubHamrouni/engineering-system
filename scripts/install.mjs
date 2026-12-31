@@ -185,6 +185,7 @@ if (agents.includes('opencode') && !opencodeOwnDir) {
 symlink(path.join(ROOT, 'scripts/workspace.mjs'), path.join(HOME, '.engineering-system/bin/workspace'));
 symlink(path.join(ROOT, 'scripts/learn.mjs'), path.join(HOME, '.engineering-system/bin/learn'));
 symlink(path.join(ROOT, 'scripts/browser.mjs'), path.join(HOME, '.engineering-system/bin/browser'));
+symlink(path.join(ROOT, 'scripts/second-opinion.mjs'), path.join(HOME, '.engineering-system/bin/second-opinion'));
 
 // ---------- check ----------
 if (check) await runCheck();

@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { MCP_MATCHER } from '../hooks/guard-core.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PH = '${ENGINEERING_SYSTEM}';
@@ -25,6 +26,7 @@ put('adapters/claude-code/settings.hooks.json', json({
     PreToolUse: [
       { matcher: 'Bash', hooks: [{ type: 'command', command: `node ${PH}/hooks/guard-command.mjs` }] },
       { matcher: 'Edit|Write|MultiEdit|NotebookEdit', hooks: [{ type: 'command', command: `node ${PH}/hooks/guard-edit.mjs` }] },
+      { matcher: MCP_MATCHER, hooks: [{ type: 'command', command: `node ${PH}/hooks/guard-mcp.mjs` }] },
     ],
     Stop: [{ hooks: [{ type: 'command', command: `node ${PH}/hooks/completion-check.mjs` }] }],
     UserPromptSubmit: [{ hooks: [

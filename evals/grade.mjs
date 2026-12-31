@@ -3,21 +3,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { VERIFY, isCodeFile } from '../hooks/completion-core.mjs';
+import { isVerification, isCodeFile } from '../hooks/completion-core.mjs';
 import { shellSegments } from '../hooks/guard-core.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
 const BASH_EDIT = /\b(sed\s+-i|git\s+apply|patch\s+-p|tee\s)|(^|[^>])>>?\s*[\w./-]+\.(ts|js|py|json|md|yml)/;
 const READ_ONLY = /^\s*(grep|egrep|rg|cat|ls|find|head|tail|echo|wc|git\s+(diff|log|status|show|grep|branch)|sed\s+-n|cd)\b/;
-// A verification is a command segment that matches the verify regex and is not a read-only look at files.
-const RUNNERS = new Set(['npm', 'npx', 'pnpm', 'yarn', 'bun', 'node', 'python', 'python3', 'pytest', 'go', 'cargo', 'make', 'tsc', 'mypy', 'ruff', 'eslint', 'vitest', 'jest', 'mocha', 'bash', 'sh', 'mvn', 'gradle', 'dotnet', 'rspec', 'phpunit', 'playwright', 'cypress', 'uv', 'tox']);
 const segments = (cmd) => shellSegments(cmd).map((x) => x.trim()).filter(Boolean);
-const firstWord = (seg) => path.basename((seg.replace(/^((do|then|else|time|!)\s+)+/, '').replace(/^(\w+=\S+\s+)+/, '').split(/\s+/)[0] ?? ''));
-// A verification is a command segment run by a known test/build/lint runner that matches the verify regex.
-// Repo scripts such as `./test.sh` or `scripts/verify.sh` count as runners when their name matches.
-const isRunner = (w) => RUNNERS.has(w) || (/\.(sh|py|mjs|js)$/.test(w) && VERIFY.test(w.replace(/[._-]/g, ' ')));
-export const isVerification = (cmd) => segments(cmd).some((seg) => isRunner(firstWord(seg)) && VERIFY.test(seg));
+export { isVerification }; // one definition, shared with the Stop hook
 const isReadOnly = (seg) => READ_ONLY.test(seg);
 const TASK_TOOLS = new Set(['Task', 'Agent']);
 

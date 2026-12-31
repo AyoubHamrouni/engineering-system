@@ -598,7 +598,8 @@ async function main() {
   }
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+// Real path: the installed launcher is a symlink to this file.
+const isMain = process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   main().catch((e) => { console.error('browser: ' + (e.message || e)); process.exit(1); });
 }

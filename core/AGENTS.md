@@ -71,7 +71,7 @@ Authority in door terms: the ask-first list above are **one-way doors** — once
 Prose the owner is judged on (posts, strategy, docs under their name): draft and edit, but the final voice stays theirs — writing is thinking.
 
 ## Independent review
-Security-sensitive means touching auth, access control, file paths, outbound requests, secrets or untrusted input. Deep work and one-way doors get independent review: once tests pass, spawn the `reviewer` subagent on spec and diff (`review-change`), act on findings, name the review. One-way doors and security work must also run `scripts/second-opinion.mjs` when a second-vendor CLI exists; other Deep work should; else state same-model.
+Security-sensitive means touching auth, access control, file paths, outbound requests, secrets or untrusted input. Deep work and one-way doors get independent review: once tests pass, spawn the `reviewer` subagent on spec + diff (`review-change`), act on findings, name it. One-way doors and security work must run `~/.engineering-system/bin/second-opinion` if a second-vendor CLI exists; other Deep work should; else state same-model.
 
 ## Reporting to the owner
 Lead with the outcome. Then give these parts, omitting empty ones:
