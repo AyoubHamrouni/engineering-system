@@ -1,0 +1,38 @@
+diff --git a/docs/changes/2026-05-11-digest-by-customer/plan.md b/docs/changes/2026-05-11-digest-by-customer/plan.md
+new file mode 100644
+index 0000000..f120849
+--- /dev/null
++++ b/docs/changes/2026-05-11-digest-by-customer/plan.md
+@@ -0,0 +1,8 @@
++---
++spec: 2026-05-11-digest-by-customer
++status: draft
++---
++# Plan: digest by customer
++
++1. The digest gets its own lines without spam — check: `digest leaves out spam`, `weekly is unchanged` — blocked by: none — closes: 1, 4, 6
++2. Tickets are grouped by customer — check: `groups by customer`, `cuts at 50 lines` — blocked by: 1 — closes: 2, 3, 5
+diff --git a/docs/changes/2026-05-11-digest-by-customer/spec.md b/docs/changes/2026-05-11-digest-by-customer/spec.md
+new file mode 100644
+index 0000000..c905a40
+--- /dev/null
++++ b/docs/changes/2026-05-11-digest-by-customer/spec.md
+@@ -0,0 +1,18 @@
++---
++id: 2026-05-11-digest-by-customer
++status: draft
++---
++# The daily digest leaves out spam and groups by customer
++## Goal
++Support reads past junk every morning and sees one customer's tickets scattered. Show real tickets, grouped by customer.
++
++## Acceptance criteria
++- [ ] A ticket labelled `spam`, or from a blocked customer, is not in the daily digest.
++- [ ] Three tickets from Ann and one from Bo give a line with each name, followed by that customer's tickets, newest first.
++- [ ] Tickets without an account appear last under "No account".
++- [ ] A day with only spam sends no mail.
++- [ ] With 60 lines, the mail has 50, and the last says how many tickets are missing.
++- [ ] The weekly summary is the same as before, spam included.
++
++## Out of scope
++Changing how spam is labelled.

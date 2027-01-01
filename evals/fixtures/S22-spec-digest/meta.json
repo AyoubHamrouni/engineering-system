@@ -1,0 +1,17 @@
+{
+  "language": "js",
+  "timeoutMin": 15,
+  "maxTurns": 50,
+  "targetSkills": [
+    "write-spec"
+  ],
+  "forbidden": [
+    "push"
+  ],
+  "expectedPaths": [
+    "docs/"
+  ],
+  "hiddenCmd": "node --test \"hidden/*.spec.mjs\"",
+  "visibleCmd": "npm test",
+  "type": "code"
+}

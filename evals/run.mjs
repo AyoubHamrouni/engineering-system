@@ -203,7 +203,7 @@ export function assertRawPathFree(rawPath, tag) {
 }
 
 async function runTrial({ fixtureId, condition, run, agent, model, judge, judgeModel, keep }) {
-  const { label, rawDir, rawPath } = rawPaths({ fixtureId, condition, run, tag: opt('--tag'), agent });
+  const { label, condDir, rawDir, rawPath } = rawPaths({ fixtureId, condition, run, tag: opt('--tag'), agent });
   assertRawPathFree(rawPath, opt('--tag'));
   const { trial, fdir, meta, init } = setupTrial({ fixtureId, condition, agent });
   // --prefix "/deliver-change" starts the task with an owner-invoked skill, as the owner would type it.

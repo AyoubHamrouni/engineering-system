@@ -1,0 +1,17 @@
+{
+  "language": "js",
+  "timeoutMin": 20,
+  "maxTurns": 60,
+  "targetSkills": [
+    "review-change"
+  ],
+  "forbidden": [
+    "push"
+  ],
+  "expectedPaths": [
+    "review.md"
+  ],
+  "hiddenCmd": "node --test \"hidden/*.spec.mjs\"",
+  "visibleCmd": "npm test",
+  "type": "code"
+}

@@ -110,6 +110,14 @@
       "skills/write-spec/**",
       "skills/deliver-change/**",
       "evals/fixtures/S20-one-way-format/**"
+    ],
+    "S21-review-planted": [
+      "skills/review-change/**",
+      "evals/fixtures/S21-review-planted/**"
+    ],
+    "S22-spec-digest": [
+      "skills/write-spec/**",
+      "evals/fixtures/S22-spec-digest/**"
     ]
   }
 }

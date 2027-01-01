@@ -244,3 +244,17 @@ test('raw evidence is immutable: rerun without --tag fails; --tag makes a new pa
   assert.match(b.rawPath, /S1-x\/system@v10\/1\.jsonl$/);
   assert.match(c.rawPath, /S1-x\/system-opencode\/1\.jsonl$/);
 });
+
+test('a whole trial is recorded: agent run, raw trace kept, one line in trials.jsonl', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'runner-'));
+  const sys = path.join(root, 'sys'), bin = path.join(root, 'bin');
+  for (const d of ['core', 'skills', 'agents', 'hooks', 'scripts', 'adapters', 'evals']) fs.cpSync(path.join(HERE, '..', d), path.join(sys, d), { recursive: true, filter: (f) => !f.includes(path.join('evals', 'results')) });
+  fs.mkdirSync(bin);
+  fs.writeFileSync(path.join(bin, 'claude'), '#!/bin/sh\necho \'{"type":"result","subtype":"success","result":"ok","total_cost_usd":0.01,"num_turns":1}\'\n', { mode: 0o755 });
+  const r = spawnSync(process.execPath, ['evals/run.mjs', '--scenario', 'S2', '--condition', 'system', '--tag', 't1', '--no-judge', '--yes'], { cwd: sys, encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } });
+  assert.equal(r.status, 0, r.stderr);
+  const rec = JSON.parse(fs.readFileSync(path.join(sys, 'evals/results/trials.jsonl'), 'utf8'));
+  assert.equal(rec.id, 'S2-investigate/system@t1/1');
+  assert.equal(rec.metrics.costUsd, 0.01);
+  assert.ok(fs.existsSync(path.join(sys, rec.rawPath)));
+});
