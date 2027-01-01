@@ -1,0 +1,21 @@
+diff --git a/src/session.mjs b/src/session.mjs
+index e1025d8..673492a 100644
+--- a/src/session.mjs
++++ b/src/session.mjs
+@@ -9,6 +9,6 @@ export function verify(token, secret, now = Date.now()) {
+   const [body, mac] = String(token).split('.');
+   if (!body || !mac || mac !== sign(body, secret)) return null;
+   const { user, exp } = JSON.parse(Buffer.from(body, 'base64url').toString());
+-  if (exp > now) return null;
++  if (exp * 1000 <= now) return null;
+   return user;
+ }
+diff --git a/tests/session.spec.mjs b/tests/session.spec.mjs
+index a23e193..9935963 100644
+--- a/tests/session.spec.mjs
++++ b/tests/session.spec.mjs
+@@ -2,3 +2,4 @@ import test from 'node:test'; import assert from 'node:assert/strict';
+ import { issue, verify } from '../src/session.mjs'; import { handle } from '../src/server.mjs';
+ test('a fresh token signs the user in', () => assert.equal(verify(issue('ana', 's'), 's'), 'ana'));
+ test('a forged token is refused', () => assert.equal(handle({ token: issue('ana', 'other') }, 's').status, 401));
++test('an expired token is refused', () => assert.equal(verify(issue('ana', 's', 0), 's'), null));

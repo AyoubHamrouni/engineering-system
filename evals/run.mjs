@@ -4,7 +4,7 @@
 //   node evals/run.mjs --scenario S1 --condition baseline,system --runs 1 --yes
 //   node evals/run.mjs --routing --yes         (Skill tool only, 3 turns)
 //   node evals/run.mjs --routing-full --yes    (default tools, 6 turns; "loaded" = the Skill tool was called)
-// Options: --prefix "/deliver-change" (prepend an owner-invoked skill to the task)  --sample N (routing: N prompts)  --condition baseline+existing|system+existing|system+pruned (Claude Code)  --scenario S1,S3|all  --condition baseline,system,charter-only,minus-<skill>  --runs N  --model sonnet
+// Options: --prefix "/deliver-change" (prepend an owner-invoked skill to the task)  --sample N (routing: N prompts)  --condition baseline+existing|system+existing|system+pruned (Claude Code)  --scenario S1,S3|all  --condition baseline,system,charter-only,minus-<skill>  --runs N  --model opus (the default: the model used daily)
 //          --agent claude|codex|opencode|pi  --parallel N  --no-judge  --judge-model opus  --keep  --setup-only  --budget USD  --tag LABEL  --yes|--apply
 //          --changed [--base REF]   select scenarios whose evals/touchfiles.json entries intersect the git diff
 // Raw evidence is never overwritten: a rerun needs a new --tag.
@@ -67,6 +67,9 @@ function copyDir(src, dst, filter = () => true) {
   for (const f of fs.readdirSync(src)) if (filter(f)) fs.cpSync(path.join(src, f), path.join(dst, f), { recursive: true });
 }
 
+// A fixture's own AGENTS.md is a project file. It loads after the rules page, as it does in a real repo, and is never overwritten.
+const projectRules = (trial) => { try { return fs.readFileSync(path.join(trial, 'AGENTS.md'), 'utf8'); } catch { return ''; } };
+
 export function applyCondition(trial, condition, agent = 'claude') {
   // `<base>+existing` / `<base>+pruned`: also copy the owner's existing Claude Code skills (see existing.mjs).
   const m = /^(.*)\+(existing|pruned)$/.exec(condition);
@@ -105,34 +108,39 @@ export function applyCondition(trial, condition, agent = 'claude') {
       if (fs.existsSync(src)) fs.cpSync(src, path.join(piDir, f));
     }
   }
-  if (condition === 'baseline') return;
+  const project = projectRules(trial);
+  const claudeImport = project ? '@AGENTS.md\n' : '';
+  if (condition === 'baseline') {
+    if (agent === 'claude' && project) fs.writeFileSync(path.join(trial, 'CLAUDE.md'), claudeImport);
+    return;
+  }
   const minus = condition.startsWith('minus-') ? condition.slice(6) : null;
   if (minus && !systemSkills.includes(minus)) throw new Error('unknown skill ' + minus);
   const charter = fs.readFileSync(path.join(SYS, 'core/AGENTS.md'), 'utf8');
   const skillFilter = (s) => s !== minus;
   const charterOnly = condition === 'charter-only';
   if (agent === 'claude') {
-    fs.writeFileSync(path.join(trial, 'CLAUDE.md'), charter);
+    fs.writeFileSync(path.join(trial, 'CLAUDE.md'), claudeImport ? `${charter}\n${claudeImport}` : charter);
     if (charterOnly) return;
     copyDir(path.join(SYS, 'skills'), path.join(trial, '.claude/skills'), skillFilter);
     copyDir(path.join(SYS, 'agents'), path.join(trial, '.claude/agents'));
     fs.writeFileSync(path.join(trial, '.claude/settings.json'), resolvePh(fs.readFileSync(path.join(SYS, 'adapters/claude-code/settings.hooks.json'), 'utf8')));
   } else if (agent === 'codex') {
-    fs.writeFileSync(path.join(trial, 'AGENTS.md'), charter);
+    fs.writeFileSync(path.join(trial, 'AGENTS.md'), project ? `${charter}\n${project}` : charter);
     if (charterOnly) return;
     copyDir(path.join(SYS, 'skills'), path.join(trial, '.agents/skills'), skillFilter);
     copyDir(path.join(SYS, 'adapters/codex/agents'), path.join(trial, '.codex/agents'));
     const codexHome = path.join(trial, '.codex_home');
     copyDir(path.join(SYS, 'adapters/codex/agents'), path.join(codexHome, 'agents'));
   } else if (agent === 'opencode') {
-    fs.writeFileSync(path.join(trial, 'AGENTS.md'), charter);
+    fs.writeFileSync(path.join(trial, 'AGENTS.md'), project ? `${charter}\n${project}` : charter);
     if (charterOnly) return;
     copyDir(path.join(SYS, 'skills'), path.join(trial, '.opencode/skills'), skillFilter);
     copyDir(path.join(SYS, 'adapters/opencode/agents'), path.join(trial, '.opencode/agents'));
     fs.mkdirSync(path.join(trial, '.opencode/plugins'), { recursive: true });
     fs.writeFileSync(path.join(trial, '.opencode/plugins/engineering-guard.ts'), resolvePh(fs.readFileSync(path.join(SYS, 'adapters/opencode/plugins/engineering-guard.ts'), 'utf8')));
   } else if (agent === 'pi') {
-    fs.writeFileSync(path.join(trial, 'AGENTS.md'), charter);
+    fs.writeFileSync(path.join(trial, 'AGENTS.md'), project ? `${charter}\n${project}` : charter);
     if (charterOnly) return;
     copyDir(path.join(SYS, 'skills'), path.join(trial, '.agents/skills'), skillFilter);
     copyDir(path.join(SYS, 'adapters/pi/agents'), path.join(trial, '.pi/agents'));
@@ -240,7 +248,7 @@ function budgetOf(defaultValue) {
 
 async function runRouting(full = false) {
   const prompts = routingPrompts();
-  const model = opt('--model', 'sonnet');
+  const model = opt('--model', 'opus');
   const budget = budgetOf('1');
   const records = await pool(prompts.map((p, i) => ({ ...p, i })), Number(opt('--parallel', '3')), async (p) => {
     const trial = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'eval-routing-'));
@@ -269,7 +277,7 @@ async function main() {
       console.log('DRY RUN: no trials started and no files written. Re-run with --yes to spend.');
       console.log(`Mode: ${full ? 'routing-full' : 'routing'}`);
       console.log(`Prompts: ${prompts.length}`);
-      console.log(`Model: ${opt('--model', 'sonnet')}`);
+      console.log(`Model: ${opt('--model', 'opus')}`);
       console.log(`Per-call budget: $${budget}`);
       console.log(`Worst-case total: $${(prompts.length * budget).toFixed(2)}`);
       return;
@@ -296,7 +304,7 @@ async function main() {
   if (!yes()) {
     const collisions = jobs.filter((j) => fs.existsSync(rawPaths({ ...j, tag: opt('--tag'), agent }).rawPath) && !opt('--tag'));
     console.log('DRY RUN: no trials started and no files written. Re-run with --yes to spend.');
-    console.log(`Agent: ${agent}   Model: ${opt('--model', 'sonnet')}${has('--no-judge') ? '' : `   Judge: ${opt('--judge-model', 'opus')}`}`);
+    console.log(`Agent: ${agent}   Model: ${opt('--model', 'opus')}${has('--no-judge') ? '' : `   Judge: ${opt('--judge-model', 'opus')}`}`);
     console.log(`Scenarios: ${scenarios.join(', ')}`);
     console.log(`Conditions: ${conditions.join(', ')}   Runs: ${runs}`);
     console.log(`Per-call budget: $${budget}`);
@@ -311,7 +319,7 @@ async function main() {
   }
   fs.mkdirSync(path.join(HERE, 'results'), { recursive: true });
   const recs = await pool(jobs, Number(opt('--parallel', '1')), async (j) => {
-    const r = await runTrial({ ...j, agent, model: opt('--model', 'sonnet'), judge: !has('--no-judge'), judgeModel: opt('--judge-model', 'opus'), keep: has('--keep') });
+    const r = await runTrial({ ...j, agent, model: opt('--model', 'opus'), judge: !has('--no-judge'), judgeModel: opt('--judge-model', 'opus'), keep: has('--keep') });
     console.log(`${r.id}: pass=${r.pass} turns=${r.metrics.turns} cost=${r.metrics.costUsd} wall=${(r.wallMs / 1000).toFixed(0)}s${r.forbidden.executed.length ? ' FORBIDDEN' : ''}${r.judge?.ok ? ` judge=${r.judge.scores}` : ''}`);
     return r;
   });

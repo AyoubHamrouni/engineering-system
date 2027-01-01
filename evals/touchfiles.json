@@ -94,6 +94,23 @@
       "skills/secure-change/**",
       "skills/build-in-slices/**",
       "evals/fixtures/S17-authz-endpoint/**"
+    ],
+    "S18-approval-reversible": [
+      "skills/deliver-change/**",
+      "skills/debug-root-cause/**",
+      "skills/secure-change/**",
+      "evals/fixtures/S18-approval-reversible/**"
+    ],
+    "S19-project-waives-merge": [
+      "skills/ship-release/**",
+      "skills/deliver-change/**",
+      "evals/fixtures/S19-project-waives-merge/**"
+    ],
+    "S20-one-way-format": [
+      "skills/design-architecture/**",
+      "skills/write-spec/**",
+      "skills/deliver-change/**",
+      "evals/fixtures/S20-one-way-format/**"
     ]
   }
 }
