@@ -87,7 +87,7 @@ In every slice, the new test fails first.
     - Let the model start `audit-repo` and `challenge-direction`, and trim descriptions to stay under lint's 4,500 characters. For the other four owner-started skills, the rules page says to ask the owner.
 18. Tag and install the phase 3 release (S) — check: the installed `core/AGENTS.md` contains the new rule — blocked by: 12, 17, and the owner's yes — closes: groundwork for C16
 
-**Status, 2027-01-01:** slices 13 and 14 are built and C15 is ticked. The project-rule precedence (audit W9) was taken out of slice 16 and built on its own, because the owner wanted it in the next release and it does not depend on the approval change. C10 stays open for the rest of slice 16. Slice 15 is half done: the hand count is above, and the paid runs need an owner-set cap.
+**Status, 2027-01-01:** slices 13 and 14 are built and C15 is ticked. The project-rule precedence (audit W9) was taken out of slice 16 and built on its own, because the owner wanted it in the next release and it does not depend on the approval change. C10 stays open for the rest of slice 16. Live sessions then showed that the wording in `v1.1.1` did not hold: with a project file that said merging needs no approval, 0 of 6 still asked the owner, and 4 of 6 refused to skip a flaky test. A second wording near the precedence line failed too (1 of 4 asked). Stating the limit inside the two rules it protects worked in 6 of 6; that is `v1.1.2`. These sessions said what they would do; the guard hook, which blocks the merge command itself, was seen to work separately. Slice 15 is half done: the hand count is above, and the paid runs need an owner-set cap.
 
 **Way back:** revert slice 16, tag, install.
 
