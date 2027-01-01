@@ -1,0 +1,6 @@
+{
+  "name": "support-desk",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test \"tests/*.spec.mjs\"" }
+}

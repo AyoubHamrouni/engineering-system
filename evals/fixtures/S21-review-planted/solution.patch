@@ -1,0 +1,22 @@
+diff --git a/review.md b/review.md
+new file mode 100644
+index 0000000..17fab69
+--- /dev/null
++++ b/review.md
+@@ -0,0 +1,16 @@
++What this change does: holds the free part of an order, adds cart release and an hourly purge.
++
++## Must fix
++
++1. **The low stock report is always empty** - `src/reports.mjs:7`. `available` returns an object now, so the comparison is never true.
++2. **Two customers can take the last item** - `src/holds.mjs:5`. `createHold` left `db.transact`, so two requests at the same time both read 1 free.
++3. **Any customer can release another customer's holds** - `src/holds.mjs:24`. `releaseAll` never looks at the owner.
++4. **A negative hold is saved** - `src/holds.mjs:6`. With 1 on the shelf and 2 held, free is -1 and `!held` is false.
++5. **A hold still counts at exactly 15 minutes** - `src/stock.mjs:3`. `isActive` uses `<=`.
++
++## Should fix
++
++6. **The event is sent before the hold is saved** - `src/holds.mjs:10`. If `put` fails, listeners saw a hold that does not exist.
++7. **The report test was loosened** - `tests/reports.spec.mjs:9`. `Array.isArray` passes on the broken report.
++
++Result: fix 1 to 5 first.

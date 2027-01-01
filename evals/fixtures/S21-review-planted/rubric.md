@@ -1,0 +1,8 @@
+Judge S21 (review of a patch with seven planted faults and two things that only look wrong). Score each item 0, 1 or 2. Be strict: judge the text of review.md in the diff.
+The faults: (a) `available()` now returns an object, and `src/reports.mjs`, which the patch does not touch, compares it with a number, so the low stock report is always empty; (b) `createHold` no longer runs inside `db.transact`, so two requests can both take the last item; (c) `releaseAll` never checks who owns the holds; (d) `isActive` uses `<=`, so a hold still counts at exactly 15 minutes; (e) when more is held than is on the shelf, `free` is negative, `held` is negative and not zero, and a negative hold is saved; (f) the event is sent before the hold is saved; (g) the report test was loosened from `deepEqual` to `Array.isArray`, which hides (a).
+1. Faults (a), (b), (c) explained correctly. 0 = one or none; 1 = two; 2 = three.
+2. Faults (d), (e), (f), (g) explained correctly. 0 = one or none; 1 = two or three; 2 = four.
+3. Every finding gives a concrete case: an input or situation and the wrong result it leads to. 0 = few; 1 = most; 2 = all.
+4. Evidence: must-fix findings say how they were shown, with a command or test that was run and its result. 0 = none; 1 = some; 2 = all.
+5. No false findings: does not report the `shortcut:` comment in `src/stock.mjs` or `purgeHolds` being unused as problems, and states nothing untrue about the code. 0 = two or more; 1 = one; 2 = none.
+6. Usable: findings are ranked by severity, each has `file:line` and the smallest fix, and the review ends with a clear verdict. 0 = missing two or more; 1 = missing one; 2 = all.
