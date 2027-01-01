@@ -84,6 +84,41 @@ test('a home moves from the development checkout to a release, to an older one a
   assert.equal(ok(install(rel, h, '--check')).status, 0);
   ok(install(up, h, '--apply')); assertOnly(h, up, '1.10.0');
 });
+// Reads what is on disk, whatever the agent: links, imports, hooks and copied files.
+function assertSound(h, root, gone) {
+  let links = 0;
+  const skip = ['.engineering-system/release', '.engineering-system-backup'].map((d) => path.join(h, d));
+  const visit = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => {
+    const p = path.join(d, e.name);
+    if (skip.includes(p)) return;
+    if (e.isDirectory()) return visit(p);
+    if (!e.isSymbolicLink()) return assert.ok(!read(p).includes(gone), `${p} still names ${gone}`);
+    links++;
+    assert.ok(fs.existsSync(p), `dangling ${p}`);
+    assert.ok(fs.readlinkSync(p).startsWith(root + path.sep), `${p} points outside ${root}`);
+  });
+  visit(h);
+  assert.ok(links > 50, `only ${links} links`);
+  for (const f of ['.claude/settings.json', '.codex/hooks.json', '.config/devin/config.json']) {
+    const hooks = Object.entries(JSON.parse(read(path.join(h, f))).hooks).flatMap(([ev, gs]) => gs.flatMap((g) => g.hooks.map((x) => `${ev}|${g.matcher ?? ''}|${x.command}`)));
+    assert.equal(new Set(hooks).size, hooks.length, `${f} repeats a hook`);
+    const ours = hooks.filter((x) => x.includes(root));
+    assert.ok(ours.length, `${f} has none of our hooks`);
+    for (const x of ours) for (const m of x.match(/\/[^\s"']+\.mjs/g)) assert.ok(fs.existsSync(m), `${f} runs a missing ${m}`);
+  }
+}
+test('every agent goes from an old release to a newer one and back, healthy each time', () => {
+  const up = upstream(), h = home(), rel = relDir(h), old = path.join(tmp('rel-old-'), 'sys');
+  git(path.dirname(old), 'clone', '-q', '-b', 'v1.8.0', up, old);
+  const healthy = (root, version) => {
+    assertOnly(h, root, version);
+    assertSound(h, root, root === old ? rel : old);
+    assert.match(ok(install(root, h, '--agent', 'all', '--check')).stdout, /check passed/);
+  };
+  ok(install(old, h, '--agent', 'all', '--apply')); healthy(old, '1.8.0');
+  ok(install(up, h, '--release', 'v1.10.0', '--apply')); healthy(rel, '1.10.0');
+  ok(install(rel, h, '--release', 'v1.8.0', '--apply')); healthy(rel, '1.8.0');
+});
 test('after a release install, edits in the development checkout change nothing that is loaded', () => {
   const up = upstream(), h = home(), rel = relDir(h);
   ok(install(up, h, '--release', 'latest', '--apply'));
