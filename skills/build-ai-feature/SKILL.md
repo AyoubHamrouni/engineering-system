@@ -1,6 +1,6 @@
 ---
 name: build-ai-feature
-description: Build features that call LLMs or run agents: models, prompts, evals, structured output, tools, budgets. Use whenever code sends input to a model. Not for general security review (`secure-change`) or non-AI code. A security product that calls a model also needs `build-security-tooling`.
+description: Build features that call LLMs or run agents: models, prompts, evals, structured output, tools, budgets. Use whenever code sends input to a model. Not for general security review (`secure-change`). Security products also need `build-security-tooling`.
 ---
 # Build an AI feature
 

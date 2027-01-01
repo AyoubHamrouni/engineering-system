@@ -1,7 +1,6 @@
 ---
 name: challenge-direction
-description: Challenge a product or technical direction, find the assumptions it rests on, test them against evidence, and rewrite the decisions, specs and docs that depend on them. The owner types it. Not for one design choice (`design-architecture`) or an unclear need (`clarify-intent`).
-disable-model-invocation: true
+description: Test whether a product or technical direction is right, then rewrite the decisions, specs and docs it overturns. Use when the owner doubts a roadmap, strategy or market position. Not for one design choice (`design-architecture`).
 ---
 # Challenge the direction
 

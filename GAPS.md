@@ -39,8 +39,8 @@ Intentionally not copied: "invoke a skill before any response" (conflicts with l
 ## Adopted from Anthropic's AI-Native SDLC Playbook (2026-11-28)
 | Idea | Landed in | Still different |
 |---|---|---|
-| Each stage commits an artifact the next reads | `docs/changes/<id>/` via `clarify-intent` and `write-spec`; `PLAYBOOK.md` section 6 | Intent only for Deep or an outside author |
-| Approval as an artifact | `approved_by` in the spec front matter; Deep spec approval is ask-first | Chat approval counts; PR review also counts |
+| Each stage commits an artifact the next reads | `docs/changes/<id>/` via `clarify-intent` and `write-spec`; `PLAYBOOK.md` section 6 | Intent only for an outside author |
+| Approval as an artifact | `approved_by` in the spec front matter, when the spec holds an ask-first decision | Chat approval counts; PR review also counts |
 | Review policy per repo | `REVIEW.md` via `setup-repo/review-policy.md`; `review-change` applies it | One reviewer, no fix loop |
 | Protected paths and secret blocking | `hooks/guard-edit.mjs`, `.agent-protected-paths` | High-confidence patterns only |
 | Evals and checks in CI | `.github/workflows/ci.yml`, `evals.yml` (manual, cost-capped) | Evals run on dispatch, not on every push |

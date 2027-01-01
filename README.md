@@ -59,13 +59,13 @@ Then just ask your agent for a task. It picks the tier, writes a spec when the w
 
 ## Skills
 
-24 skills: 18 model-invoked, 6 owner-invoked (marked † — they cost no context until you type them).
+24 skills: 20 model-invoked, 4 owner-invoked (marked † — they cost no context until you type them).
 
 | Phase | Skill | Use when |
 |---|---|---|
 | Define | `clarify-intent` † | Interview, write the intent, or draft a questionnaire |
 | Define | `chart-the-way` † | Work too big for one session |
-| Define | `challenge-direction` † | Test a direction's assumptions, rewrite what they overturn |
+| Define | `challenge-direction` | Test a direction's assumptions, rewrite what they overturn |
 | Define | `write-spec` | Standard or Deep work: the spec and plan define "done" |
 | Define | `design-architecture` | Boundaries, data models, interfaces, one-way doors |
 | Build | `build-in-slices` | Code and tests in verified slices |
@@ -77,7 +77,7 @@ Then just ask your agent for a task. It picks the tier, writes a spec when the w
 | Review | `review-change` | Independent review of a change, and PR reviews |
 | Review | `review-design` | Fresh-context persona review of a spec or design doc |
 | Review | `secure-change` | Auth, input, secrets, data, dependencies |
-| Review | `audit-repo` † | Whole-repo audit, bloat and shortcut ledger |
+| Review | `audit-repo` | Whole-repo audit, bloat and shortcut ledger |
 | Ship | `ship-release` | Commits, branches, PRs, CI |
 | Ship | `deploy-release` | Deploy, rollout, rollback, post-launch watch |
 | Maintain | `triage-incident` | Production errors, alerts, bug reports without a repro |

@@ -28,7 +28,7 @@ Each principle comes with the reason it is here.
 |---|---|---|
 | Owner | Sets goals; decides what is hard to reverse | the rules page |
 | Intent author | States the need in their own words | `intent.md` |
-| Spec approver | Approves a Deep spec | `approved_by` in the spec's front matter |
+| Spec approver | Approves a spec that needs a yes (a one-way door or another ask-first decision) | `approved_by` in the spec's front matter |
 | Code owner | Merges; no agent merges | CODEOWNERS and branch protection |
 | Release approver | Approves production deploys | the PR, and the deploy note |
 
@@ -41,7 +41,7 @@ Seven stages: Plan, Design, Build, Verify, Review, Ship, Maintain closes the loo
 |---|---|---|---|---|---|
 | 1 | Capture intent | Plan | `clarify-intent` | `docs/changes/<id>/intent.md` | Accepted when the intent author is not the builder |
 | 2 | Chart large work | Plan | `chart-the-way` | map and tickets (scratch); decisions go into specs and records | none |
-| 3 | Define done | Design | `write-spec` | `docs/changes/<id>/spec.md` and `plan.md` | Deep: spec and plan approved together (ask-first) |
+| 3 | Define done | Design | `write-spec` | `docs/changes/<id>/spec.md` and `plan.md` | A yes only for a decision on the ask-first list |
 | 4 | Choose the shape | Design | `design-architecture`, `challenge-direction`, `review-design` | `docs/decisions/NNN-*.md` for one-way doors | Independent review of one-way doors and Deep specs |
 | 5 | Build in slices | Build | `build-in-slices`, `build-ui`, `build-ai-feature`, `build-security-tooling`, `migrate-and-refactor`, `secure-change` | commits at green points | `guard-command`, `guard-mcp`, `guard-edit` |
 | 6 | Run work in parallel | Build | `coordinate-agents` | worktrees, branches | one writer per file set |
@@ -54,10 +54,10 @@ Seven stages: Plan, Design, Build, Verify, Review, Ship, Maintain closes the loo
 | 13 | Improve the system | Improve | `improve-the-system`, `audit-repo`, evals | a check or a skill edit, with eval evidence | `SCOPE.md` |
 
 ### Running the plays
-`deliver-change` runs plays 3 to 10 by tier, and takes a request, an intent path or a spec path. It is model-invocable as the whole-task fallback when no specific play matches; Light tasks take its fast path instead of the plays. `checkpoint-and-resume` handles each boundary between plays: continue, subagent, clear, or hand off. Headless (no human in the session), a run that meets a gate writes the decision brief into the PR body or the report and ends there.
+`deliver-change` picks a path by kind of work, runs plays 3 to 10 by tier, and takes a request, an intent path or a spec path. It is model-invocable as the whole-task fallback when no specific play matches; Light tasks take its fast path instead of the plays. `checkpoint-and-resume` handles each boundary between plays: continue, subagent, clear, or hand off. Headless (no human in the session), a run that meets a gate writes the decision brief into the PR body or the report and ends there.
 
 ### Play 1. Capture intent
-- **Trigger:** a need that someone other than the builder states, or a Deep change with unclear goals.
+- **Trigger:** a need that someone other than the builder states.
 - **Backing:** the completion hook reads the intent's sibling spec; the template fixes the sections.
 - **Measure:** time from intent to approved spec (speed), paired with spec rewrites after approval (quality).
 
@@ -73,7 +73,7 @@ Seven stages: Plan, Design, Build, Verify, Review, Ship, Maintain closes the loo
 
 ### Play 4. Choose the shape
 - **Trigger:** a change that crosses modules, adds an API, a schema or a persisted format.
-- **Backing:** decision records are committed files; a one-way door gets an independent review, and a Deep spec gets `review-design` — fresh-context personas auditing the spec and plan before approval.
+- **Backing:** decision records are committed files; a one-way door gets an independent review, and a Deep spec gets `review-design` — fresh-context personas auditing the spec and plan before building.
 - **Measure:** decisions recorded (speed), paired with decisions reversed within a quarter (quality).
 
 ### Play 5. Build in slices
@@ -124,13 +124,13 @@ Seven stages: Plan, Design, Build, Verify, Review, Ship, Maintain closes the loo
 Not every measure is collected. `scripts/usage-report.mjs --repo <owner/name>` collects the ones named in section 8.
 
 ## 5. Tiers: how much of the loop a change gets
-The agent picks a tier from the highest of risk, uncertainty and size, and re-tiers when the evidence changes.
+Risk sets the checks and the review. Uncertainty sets how much to investigate and how full the spec is. Coordination sets slices, worktrees and checkpoints. The tier is the higher of risk and uncertainty; size alone does not raise it. No tier needs approval by itself: the ask-first list decides, and every Deep spec states its answer on a `Needs a yes:` line.
 
 | Tier | Typical change | Plays | Artifacts | Review |
 |---|---|---|---|---|
-| Light | Clear, local, reversible: a typo, a small fix, a config tweak | 5, 7 | none; a 1 to 3 line report | the narrowest check |
-| Standard | A behavior change across a few files | 3, 5, 7, 9 | lite spec (20 lines or fewer) and a short plan | self-review against the spec |
-| Deep | Cross-cutting, data, security, ambiguous or long-running | 1 (when the author is not the builder), 3 (gated), 4, 5, 7, 8, 9, and 10 when deploying | intent, full spec, decision records, checkpoints | independent `reviewer`, plus another vendor's model when available |
+| Light | Clear and easy to undo: a typo, a config tweak, a long mechanical rename | 5, 7 | none; a 1 to 3 line report | the narrowest check |
+| Standard | Behavior changes but can be undone, or something needs looking into | 3, 5, 7, 9 | lite spec (20 lines or fewer) and a short plan | self-review against the spec |
+| Deep | A mistake could lose or expose data, weaken security, break dependents or be hard to undo; or the goal is unclear | 1 (when the author is not the builder), 3, 4, 5, 7, 8, 9, and 10 when deploying | spec, decision records for one-way doors, checkpoints | independent `reviewer`, plus another vendor's model when available |
 
 ## 6. Artifacts
 The chain: intent, spec and plan, commits, PR, deploy note, incident record, and a new intent. The chain of commits is the audit trail.
@@ -146,7 +146,7 @@ The chain: intent, spec and plan, commits, PR, deploy note, incident record, and
 Front matter, formats and the reasoning are in `docs/decisions/001-artifact-home.md` and `docs/decisions/002-incident-records.md`. The `write-spec` template owns the front matter. Paths with `<...>` are created in product repos.
 
 ## 7. Controls
-**Authority** (full list in `core/AGENTS.md`): act on anything local and reversible; act, then report for feature branches, PRs, dependencies and CI config; ask first for merging, deploying, destructive operations on non-local data, secrets and permissions, spending, messaging people, approving a Deep spec and one-way doors. When an ask-first step blocks the work, the agent finishes everything before it and ends with a decision brief.
+**Authority** (full list in `core/AGENTS.md`): act on anything local and reversible; act, then report for feature branches, PRs, dependencies and CI config; ask first for merging, deploying, destructive operations on non-local data, secrets and permissions, spending, messaging people, product choices, decisions a project reserves for its owner, and one-way doors. Work that can be undone does not wait, whatever its tier. When an ask-first step blocks the work, the agent finishes everything before it and ends with a decision brief.
 
 **Controls, from advisory to capability:**
 

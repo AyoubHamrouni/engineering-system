@@ -1,6 +1,6 @@
 ---
 id: 2026-11-28-playbook-v1
-status: approved
+status: superseded
 approved_by: owner (chat, 2026-11-28)
 links:
   intent: docs/changes/2026-11-28-playbook-v1/intent.md
@@ -8,6 +8,8 @@ links:
   decision: docs/decisions/001-artifact-home.md
 ---
 # Spec: Playbook v1, and the system reshaped to carry it out
+
+**Superseded on 2027-01-01** by `docs/changes/2026-12-31-engineering-system-v2/spec.md`. Three criteria were never met and are not claimed: the v9 evaluation round, the second vendor's review, and the first private repository.
 
 Tier: **Deep** (cross-cutting; changes persisted formats, the rules page, hooks and the skill set).
 Executor: a fresh Claude Code session on `claude-sonnet-5-5`, with no memory of the conversation that produced this file. Everything it needs is here or in the files this spec names.

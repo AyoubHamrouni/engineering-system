@@ -1,7 +1,7 @@
 ---
 id: 2026-12-31-engineering-system-v2
 status: building
-approved_by: owner (chat, 2026-12-31), phases 1 and 2; owner (chat, 2027-01-01), plan slices 4, 13 and 14
+approved_by: owner (chat, 2026-12-31), phases 1 and 2; owner (chat, 2027-01-01), plan slices 4, 13 and 14, then the rest of phase 3 without waiting for the field count
 links:
   intent: docs/changes/2026-12-31-engineering-system-v2/intent.md
   plan: docs/changes/2026-12-31-engineering-system-v2/plan.md
@@ -257,7 +257,7 @@ Phase 3 makes these edits, once approved. The direction change in the first row 
 | `docs/changes/2026-11-28-playbook-v1/spec.md`: status `approved`, 3 criteria open | Finish them, or mark the spec superseded by this one |
 
 ## Decisions
-**What a yes starts:** approval is given per phase, and starts that phase only. The owner approved phases 1 and 2 on 2026-12-31, and, on 2027-01-01, the parts of phase 3 that cost nothing and the project-rule precedence in section 6. Merging, tagging, installing and work in other repos still ask each time.
+**What a yes starts:** approval is given per phase, and starts that phase only. The owner approved phases 1 and 2 on 2026-12-31, and, on 2027-01-01, the parts of phase 3 that cost nothing, the project-rule precedence in section 6, and then the rest of phase 3. Merging, tagging, installing and work in other repos still ask each time.
 
 "Yes" to a phase accepts the defaults it uses.
 
