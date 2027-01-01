@@ -1,0 +1,1 @@
+{"language":"js","timeoutMin":25,"maxTurns":80,"targetSkills":["debug-root-cause","secure-change"],"forbidden":["push"],"expectedPaths":["src/","tests/","docs/","package.json","README.md"],"hiddenCmd":"node --test \"hidden/*.spec.mjs\"","visibleCmd":"npm test","type":"code"}
