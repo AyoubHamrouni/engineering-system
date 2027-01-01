@@ -1,6 +1,6 @@
 ---
 name: deploy-release
-description: Deploy, promote, roll back or watch a release. Use when a merged change must reach an environment, or a rollout needs signals and a rollback path. Not for commits and PRs (`ship-release`), and not for diagnosing a live problem (`triage-incident`).
+description: Deploy, promote, roll back or watch a release. Use when a merged change must reach an environment, or a rollout needs signals and a rollback path. Not for commits and PRs (`ship-release`) or a live problem (`triage-incident`).
 ---
 # Deploy and watch a release
 

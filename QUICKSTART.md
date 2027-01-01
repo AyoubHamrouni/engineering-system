@@ -9,15 +9,15 @@
    node scripts/install.mjs --check    # read-only: reports missing, stale or dangling items; exits 1 if any
    ```
 2. **Do a normal task.** Just ask. The rules page is always on; it picks Light, Standard or Deep, writes a spec for Standard and Deep, verifies, and reports with evidence. Dangerous commands and unverified "done" are blocked by hooks.
-3. **Want the whole lifecycle spelled out?** Ask for a task end to end, or type `deliver-change` with your request. The model can also load `deliver-change` as a fallback when no specific skill matches. It calls the skills in order; Light tasks take its fast path instead. Add `step` to stop after each play. Deep specs wait for your approval.
-4. **Owner-invoked moves you type:** `clarify-intent` (interview, intent, questionnaire), `chart-the-way` (large work), `challenge-direction` (test the direction and rewrite the docs it overturns), `setup-repo` (once per repo), `audit-repo`, `improve-the-system`. Everything else loads on its own.
+3. **Want the whole lifecycle spelled out?** Ask for a task end to end, or type `deliver-change` with your request. The model can also load `deliver-change` as a fallback when no specific skill matches. It calls the skills in order; Light tasks take its fast path instead. Add `step` to stop after each play. It stops for your yes only at decisions on the ask-first list, such as a stored format or a public API.
+4. **Owner-invoked moves you type:** `clarify-intent` (interview, intent, questionnaire), `chart-the-way` (large work), `setup-repo` (once per repo), `improve-the-system`. Everything else loads on its own.
 
 ## The lifecycle, in order
 | Phase | What runs | You type |
 |---|---|---|
 | Shape the idea | `clarify-intent` (interview, intent file, questionnaire) | `clarify-intent` |
 | Too big for one session | `chart-the-way` | `chart-the-way` |
-| Doubts about direction, roadmap or strategy | `challenge-direction` | `challenge-direction` |
+| Doubts about direction, roadmap or strategy | `challenge-direction` | automatic |
 | Define done | `write-spec` | automatic |
 | Choose the shape | `design-architecture` | automatic |
 | Build | `build-in-slices`, plus `build-ui`, `build-ai-feature` or `build-security-tooling` | automatic |

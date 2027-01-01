@@ -1,6 +1,6 @@
 ---
 name: write-spec
-description: Write the spec and task plan that define "done" before coding. Use for Standard or Deep work, ambiguous requests, or when behavior covered by an existing spec changes. Not for Light work, an idea with no goal yet (`clarify-intent`), or design choices (`design-architecture`).
+description: Write the spec and task plan that define "done" before coding. Use for Standard or Deep work, ambiguous requests, or when behavior covered by an existing spec changes. Not for Light work or design choices (`design-architecture`).
 ---
 # Write a spec
 
@@ -19,6 +19,7 @@ Prevents:
 
 ## Not when
 - Light work: no spec.
+- A Standard bug fix that restores intended behavior: `debug-root-cause`.
 - Choosing between structures or approaches: `design-architecture`.
 
 ## Process
@@ -26,25 +27,29 @@ Prevents:
 2. Sort the unknowns. Facts you can find: go and find them. Owner decisions (product intent, business rules, money, risk appetite): pick a recommended default, mark it as a default, and list it under Decisions. Do not wait for an answer.
 3. Size the spec. One change folder, `docs/changes/<YYYY-MM-DD>-<slug>/`, holds `spec.md` and `plan.md` side by side, committed with the change when it ends in a PR (the repo's own folder convention wins, keeping the two files side by side; work that never reaches a PR keeps them in `.agent-work/<slug>/`). If `intent.md` exists in the folder, link it.
    - **Standard**: a lite spec of 20 lines or fewer (Goal, Acceptance criteria, Out of scope) and a short `plan.md`.
-   - **Deep, or anything others depend on** (public API, schema, persisted format, user-facing flow): the full templates below.
-4. Write `spec.md`, then `plan.md`, with the templates below. A Deep spec starts as `status: draft` and becomes `planned` once its plan exists. Deep: run `review-design` on `spec.md` and `plan.md` and fold its findings in before the brief. Approving is ask-first and covers the spec and its plan together: end with a decision brief, and on the owner's yes set both to `status: approved` and record `approved_by` on the spec. Light and Standard specs never wait for approval.
+   - **A Deep fix that restores intended behavior**: a lite spec with its `Needs a yes:` line and negative tests as criteria.
+   - **Other Deep work, or anything others depend on** (public API, schema, persisted format, user-facing flow): the full templates below.
+4. Write `spec.md`, then `plan.md`, with the templates below. A Deep spec answers `Needs a yes:` against the ask-first list in the rules page, and gets `review-design` before building; fold its findings in.
+   - **No yes needed:** set the spec to `building` and go on.
+   - **A yes needed** (a one-way door or another listed decision): finish the work that does not depend on it, then end with one decision brief that numbers every default, so "yes" accepts them all. On the yes, set `status: approved` and `approved_by`.
 5. Check each acceptance criterion: a fresh agent can decide pass or fail without asking anyone, and it traces to the Goal. Every part of the Goal is covered by some criterion.
 6. Build from `plan.md` (`build-in-slices`); the spec moves to `building`. If you deviate, change the spec or plan first and log one line under Decisions.
 
 ## Templates
 These templates own the front matter format; `clarify-intent` writes the intent file with the same fields.
 
-Status lifecycle of a spec: `draft` → `planned` (plan written) → `approved` (owner's yes to spec and plan together; Deep only) → `building` → `implemented`, or `superseded` at any point. The completion hook checks criteria only on an `implemented` spec.
+Status lifecycle of a spec: `draft` → `approved` (only when a yes was needed) → `building` → `implemented`, or `superseded` at any point. The pull request that ticks the last criterion also sets `implemented`. The completion hook checks criteria only on an `implemented` spec.
 
 `spec.md`:
 ```markdown
 ---
 id: <YYYY-MM-DD>-<slug>   # equals the folder name
-status: draft | planned | approved | building | implemented | superseded   # approved: Deep only
-approved_by: <name> (<chat|PR review>, <date>)   # Deep only
+status: draft | approved | building | implemented | superseded
+approved_by: <name> (<chat|PR review>, <date>)   # only when a yes was needed
 links: { intent: <path>, issue: <url>, pr: <url> }
 ---
 # <Title>
+Needs a yes: no, because <how it is undone> | <the decision>   # Deep only
 
 ## Goal
 The outcome, who it serves and why now, in 2-4 sentences.
@@ -75,7 +80,7 @@ Each with the default you are proceeding on.
 ```markdown
 ---
 spec: <id of the spec beside it>
-status: draft | approved | superseded   # approved together with the spec
+status: draft | approved | building | implemented | superseded   # follows the spec
 ---
 # Plan: <Title>
 

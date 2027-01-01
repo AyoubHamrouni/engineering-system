@@ -1,6 +1,6 @@
 ---
 name: verify-work
-description: Prove a change works on the real surface and record a verdict with evidence per acceptance criterion. Use before calling Standard or Deep work done, for any measured claim, and when a check fails and you are tempted to adjust it. Not for a Light edit with one obvious check.
+description: Prove a change works on the real surface and record a verdict with evidence per acceptance criterion. Use before calling Standard or Deep work done, for any measured claim, and when tempted to adjust a failing check. Not for a Light edit.
 ---
 # Verify work
 

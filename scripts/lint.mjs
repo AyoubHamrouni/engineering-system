@@ -125,6 +125,13 @@ if (totalDesc > 4500) warn('size', skillsDir, `total description chars ${totalDe
 if (exists(agentsMd)) {
   const named = new Set([...read(agentsMd).matchAll(/`([a-z0-9]+(?:-[a-z0-9]+)+)`/g)].map((m) => m[1]));
   for (const n of skillDirs) if (!named.has(n)) err('phase-map', agentsMd, `skill "${n}" is not named in backticks`);
+  // A route to a skill only the owner can start is a dead end, unless the line says to ask them
+  read(agentsMd).split('\n').forEach((l, i) => {
+    for (const [, n] of l.split(/ask the owner to type/i)[0].matchAll(/`([a-z0-9]+(?:-[a-z0-9]+)+)`/g)) {
+      if (!skillDirs.includes(n)) continue;
+      if (parseFrontmatter(read(path.join(skillsDir, n, 'SKILL.md')))?.data?.['disable-model-invocation'] === 'true') err('phase-map', agentsMd, `\`${n}\` can only be started by the owner; say "ask the owner to type"`, i + 1);
+    }
+  });
   for (const n of SKILL_NAMES) if (named.has(n) && !skillDirs.includes(n)) warn('phase-map', agentsMd, `\`${n}\` has no skill folder yet`);
 }
 

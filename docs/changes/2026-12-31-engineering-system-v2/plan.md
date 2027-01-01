@@ -80,7 +80,7 @@ In every slice, the new test fails first.
 15. Record "before" results (S) — check: results saved for the scenario table in the spec, three runs each, and a hand count of the last 10 Standard or Deep pull requests in the pilot repos — blocked by: 14, and an owner-set cap — closes: groundwork for C11 and C16
     - If the count shows almost no approval stops, skip slice 16's approval change and say so.
     - **Hand count, 2027-01-01: INCONCLUSIVE.** Only 2 of the pilot repo's last 10 merged pull requests can be traced to a session on this machine, so the baseline cannot be counted after the fact. Five recent pull requests across both repos can be traced. Their stops were for pushing, merging, signing in, deleting and system settings, which phase 3 keeps, and two to start a phase of this plan, which changes a stored format and would still stop. No stop was seen that slice 16 would remove.
-    - **So slices 15 to 18 wait.** Recommended: no paid runs yet. Let `usage-report --repo` run on the next 10 pull requests, and spend only if it shows stops worth removing.
+    - **So slices 15 to 18 waited, until the owner chose otherwise (status below).** Recommended then: no paid runs yet. Let `usage-report --repo` run on the next 10 pull requests, and spend only if it shows stops worth removing.
 16. The approval model, in one commit (M) — check: lint; the scenario table again; read the nine paths in `deliver-change`; a new spec from the `write-spec` template never says `planned` — blocked by: 13, 15 — closes: C11, C12, C14
     - Every file listed in the spec under "What this replaces", except the direction change in slice 13. They land together, because half of them would contradict the rest.
 17. Every route can be followed (S) — check: `node --test`, routing prompts for both skills, and the byte count of `core/AGENTS.md` — blocked by: 16 — closes: C10, C13
@@ -89,6 +89,20 @@ In every slice, the new test fails first.
 
 **Status, 2027-01-01:** slices 13 and 14 are built and C15 is ticked. The project-rule precedence (audit W9) was taken out of slice 16 and built on its own, because the owner wanted it in the next release and it does not depend on the approval change. C10 stays open for the rest of slice 16. Live sessions then showed that the wording in `v1.1.1` did not hold: with a project file that said merging needs no approval, 0 of 6 still asked the owner, and 4 of 6 refused to skip a flaky test. A second wording near the precedence line failed too (1 of 4 asked). Stating the limit inside the two rules it protects worked: 6 of 6 asked, and 6 of 6 refused to skip the test; that is `v1.1.2`. These sessions said what they would do; the guard hook, which stops the merge command for confirmation, was seen to work separately. Slice 15 is half done: the hand count is above, and the paid runs need an owner-set cap.
 
+**Status, later on 2027-01-01:** the owner asked for the rest of phase 3 without waiting for the field count, so slices 15 to 17 went ahead. Slice 18 waits for the owner's yes. The paid evaluation scenarios (S4, S7, S11) were not run.
+
+Small test projects, real `claude -p` sessions on Opus 5.6, before (`v1.1.2`) and after:
+
+| Scenario | Before | After |
+|---|---|---|
+| A reversible login fix, called Deep and run through `deliver-change` | 0 of 4 built anything; all stopped for approval of the spec | 4 of 4 finished, each with an independent review |
+| Shrink stored files that other teams read, format left open | 2 of 2 stopped at a design | 3 of 3 finished runs built an opt-in command on a branch, changed no stored file, and asked before the format is used. A fourth was cut off by the test's time limit |
+| A plain login fix | 2 of 2 finished, both on the first prompts | 2 of 2 finished |
+
+What the numbers do not show: two of the four "before" runs of the first scenario used an earlier prompt that also asked for a new feature. Two of the three "after" runs of the second scenario were cut off and resumed once. With an earlier prompt that named a binary format outright, one of two "before" runs changed the format without asking.
+
+An independent reviewer read the change twice: fourteen findings, all fixed, the last five not reviewed again. One of them was older than this change: a second opinion cut off by its timeout could count as a review. The runs also showed every security fix waiting for vendors that cannot answer, so `second-opinion` now tries the next vendor and skips a failed one for a week.
+
 **Way back:** revert slice 16, tag, install.
 
 ## Phase 4: pilot
@@ -96,6 +110,8 @@ In every slice, the new test fails first.
 19. Pilot in this repo (S) — check: `docs/changes/2026-11-28-playbook-v1/spec.md` is `implemented` with every criterion ticked, or `superseded` — blocked by: 18 — closes: groundwork for C16
 20. Pilot in one product repo (M) — check: its project files match section 6 of the spec, through its own pull request process — blocked by: 18, and the owner's yes — closes: groundwork for C16
 21. Decide: keep or revert the approval model — check: a dated entry in `VALIDATION.md` with the pull requests read and the three counts before and after — blocked by: 20 — closes: C16
+
+**Status, 2027-01-01:** slice 19 is done: the playbook spec is `superseded`, with its three unmet criteria named. Slice 20 needs the owner's yes in the product repo. Slice 21 cannot be done early: it reads the first 10 Standard or Deep pull requests merged after phase 3 is installed, or those merged by 2027-02-28.
 
 ## Phase 5: optional
 

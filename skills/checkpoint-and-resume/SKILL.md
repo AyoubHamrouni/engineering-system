@@ -1,6 +1,6 @@
 ---
 name: checkpoint-and-resume
-description: Save a checkpoint another session can resume from, and resume from one. Use when pausing mid-task, when context is running low, before a handoff, when picking up earlier work ("continue the X work"), when a handoff note exists in `.agent-work/`, or after an interruption.
+description: Save a checkpoint another session can resume from, and resume from one. Use when pausing, low on context, handing off, picking up earlier work ("continue the X work"), or when `.agent-work/` holds a handoff note.
 ---
 # Checkpoint and resume
 

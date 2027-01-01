@@ -84,6 +84,21 @@ test('3 size budgets', () => {
   assert.doesNotMatch(r.out, /total description/);
 });
 
+test('the rules page never routes to a skill only the owner can start', () => {
+  const owner = skill('beta-move', 'disable-model-invocation: true\n');
+  let r = run(fixture({ ...owner, 'core/AGENTS.md': 'Use `alpha-skill`. Doubts → `beta-move`.\n' }));
+  assert.equal(r.code, 1); assert.match(r.out, /phase-map.*beta-move.*only be started by the owner/);
+  r = run(fixture({ ...owner, 'core/AGENTS.md': 'Use `alpha-skill`. Doubts → `beta-move`. Ask the owner to type: `beta-move`.\n' }));
+  assert.equal(r.code, 1, 'one exempt route does not excuse another on the same line');
+  r = run(fixture({ ...owner, 'core/AGENTS.md': 'Use `alpha-skill`.\nAsk the owner to type: `beta-move`.\n' }));
+  assert.equal(r.code, 0, r.out);
+});
+
+test('new specs never use the retired planned status', () => {
+  const text = fs.readFileSync(path.join(path.dirname(LINT), '../skills/write-spec/SKILL.md'), 'utf8');
+  assert.doesNotMatch(text, /\bplanned\b/);
+});
+
 test('4 links', () => {
   let r = run(fixture(skill('alpha-skill', '', GOOD + 'See `../other/x.md`.\n')));
   assert.equal(r.code, 1); assert.match(r.out, /outside/);

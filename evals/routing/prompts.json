@@ -206,5 +206,21 @@
  {
   "prompt": "Take this whole lifecycle change through from start to finish.",
   "expect": "deliver-change"
+ },
+ {
+  "prompt": "Audit the whole repo and tell me what is risky, what is bloated and what we can delete.",
+  "expect": "audit-repo"
+ },
+ {
+  "prompt": "Go through this entire codebase and list the bugs and dead code you find. Change nothing.",
+  "expect": "audit-repo"
+ },
+ {
+  "prompt": "I am not sure our roadmap is the right direction any more. Challenge it with evidence and fix the docs that turn out wrong.",
+  "expect": "challenge-direction"
+ },
+ {
+  "prompt": "Are we building the right product? Test the assumptions behind our strategy.",
+  "expect": "challenge-direction"
  }
 ]

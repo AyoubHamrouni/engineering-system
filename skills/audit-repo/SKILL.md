@@ -1,7 +1,6 @@
 ---
 name: audit-repo
-description: Audit a whole repo or folder for bugs, risks, load problems, untested risky code, bloat and deferred shortcuts. Use only when the owner says to audit the repo or find bloat. Changes no code. Not for reviewing one change (`review-change`).
-disable-model-invocation: true
+description: Audit a whole repo or folder for bugs, risks, load problems, bloat and deferred shortcuts. Use when asked to audit the repo or find what can be deleted. Changes no code. Not for one change (`review-change`).
 ---
 # Audit a repo
 

@@ -20,7 +20,7 @@ Prevents:
 3. **Understand first.** Read the diff, then the code it touches: callers of every changed function, what it calls, the tests, the README. Trace the real flow of data. When a signature, return value or behavior changes, grep every caller. Find the expected load in the repo (README, deploy config) and say which load you assumed. For someone else's PR, check out the branch and run the checks.
 4. **Look in this order of importance:** correct, safe, holds at the expected load, tested, fast, lean.
    - **Bug:** wrong result, crash, missed edge case (empty, zero, last item, rounding, time zones), a broken caller, a fix applied in one caller while the shared function stays broken.
-   - **Risk:** injection, weak randomness, secrets, unchecked user input, swallowed errors, writes in the wrong order, no transaction.
+   - **Risk:** a wrong `Needs a yes:` line in the spec (a one-way door called reversible is Must fix), injection, weak randomness, secrets, unchecked user input, swallowed errors, writes in the wrong order, no transaction.
    - **Scale:** check-then-write races, work repeated per process, unbounded memory, a query per item, O(n^2) on big input.
    - **Missing test:** risky new logic (a branch, a parser, money, security, data writes, a bug fix) with no test that fails when it breaks. A bug-fix diff that edits a pre-existing test assertion is Must fix, unless the spec logs why the old assertion was wrong.
    - **Speed:** big slowdowns are findings; small wins are suggestions.

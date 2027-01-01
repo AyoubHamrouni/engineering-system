@@ -1,7 +1,7 @@
 ---
 id: 2026-12-31-engineering-system-v2
 status: building
-approved_by: owner (chat, 2026-12-31), phases 1 and 2; owner (chat, 2027-01-01), plan slices 4, 13 and 14
+approved_by: owner (chat, 2026-12-31), phases 1 and 2; owner (chat, 2027-01-01), plan slices 4, 13 and 14, then the rest of phase 3 without waiting for the field count
 links:
   intent: docs/changes/2026-12-31-engineering-system-v2/intent.md
   plan: docs/changes/2026-12-31-engineering-system-v2/plan.md
@@ -34,11 +34,11 @@ v2 improves the existing system. It is not a new platform.
 - [x] **C9** After a release install, an edit in the development checkout changes nothing that a project loads. — `scripts/release.test.mjs`, in a temporary home. A skills path the owner wrote into OpenCode's own config is reported, not changed
 
 ### Attention goes to decisions (phase 3)
-- [ ] **C10** The rules page asks risk, uncertainty and coordination as separate questions, ties approval to the decision, and ranks project rules. It is no longer than before (9,646 bytes at `a796df7`).
-- [ ] **C11** With no approval in the spec, an agent finishes a reversible Deep fix without stopping for a yes, and stops with a decision brief before a one-way door.
-- [ ] **C12** `deliver-change` names a path and an end state for each of the nine kinds of work in section 4.
-- [ ] **C13** Lint fails when the rules page routes an agent to a skill it cannot start, unless the text says to ask the owner.
-- [ ] **C14** New specs never use `planned`. Existing specs that say `planned` still work with the hook and `workspace status`.
+- [x] **C10** The rules page asks risk, uncertainty and coordination as separate questions, ties approval to the decision, and ranks project rules. It is no longer than before (9,646 bytes at `a796df7`). — `wc -c core/AGENTS.md`: 9,640; read by an independent reviewer
+- [x] **C11** With no approval in the spec, an agent finishes a reversible Deep fix without stopping for a yes, and stops with a decision brief before a one-way door. — live Claude Code sessions on Opus 5.6, table in `plan.md` under phase 3
+- [x] **C12** `deliver-change` names a path and an end state for each of the nine kinds of work in section 4. — the table in its step 2, read against section 4
+- [x] **C13** Lint fails when the rules page routes an agent to a skill it cannot start, unless the text says to ask the owner. — `scripts/lint.test.mjs`
+- [x] **C14** New specs never use `planned`. Existing specs that say `planned` still work with the hook and `workspace status`. — `scripts/lint.test.mjs`, `hooks/tests/completion-check.test.mjs`, `scripts/workspace.test.mjs`
 - [x] **C15** `usage-report` prints the field measures in section 9, counts each copied transcript entry once, and stores counts only. `workspace status` lists specs whose status disagrees with their ticks. — `scripts/usage-report.test.mjs` and `scripts/workspace.test.mjs`; both also run on real transcripts and GitHub data
 
 ### v2 is judged on real work (phase 4)
@@ -129,7 +129,7 @@ The tier is the higher of risk and uncertainty. Size alone no longer raises it.
 - **Standard:** behavior changes and can be undone, or something needs looking into first.
 - **Deep:** a mistake could expose or lose data, weaken security, break people who depend on it, or be hard to undo; or the goal itself is unclear.
 
-**Approval follows the decision, not the tier.** In the ask-first list, "approving a Deep spec" is replaced by: *a one-way door, a product or money choice, weaker security, or anything a project rule reserves for its owner*. Everything else on the list stays, word for word, with one line made precise. "Changing secrets, credentials, permissions or auth" becomes: *changing secrets, live credentials, or who has access to what*. A code fix that restores or tightens an intended check does not ask; it still gets independent review.
+**Approval follows the decision, not the tier.** In the ask-first list, "approving a Deep spec" is replaced by: *a one-way door, a product or money choice, weaker security, or anything a project rule reserves for its owner*. Everything else on the list stays, word for word, with one line made precise. "Changing secrets, credentials, permissions or auth" becomes: *changing secrets, live credentials, or who has access to what*. A product choice asks only when it is hard to undo. A code fix that restores or tightens an intended check does not ask; it still gets independent review.
 
 **The judgment leaves a trace.** Every Deep spec carries one line: `Needs a yes: no, because <how it is undone>`, or `Needs a yes: <decision>`. The independent reviewer treats a wrong answer as a Must fix.
 
@@ -257,7 +257,7 @@ Phase 3 makes these edits, once approved. The direction change in the first row 
 | `docs/changes/2026-11-28-playbook-v1/spec.md`: status `approved`, 3 criteria open | Finish them, or mark the spec superseded by this one |
 
 ## Decisions
-**What a yes starts:** approval is given per phase, and starts that phase only. The owner approved phases 1 and 2 on 2026-12-31, and, on 2027-01-01, the parts of phase 3 that cost nothing and the project-rule precedence in section 6. Merging, tagging, installing and work in other repos still ask each time.
+**What a yes starts:** approval is given per phase, and starts that phase only. The owner approved phases 1 and 2 on 2026-12-31, and, on 2027-01-01, the parts of phase 3 that cost nothing, the project-rule precedence in section 6, and then the rest of phase 3. Merging, tagging, installing and work in other repos still ask each time.
 
 "Yes" to a phase accepts the defaults it uses.
 
@@ -270,6 +270,7 @@ Phase 3 makes these edits, once approved. The direction change in the first row 
 | 5 | How do projects get this system? | From tagged releases, with this repo's `main` protected | An unfinished edit here changes every project today | Yes |
 | 6 | Which runtimes are "enforced"? | Claude Code only, until another is seen to block | Claims must match evidence | Yes |
 | 7 | What is the release folder? | A separate clone, not a worktree of the development checkout | A worktree shares the checkout's git data, so moving or cleaning the checkout would break every agent | Yes |
+| 8 | When does a new stored format need its yes? | Before it is merged, released or run on existing data. A version that changes nothing until someone runs it may be built on a branch first | A branch can be thrown away, and the owner then decides on something tested. The table in section 3 says "to build"; for a change that alters data as soon as it is installed, that still holds | Yes |
 
 ## Risks
 

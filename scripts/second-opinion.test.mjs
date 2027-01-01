@@ -71,9 +71,12 @@ function otherRepo() {
   fs.writeFileSync(path.join(repo, 'sub/a.txt'), 'one\n');
   git(repo, 'add', '.'); git(repo, 'commit', '-qm', 'one');
   git(repo, 'checkout', '-qb', 'feature');
-  const run = (cwd, ...args) => spawnSync(process.execPath, [SCRIPT, '--vendor', 'gemini', ...args], { cwd, encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } });
+  const env = { ...process.env, HOME: root, PATH: `${bin}:${process.env.PATH}` };
+  for (const k of Object.keys(env)) if (/^(CODEX|GEMINI|OPENCODE)/.test(k)) delete env[k];
+  const any = (cwd, ...args) => spawnSync(process.execPath, [SCRIPT, ...args], { cwd, encoding: 'utf8', env });
+  const run = (cwd, ...args) => any(cwd, '--vendor', 'gemini', ...args);
   const saved = (r) => fs.readFileSync(r.stdout.match(/^saved (.+)$/m)[1], 'utf8');
-  return { repo, run, saved, bin };
+  return { repo, run, any, saved, bin, root };
 }
 
 test('reviews the repo it is run in: commits and uncommitted edits since the default branch', () => {
@@ -131,4 +134,40 @@ test("the user's own diff settings do not change what is reviewed", () => {
   fs.writeFileSync(path.join(repo, 'sub/a.txt'), 'CHANGED\n');
   const body = saved(run(repo));
   assert.match(body, /^\+CHANGED$/m); assert.doesNotMatch(body, /EXTERNAL/);
+});
+
+test('a vendor that cannot answer is skipped for a week, and the next one is tried', () => {
+  const { repo, run, any, bin, root } = otherRepo();
+  const stub = (name, body) => fs.writeFileSync(path.join(bin, name), `#!/bin/sh\necho ${name} >> "${root}/calls"\n${body}\n`, { mode: 0o755 });
+  const calls = () => { const f = path.join(root, 'calls'); const c = fs.existsSync(f) ? fs.readFileSync(f, 'utf8').trim().split('\n') : []; fs.rmSync(f, { force: true }); return c; };
+  fs.writeFileSync(path.join(repo, 'sub/a.txt'), 'y\n');
+  stub('codex', 'exit 1'); stub('gemini', 'echo fine'); stub('opencode', 'exit 1');
+  assert.equal(any(repo).status, 0); assert.deepEqual(calls(), ['codex', 'gemini']);
+  const again = any(repo);
+  assert.equal(again.status, 0); assert.deepEqual(calls(), ['gemini']); assert.match(again.stderr, /skipping codex/);
+  stub('gemini', 'exit 1');
+  assert.equal(any(repo).status, 1); assert.deepEqual(calls(), ['gemini', 'opencode']);
+  const none = any(repo);
+  assert.equal(none.status, 1, 'no review must never look like a passed one'); assert.match(none.stderr, /nothing was reviewed/); assert.deepEqual(calls(), []);
+  stub('gemini', 'echo fine');
+  assert.equal(run(repo).status, 0, '--vendor tries again'); calls();
+  assert.equal(any(repo).status, 0, 'and a success clears the skip'); assert.deepEqual(calls(), ['gemini']);
+  fs.writeFileSync(path.join(root, '.engineering-system/second-opinion-failed.json'), JSON.stringify({ codex: new Date(Date.now() - 8 * 24 * 3600_000).toISOString() }));
+  any(repo); assert.equal(calls()[0], 'codex', 'after a week it is tried again');
+});
+
+test('a review cut off by the timeout never counts, even when the vendor exits cleanly', () => {
+  const { repo, any, bin, root } = otherRepo();
+  fs.writeFileSync(path.join(repo, 'sub/a.txt'), 'y\n');
+  fs.writeFileSync(path.join(bin, 'codex'), '#!/bin/sh\ntrap "exit 0" TERM\necho Loading...\ni=0; while [ $i -lt 300 ]; do sleep 0.1; i=$((i+1)); done\n', { mode: 0o755 });
+  const r = any(repo, '--timeout', '10');
+  assert.match(r.stderr, /codex.*ETIMEDOUT/); assert.match(r.stdout, /vendor gemini/); assert.equal(r.status, 0);
+  assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(path.join(root, '.engineering-system/second-opinion-failed.json'), 'utf8'))), ['codex']);
+});
+test('a diff too large to hand over is refused, and blames no vendor', () => {
+  const { repo, any, root } = otherRepo();
+  fs.writeFileSync(path.join(repo, 'sub/a.txt'), '\u754c'.repeat(50_000) + '\n');
+  const r = any(repo);
+  assert.equal(r.status, 1); assert.match(r.stderr, /too large/);
+  assert.ok(!fs.existsSync(path.join(root, '.engineering-system/second-opinion-failed.json')));
 });
