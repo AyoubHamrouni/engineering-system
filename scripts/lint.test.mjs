@@ -191,3 +191,20 @@ test('14 personal data: home paths and emails are errors', () => {
   const ok = run(fixture({ 'README.md': 'see ~/projects, /home/user/x and a@example.com, b@users.noreply.github.com\n' }));
   assert.doesNotMatch(ok.out, /personal-data/);
 });
+
+test('frontmatter: a value strict YAML parsers reject or cut short is an error, and quoting it fixes it', () => {
+  // Pi drops a skill whose unquoted description holds ": ".
+  const bad = ['Build things: a, b.', 'Ends with a colon:', 'Use it #often.', '`code` first.', '[x] first.', '"a" then b.', '"a" and "b"', '- item', '"a\\d"', '[a: b]', '["]', 'One line\n  and a second.', 'Two parts.\n  Use when: x.'];
+  for (const v of bad) {
+    const r = run(fixture(skill('alpha-skill', '', GOOD, v)));
+    assert.equal(r.code, 1, v);
+    assert.match(r.out, /ERROR frontmatter.*quote/, v);
+  }
+  const glued = run(fixture({ 'skills/alpha-skill/SKILL.md': '---\nname: alpha-skill\ndescription:No space.\n---\n' + GOOD }));
+  assert.equal(glued.code, 1); assert.match(glued.out, /space after the colon/);
+  assert.equal(run(fixture(skill('alpha-skill', 'allowed-tools: [Read, Bash]\nmetadata:\n  owner: x\n'))).code, 0);
+  for (const v of ['"Build things: a, b."', "'It''s: fine.'", '"Say \\"x\\": ok."', 'See http://x and a:b.', '-dash is fine', 'C# is fine']) {
+    const r = run(fixture(skill('alpha-skill', '', GOOD, v)));
+    assert.equal(r.code, 0, v + r.out);
+  }
+});

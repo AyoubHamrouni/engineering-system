@@ -1,6 +1,6 @@
 ---
 name: migrate-and-refactor
-description: Change structure without breaking behavior or data: large refactors, renames, API or schema migrations, dependency or framework upgrades, deprecations, backfills. Use when a change has existing callers, stored data or consumers that must keep working.
+description: "Change structure without breaking behavior or data: large refactors, renames, API or schema migrations, dependency or framework upgrades, deprecations, backfills. Use when a change has existing callers, stored data or consumers that must keep working."
 ---
 # Migrate and refactor safely
 

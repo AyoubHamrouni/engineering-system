@@ -8,7 +8,7 @@ Use the repo's existing tools; add one only when it is missing, as an act-then-r
 Never weaken a gate to get green (`verify-work`).
 
 ## Read-only agent jobs
-Copy from the system repo's templates/ci folder: agent-review.yml (comments on pull requests) and agent-triage.yml (comments a diagnosis when CI fails). Both only post comments, show as skipped until their repository variable (`AGENT_REVIEW`, `AGENT_TRIAGE`) is `on`, fail when it is on without `ANTHROPIC_API_KEY`, and carry the doc URL and date their flags were checked against. Re-check the flags against the current docs before copying; do not trust the date.
+Copy from the installed system's templates folder, `"$(dirname "$(readlink -f ~/.engineering-system/bin/workspace)")/../templates/ci"`: agent-review.yml (comments on pull requests) and agent-triage.yml (comments a diagnosis when CI fails). Both only post comments, show as skipped until their repository variable (`AGENT_REVIEW`, `AGENT_TRIAGE`) is `on`, fail when it is on without `ANTHROPIC_API_KEY`, and carry the doc URL and date their flags were checked against. Re-check the flags against the current docs before copying; do not trust the date.
 
 ## Owner actions (list them in the PR, do not do them)
 1. Add the `ANTHROPIC_API_KEY` repo secret, then set the repository variables `AGENT_REVIEW` and `AGENT_TRIAGE` to `on`.

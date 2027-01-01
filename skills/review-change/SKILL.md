@@ -15,7 +15,7 @@ Prevents:
 - The owner asks for a review, or hands over a diff or PR.
 
 ## Process
-1. **Set up an independent reviewer.** Use the `reviewer` subagent where available; otherwise do a separate pass that re-reads only the materials below. Give it the spec or contract, the diff (`git diff <base>...HEAD`) and the callers of changed code. Do not give it your reasoning, your summary or your confidence: it forms its own view from the artifact. Deep work gets a second-vendor review (only the `codex` call is sandboxed read-only) via `node ~/.engineering-system/bin/second-opinion` (run it in the repo under review) when a different model's CLI exists (required for one-way doors and security work); otherwise label it "same-model review" and say the script found no vendor.
+1. **Set up an independent reviewer.** Use the `reviewer` subagent where available; otherwise do a separate pass that re-reads only the materials below. Give it the spec or contract, the diff (`git diff <base>...HEAD`) and the callers of changed code. Do not give it your reasoning, your summary or your confidence: it forms its own view from the artifact. One-way doors and security work also get a second-vendor review: run `node ~/.engineering-system/bin/second-opinion` in the repo under review (only its `codex` call is sandboxed read-only). If no vendor answers, label the review "same-model review" and say so.
 2. **Apply the repo's review policy.** If `REVIEW.md` exists at the repo root, follow it: its passes, its Must-fix versus nit meanings, its nit cap and its do-not-report list. Without one, use the order and groups below.
 3. **Understand first.** Read the diff, then the code it touches: callers of every changed function, what it calls, the tests, the README. Trace the real flow of data. When a signature, return value or behavior changes, grep every caller. Find the expected load in the repo (README, deploy config) and say which load you assumed. For someone else's PR, check out the branch and run the checks.
 4. **Look in this order of importance:** correct, safe, holds at the expected load, tested, fast, lean.
@@ -27,7 +27,7 @@ Prevents:
    - **Lean:** delete (dead code, unused options), reuse (name the existing helper), standard library, yagni (one-implementation abstractions), merge (near-copies), split (one function with unrelated jobs, split by job and never by line count).
 5. **Check before you report.** Every finding needs a concrete case: this input or situation leads to this wrong result. No case, no finding. Re-read the lines to confirm the caller exists, the value can really be empty, the code really is unused. A `shortcut:` comment that names its limit is a decision, not a finding, unless the expected load already crosses it.
 6. **Write the report** in the format below. Propose the smallest fix; prefer fixes that delete code.
-7. **Act on it.** Reproduce each must-fix by running its evidence, then fix it or record why you rejected it. Fix should-fix items unless clearly out of scope. Run at most 2 review rounds. A disagreement that survives two rounds goes to a decisive check; otherwise take the safer option and log it under Decisions.
+7. **Act on it**, for your own change only and after the report is written. Reproduce each must-fix by running its evidence, then fix it or record why you rejected it. Fix should-fix items unless clearly out of scope. Run at most 2 review rounds. A disagreement that survives two rounds goes to a decisive check; otherwise take the safer option and log it under Decisions.
 
 ## Finding format
 Start with `What this change does:` in two or three sentences. Group findings as **Must fix** (bug, security, data loss, breaks at load), **Should fix** (untested risky code, real slowness, duplication, mixed jobs) and **Nice to have**. Skip empty groups. Number findings across all groups so the owner can say "fix 2 and 5". Each finding has:
@@ -49,7 +49,7 @@ Nothing found: `Result: Ship.` plus one line on what you checked.
 
 ## Done when
 - Every finding is confirmed or rejected with a reason, and the result line is present.
-- The review changed no code; fixes are a separate step.
+- No code changed before the report was written; for someone else's change, none changed at all.
 
 ## Next
 `ship-release` for your own change; for someone else's PR, deliver the report.

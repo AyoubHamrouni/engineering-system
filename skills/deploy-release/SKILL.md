@@ -20,7 +20,7 @@ Prevents:
 - A live error or alert with an unknown cause: `triage-incident`.
 
 ## Process
-1. **Read the operate commands** in the repo's AGENTS.md: deploy, promote, roll back, list deploys, read runtime errors and logs. If they are missing, record the gap under Decisions and run `setup-repo` for the operate step; do not guess provider commands.
+1. **Read the operate commands** in the repo's AGENTS.md: deploy, promote, roll back, list deploys, read runtime errors and logs. If they are missing, do not guess provider commands: find them in the repo's deploy config and CI, or report the gap and ask the owner to type `setup-repo`.
 2. **Pick the environment tier** by what the target is:
    - dev or preview: act freely;
    - staging: act, then report;

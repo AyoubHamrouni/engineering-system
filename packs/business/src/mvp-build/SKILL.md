@@ -17,7 +17,7 @@ Before writing code, verify the journey state:
 
 - `founder/journey-map.md` says MVP stage is reachable (idea-stage evidence exists per `founder-gate`).
 - `founder/mvp/architecture.md` exists OR the user explicitly accepts building without one (record that acceptance).
-- The MVP scope is written somewhere — a paragraph naming what's in and what's out. If not, run `clarify-intent` first.
+- The MVP scope is written somewhere — a paragraph naming what's in and what's out. If not, ask the owner to type `clarify-intent` first.
 
 If any check fails, stop and say what's missing. Building an unvalidated MVP is the expensive kind of wrong.
 

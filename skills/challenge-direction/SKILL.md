@@ -16,7 +16,7 @@ Prevents:
 
 ## Not when
 - One design choice inside a settled direction: `design-architecture`.
-- The goal itself is unclear: `clarify-intent`.
+- The goal itself is unclear: `clarify-intent` (owner-invoked, so tell the owner to run it).
 
 ## Process
 1. Read the current sources of truth (decisions, specs, product docs, status) and the code they describe. Write the direction as the few assumptions it rests on, each as one falsifiable line with what would be true if it were wrong.

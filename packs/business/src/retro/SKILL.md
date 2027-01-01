@@ -14,11 +14,11 @@ Prevents:
 Collect before discussing:
 
 - **Git**: `git log --since="7 days ago" --oneline`, PRs merged, branches abandoned.
-- **Learnings**: `node scripts/learn.mjs query "" --limit 50` or the learnings ledger — what did agents/humans record learning?
+- **Learnings**: `node ~/.engineering-system/bin/learn query "" --limit 50` or the learnings ledger — what did agents/humans record learning?
 - **Evals**: latest `evals/results/` if present.
 - **Incidents**: `docs/incidents/` entries this period.
 - **Stalled work**: `workspace status` output — worktrees, stashes, old branches.
-- **Usage**: `node scripts/usage-report.mjs` if available — which skills ran, which were bypassed.
+- **Usage**: `node "$(dirname "$(readlink -f ~/.engineering-system/bin/workspace)")/usage-report.mjs"` if installed — which skills ran, which were bypassed.
 
 ## Phase 2: Analyze
 
@@ -48,7 +48,7 @@ Answer with numbers, not impressions:
 
 The retro's real output is changes, not prose:
 
-- **Repeated mistake** → propose a concrete check (lint rule, hook, skill edit, eval fixture) via `improve-the-system` if available, or file it as a task. "Be more careful" is not an output.
+- **Repeated mistake** → propose a concrete check (lint rule, hook, skill edit, eval fixture) and ask the owner to type `improve-the-system`, or file it as a task. "Be more careful" is not an output.
 - **Stalled work** → each gets a decision: resume (with what unblocks it), park (documented), or drop.
 - **Unused skills** → recommend disable/remove; context has a cost.
 - Record durable learnings with `learn.mjs add` so future sessions see them.

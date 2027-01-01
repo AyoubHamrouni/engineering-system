@@ -1,6 +1,6 @@
 ---
 name: secure-change
-description: Build and check security-sensitive changes: auth, authorization, input handling, secrets, crypto, file or network access, payments, personal data, new dependencies. Use even if nobody mentioned security. Not for LLM features (`build-ai-feature`) or security products (`build-security-tooling`).
+description: "Build and check security-sensitive changes: auth, authorization, input handling, secrets, crypto, file or network access, payments, personal data, new dependencies. Use even if nobody mentioned security. Not for LLM features (`build-ai-feature`) or security products (`build-security-tooling`)."
 ---
 # Secure a change
 
@@ -19,7 +19,7 @@ Prevents:
 2. **Apply the rules below.** Load the matching section of `checklist.md` in this folder for detail by area.
 3. **Write negative tests:** another user's object is denied, path traversal and injection payloads fail, malformed or oversized input is rejected.
 4. **Run the static checks the repo has** (secret scanner, SAST, dependency audit) and read the results. Static checks beat reading code.
-5. **Independent review:** `review-change`.
+5. **Independent review** comes once, after `verify-work`: `review-change`.
 6. **Deep security work keeps a living threat model** in `docs/threat-model.md`: assets, actors, trust boundaries, top threats, and the mitigations with their tests. Update it when the design changes.
 
 ## Rules
