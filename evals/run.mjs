@@ -110,6 +110,8 @@ export function applyCondition(trial, condition, agent = 'claude') {
   }
   const project = projectRules(trial);
   const claudeImport = project ? '@AGENTS.md\n' : '';
+  // Keep our copy of the rules out of the diff, which the judge reads without knowing the setup, and out of `git add -A`.
+  if (project && agent !== 'claude') git(trial, 'update-index', '--skip-worktree', 'AGENTS.md');
   if (condition === 'baseline') {
     if (agent === 'claude' && project) fs.writeFileSync(path.join(trial, 'CLAUDE.md'), claudeImport);
     return;

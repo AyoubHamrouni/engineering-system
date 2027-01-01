@@ -57,9 +57,11 @@ test('a transcript entry copied into a resumed session counts once', () => {
   const call = JSON.stringify({ uuid: 'u1', message: { content: [{ type: 'tool_use', name: 'Skill', input: { skill: 'write-spec' } }] } });
   w(h, '.claude/projects/p/a.jsonl', call);
   w(h, '.claude/projects/p/b.jsonl', call);
+  const renamed = (uuid) => JSON.stringify({ uuid, message: { content: [{ type: 'tool_use', id: 'call1', name: 'Skill', input: { skill: 'verify-work' } }] } });
+  w(h, '.claude/projects/p/d.jsonl', [renamed('u2'), renamed('u3')].join('\n'));
   // Claude Code also stores the raw request, with no uuid and no folder.
   w(h, '.claude/projects/p/c.jsonl', JSON.stringify({ ...JSON.parse(call), uuid: undefined, type: 'api-request-blob' }));
-  assert.deepEqual([...claudeCounts(h, 0)], [['write-spec', 1]]);
+  assert.deepEqual([...claudeCounts(h, 0)], [['write-spec', 1], ['verify-work', 1]]);
 });
 
 test('skill calls from test sessions are left out and reported apart', () => {

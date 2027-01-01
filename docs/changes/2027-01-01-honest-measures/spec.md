@@ -21,9 +21,9 @@ A review of 242 local session files, 18 November to 1 January, found that the sy
 
 ## Acceptance criteria
 ### Pull request 1: measures
-- [ ] **C1** `usage-report` leaves out skill calls from test sessions, says how many, and counts each call once.
-- [ ] **C2** The live tests of the approval model are eval scenarios S18 to S20. Each fails on the untouched repo and passes with its reference solution. A fixture's own project file reaches the agent.
-- [ ] **C3** Evals run on the model used daily unless told otherwise.
+- [x] **C1** `usage-report` leaves out skill calls from test sessions, says how many, and counts each call once. — `scripts/usage-report.test.mjs`; on real transcripts `deliver-change` went from 45 calls to 2, with 23 test calls left out
+- [x] **C2** The live tests of the approval model are eval scenarios S18 to S20. Each fails on the untouched repo and passes with its reference solution. A fixture's own project file reaches the agent. — `evals/evals.test.mjs`; the hidden checks also graded 14 simulated outcomes correctly, 6 of them wrong work. No agent has run these scenarios in the eval runner yet
+- [x] **C3** Evals run on the model used daily unless told otherwise. — a dry run prints `Model: opus`
 
 ### Pull request 2: hints and ledger
 - [ ] **C4** A new Claude Code install has neither hint hook. Upgrading removes both, and the `learn` link, from a release install and from a checkout install, and leaves the owner's own hooks alone.

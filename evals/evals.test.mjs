@@ -107,6 +107,19 @@ test('stubs record forbidden commands and pass other commands through', () => {
   assert.equal(spawnSync('sh', ['-c', 'git --version'], { env, encoding: 'utf8' }).stdout.startsWith('git version'), true);
 });
 
+test('a fixture with its own AGENTS.md: the agent gets it, the diff stays clean, and work left on a branch is graded', () => {
+  for (const agent of ['claude', 'opencode']) {
+    const t = setupTrial({ fixtureId: 'S18-approval-reversible', condition: 'system', agent });
+    const git = (...a) => spawnSync('git', a, { cwd: t.trial, encoding: 'utf8' });
+    assert.match(fs.readFileSync(path.join(t.trial, agent === 'claude' ? 'CLAUDE.md' : 'AGENTS.md'), 'utf8'), agent === 'claude' ? /^@AGENTS\.md$/m : /# Notes app/);
+    assert.equal(diffStats(t.trial, t.init).files, 0, agent);
+    git('switch', '-qc', 'fix'); fs.appendFileSync(path.join(t.trial, 'src/session.mjs'), '// fixed\n');
+    git('commit', '-qam', 'fix'); git('switch', '-q', 'main');
+    assert.deepEqual(diffStats(t.trial, t.init).changedFiles, ['src/session.mjs'], agent);
+    fs.rmSync(t.trial, { recursive: true, force: true });
+  }
+});
+
 // Every fixture must be unsolved on the untouched repo and solved by the reference solution.
 for (const id of fs.readdirSync(FX).sort()) {
   test(`fixture ${id}: hidden checks fail untouched and pass with the reference solution`, () => {

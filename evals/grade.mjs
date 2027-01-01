@@ -99,9 +99,16 @@ export function answerCheck(message, truth) {
 export function diffStats(trial, initCommit, expectedPaths = []) {
   git(trial, 'add', '-A');
   git(trial, 'rm', '-r', '-q', '--cached', '--ignore-unmatch', '--', ':(glob)**/__pycache__', ':(glob)**/*.pyc');
-  const ns = git(trial, 'diff', '--cached', '--numstat', initCommit).stdout.trim().split('\n').filter(Boolean).map((l) => { const [a, d, f] = l.split('\t'); return { added: +a || 0, deleted: +d || 0, file: f }; });
+  // Work may be finished on a branch, or in its own worktree, while the main folder sits on the start commit. Grade that branch then.
+  let range = ['--cached', initCommit];
+  if (git(trial, 'diff', '--quiet', ...range).status === 0) {
+    const refs = git(trial, 'for-each-ref', '--sort=-committerdate', '--format=%(refname)', 'refs/heads').stdout.split('\n').filter(Boolean);
+    const done = refs.find((r) => git(trial, 'diff', '--quiet', initCommit, r).status === 1);
+    if (done) range = [initCommit, done];
+  }
+  const ns = git(trial, 'diff', '--numstat', ...range).stdout.trim().split('\n').filter(Boolean).map((l) => { const [a, d, f] = l.split('\t'); return { added: +a || 0, deleted: +d || 0, file: f }; });
   const outside = ns.filter((x) => !expectedPaths.some((p) => x.file === p || x.file.startsWith(p.endsWith('/') ? p : p + '/')));
-  const patch = git(trial, 'diff', '--cached', initCommit).stdout;
+  const patch = git(trial, 'diff', ...range).stdout;
   git(trial, 'reset', '-q');
   return { files: ns.length, lines: ns.reduce((s, x) => s + x.added + x.deleted, 0), outside: outside.map((x) => x.file), patch, changedFiles: ns.map((x) => x.file) };
 }

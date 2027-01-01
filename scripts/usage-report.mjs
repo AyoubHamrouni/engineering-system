@@ -47,7 +47,8 @@ export function claudeCounts(home, since, tests = new Map()) {
       try {
         const d = JSON.parse(line), c = d?.message?.content;
         if (d?.type === 'api-request-blob') continue; // a raw copy of messages the transcript already holds
-        if (Array.isArray(c) && isNew(d.uuid)) for (const x of c) if (x?.type === 'tool_use' && x.name === 'Skill' && ok(x.input?.skill)) bump(isTestSession(d.cwd) ? tests : m, x.input.skill);
+        // A copy can get a new uuid, but the call keeps its id.
+        if (Array.isArray(c)) for (const x of c) if (x?.type === 'tool_use' && x.name === 'Skill' && ok(x.input?.skill) && isNew(x.id ?? d.uuid)) bump(isTestSession(d.cwd) ? tests : m, x.input.skill);
       } catch { /* skip */ }
     }
   }
