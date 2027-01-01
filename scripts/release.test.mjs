@@ -39,7 +39,8 @@ function upstream() {
 function home() {
   const h = tmp('rel-home-');
   write(path.join(h, '.claude/CLAUDE.md'), '# mine\n@~/notes.md\n');
-  write(path.join(h, '.claude/settings.json'), JSON.stringify({ theme: 'dark', hooks: { PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: 'node /opt/mine/hooks/guard-edit.mjs' }] }] } }));
+  write(path.join(h, 'mine/hooks/guard-edit.mjs'), ''); // named like one of ours
+  write(path.join(h, '.claude/settings.json'), JSON.stringify({ theme: 'dark', hooks: { PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: `node ${h}/mine/hooks/guard-edit.mjs` }] }] } }));
   return h;
 }
 const install = (from, h, ...a) => spawnSync(process.execPath, [path.join(from, 'scripts/install.mjs'), ...a, '--home', h], { encoding: 'utf8', env: { ...process.env, ES_UPDATE_CHECK: '0' } });
@@ -56,7 +57,7 @@ function assertOnly(h, root, version) {
   const flat = (hooks) => Object.entries(hooks).flatMap(([ev, gs]) => gs.flatMap((g) => g.hooks.map((x) => `${ev}|${g.matcher ?? ''}|${x.command}`))).sort();
   const now = JSON.parse(read(path.join(h, '.claude/settings.json')));
   assert.equal(now.theme, 'dark');
-  assert.deepEqual(flat(now.hooks), [...flat(wanted), 'PreToolUse|Bash|node /opt/mine/hooks/guard-edit.mjs'].sort());
+  assert.deepEqual(flat(now.hooks), [...flat(wanted), `PreToolUse|Bash|node ${h}/mine/hooks/guard-edit.mjs`].sort());
   const codex = JSON.parse(read(path.join(root, 'adapters/codex/hooks.json')).replaceAll('${ENGINEERING_SYSTEM}', root)).hooks;
   assert.deepEqual(flat(JSON.parse(read(path.join(h, '.codex/hooks.json'))).hooks), flat(codex));
   assert.equal(read(path.join(h, '.codex/agents/reviewer.toml')), read(path.join(root, 'adapters/codex/agents/reviewer.toml')));
@@ -106,7 +107,14 @@ function assertSound(h, root, gone) {
     assert.ok(ours.length, `${f} has none of our hooks`);
     for (const x of ours) for (const m of x.match(/\/[^\s"']+\.mjs/g)) assert.ok(fs.existsSync(m), `${f} runs a missing ${m}`);
   }
+  // What the other agents need, read from the release itself and not from the installer's plan.
+  assert.deepEqual(list(h, '.gemini/config/skills'), list(root, 'skills'));
+  for (const f of ['.config/opencode', '.pi/agent', '.gemini', '.config/devin']) assert.equal(fs.readlinkSync(path.join(h, f, 'AGENTS.md')), path.join(root, 'core/AGENTS.md'));
+  const filled = (f) => read(path.join(root, 'adapters', f)).replaceAll('${ENGINEERING_SYSTEM}', root);
+  for (const f of ['plugins/skill-hint.ts', 'plugins/update-hint.ts', ...list(root, 'adapters/opencode/agents').map((n) => `agents/${n}`)]) assert.equal(read(path.join(h, '.config/opencode', f)), filled(`opencode/${f}`), f);
+  assert.deepEqual(JSON.parse(read(path.join(h, '.config/devin/config.json'))).hooks, JSON.parse(filled('devin/config.hooks.json')).hooks);
 }
+const list = (...d) => fs.readdirSync(path.join(...d)).sort();
 test('every agent goes from an old release to a newer one and back, healthy each time', () => {
   const up = upstream(), h = home(), rel = relDir(h), old = path.join(tmp('rel-old-'), 'sys');
   git(path.dirname(old), 'clone', '-q', '-b', 'v1.8.0', up, old);
@@ -272,5 +280,65 @@ test('hooks of an unexpected shape are left alone and reported', () => {
     write(f, text);
     assert.equal(install(up, h, '--apply').status, 1); assert.equal(read(f), text);
     assert.equal(install(up, h, '--check').status, 1);
+  }
+});
+
+// v1.0.0 added a second set of entries when it was installed from a second folder. Returns a home with such leftovers.
+function leftovers(up, agents) {
+  const h = home(), old = path.join(tmp('rel-gone-'), 'sys'), settings = path.join(h, '.claude/settings.json');
+  git(path.dirname(old), 'clone', '-q', '-b', 'v1.8.0', up, old);
+  ok(install(old, h, '--agent', agents, '--apply'));
+  const first = JSON.parse(read(settings)).hooks;
+  ok(install(up, h, '--agent', 'claude-code,codex', '--apply'));
+  const now = JSON.parse(read(settings));
+  for (const [ev, gs] of Object.entries(first)) now.hooks[ev] = [...(now.hooks[ev] ?? []), ...gs.filter((g) => JSON.stringify(g).includes(old))];
+  write(settings, JSON.stringify(now));
+  fs.appendFileSync(path.join(h, '.claude/CLAUDE.md'), `@${old}/core/AGENTS.md\n`);
+  return { h, old };
+}
+test('leftovers of a copy that still exists are replaced', () => {
+  const up = upstream(), { h } = leftovers(up, 'claude-code,codex');
+  ok(install(up, h, '--release', 'latest', '--apply')); assertOnly(h, relDir(h), '1.10.0');
+});
+test('leftovers of a deleted copy are reported, never called healthy', () => {
+  const up = upstream(), { h, old } = leftovers(up, 'claude-code,codex,devin');
+  fs.rmSync(old, { recursive: true });
+  const r = ok(install(up, h, '--release', 'latest', '--apply'));
+  const c = install(relDir(h), h, '--check');
+  assert.equal(c.status, 1, c.stdout);
+  for (const f of ['.claude/settings.json', '.claude/CLAUDE.md', '.config/devin/AGENTS.md', '.config/devin/config.json']) {
+    const at = new RegExp(f.replaceAll('.', '\\.') + '.*' + old);
+    assert.match(r.stdout.split('\n').filter((l) => l.includes('CHANGE BY HAND')).join('\n'), at);
+    assert.match(c.stdout.split('\n').filter((l) => l.includes('ISSUE')).join('\n'), at);
+  }
+  assert.ok(read(path.join(h, '.claude/settings.json')).includes(old), 'kept: nothing proves they are ours');
+});
+test('a plain --check covers every installed agent', () => {
+  const up = upstream(), h = home(), rel = relDir(h);
+  ok(install(up, h, '--agent', 'claude-code,codex,devin', '--release', 'latest', '--apply'));
+  assert.match(ok(install(rel, h, '--check')).stdout, /Agents: claude-code, codex, devin/);
+  write(path.join(h, '.config/devin/config.json'), '{ // note\n}');
+  const c = install(rel, h, '--check');
+  assert.equal(c.status, 1); assert.match(c.stdout, /ISSUE.*\.config\/devin\/config\.json/);
+});
+test('a release that changes only a hook\'s timeout is applied', () => {
+  const up = upstream(), h = home(), f = path.join(up, 'adapters/codex/hooks.json');
+  ok(install(up, h, '--release', 'latest', '--apply'));
+  write(f, read(f).replaceAll('"timeout": 10', '"timeout": 60')); write(path.join(up, 'VERSION'), '1.11.0\n');
+  git(up, 'commit', '-qam', '1.11.0'); git(up, 'tag', 'v1.11.0');
+  ok(install(up, h, '--release', 'latest', '--apply'));
+  const text = read(path.join(h, '.codex/hooks.json'));
+  assert.match(text, /"timeout": 60/); assert.doesNotMatch(text, /"timeout": 10\b/);
+  assertOnly(h, relDir(h), '1.11.0');
+});
+test('a switch never sets up an agent nobody installed', () => {
+  const up = upstream();
+  for (const agent of ['pi', 'cursor']) {
+    const h = tmp('rel-bare-');
+    ok(install(up, h, '--agent', agent, '--apply'));
+    if (agent === 'pi') { fs.rmSync(path.join(h, '.pi/agent/AGENTS.md')); write(path.join(h, '.pi/agent/AGENTS.md'), 'mine'); }
+    const r = install(up, h, '--release', 'latest', '--apply');
+    assert.equal(r.status, 1, agent); assert.match(r.stderr, /codex or pi or devin or cursor/);
+    assert.ok(!fs.existsSync(path.join(h, '.claude')) && !fs.existsSync(path.join(h, '.codex')), agent);
   }
 });

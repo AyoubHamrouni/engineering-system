@@ -67,6 +67,8 @@ In every slice, the new test fails first.
 
 **Status, 2026-12-31:** done. `v1.1.0` is tagged, and every runtime on the owner's machine runs from `~/.engineering-system/release`. C8 and C9 are ticked from temporary homes.
 
+**Correction, 2027-01-01:** a third review, of the fixes nobody had reviewed, found that `v1.1.0` could call a home healthy while hooks, a rules import or a whole agent still pointed at a deleted copy, and that a plain `--check` looked only at Claude Code and Codex. It also kept an old hook timeout, and could set up agents nobody had installed. All fixed with tests that failed first. They reach installed agents with the next release.
+
 **Code review:** one fresh reviewer of the same vendor, two rounds. Round one: 11 findings. Round two: one regression and five smaller gaps. All fixed, most with a test that failed first; the round-two fixes were not reviewed again. The second-vendor review did not run, because the Codex sign-in has expired.
 
 ## Phase 3: attention model

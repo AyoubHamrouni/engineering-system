@@ -8,6 +8,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { localVersion, remoteVersion, isNewer, updateCommand } from '../hooks/update-hint.mjs';
@@ -89,12 +90,12 @@ function hookRoot(h) {
   return shipped ? root : null;
 }
 
+const RULES = { codex: '.codex/AGENTS.md', opencode: '.config/opencode/AGENTS.md', pi: '.pi/agent/AGENTS.md', antigravity: '.gemini/AGENTS.md', devin: '.config/devin/AGENTS.md' };
+function claudeRules() { try { return fs.readFileSync(path.join(HOME, '.claude/CLAUDE.md'), 'utf8').split('\n'); } catch { return []; } }
 function installedAgents() {
-  const rules = { codex: '.codex/AGENTS.md', opencode: '.config/opencode/AGENTS.md', pi: '.pi/agent/AGENTS.md', antigravity: '.gemini/AGENTS.md', devin: '.config/devin/AGENTS.md' };
-  let md = ''; try { md = fs.readFileSync(path.join(HOME, '.claude/CLAUDE.md'), 'utf8'); } catch { /* none */ }
   // Cursor has no file of its own: it reads the shared skills folder.
   const shared = list(path.join(HOME, '.agents/skills')).some((n) => ownerOf(linkOf(path.join(HOME, '.agents/skills', n)), 'skills/[^/]+'));
-  return ALL.filter((a) => (a === 'claude-code' ? md.split('\n').some(importRoot) : a === 'cursor' ? shared && fs.existsSync(path.join(HOME, '.cursor')) : ownerOf(linkOf(path.join(HOME, rules[a])), IMPORT)));
+  return ALL.filter((a) => (a === 'claude-code' ? claudeRules().some(importRoot) : a === 'cursor' ? shared && fs.existsSync(path.join(HOME, '.cursor')) : ownerOf(linkOf(path.join(HOME, RULES[a])), IMPORT)));
 }
 
 const HOOK_FILES = { 'claude-code': '.claude/settings.json', codex: '.codex/hooks.json', devin: '.config/devin/config.json' };
@@ -103,11 +104,29 @@ function hookCommands(file) {
   return Object.values(hooks ?? {}).flatMap((groups) => (Array.isArray(groups) ? groups : [])).flatMap((g) => (Array.isArray(g?.hooks) ? g.hooks : []));
 }
 // Agents that load our hooks or skills although their rules file is the owner's own, so installedAgents() cannot see them.
+// Each entry lists the agents it could be: several read the shared skills folder.
 function missedAgents(covered) {
   const skills = { '.claude/skills': ['claude-code'], '.gemini/config/skills': ['antigravity'], '.agents/skills': ['codex', 'pi', 'devin', 'cursor'], '.config/opencode/skills': ['opencode'] };
   const byHook = Object.keys(HOOK_FILES).filter((a) => !covered.includes(a) && hookCommands(HOOK_FILES[a]).some(hookRoot));
-  const bySkill = Object.entries(skills).filter(([d, as]) => !as.some((a) => covered.includes(a) || byHook.includes(a)) && list(path.join(HOME, d)).some((n) => ownerOf(linkOf(path.join(HOME, d, n)), 'skills/[^/]+'))).map(([, as]) => as[0]);
-  return [...new Set([...byHook, ...bySkill])];
+  const bySkill = Object.entries(skills).filter(([d, as]) => !as.some((a) => covered.includes(a) || byHook.includes(a)) && list(path.join(HOME, d)).some((n) => ownerOf(linkOf(path.join(HOME, d, n)), 'skills/[^/]+'))).map(([, as]) => as);
+  return [...byHook.map((a) => [a]), ...bySkill];
+}
+
+// Rules and hooks whose file is gone, left by a copy that was deleted. Nothing proves they were ours (the disk may just be
+// unmounted), so they are kept and reported, for every agent.
+function brokenEntries(covered) {
+  const missing = (f) => !!f && !fs.existsSync(f);
+  const out = claudeRules().filter((l) => /^\s*@(~|\/).*\/core\/AGENTS\.md\s*$/.test(l) && !importRoot(l) && missing(l.trim().slice(1).replace(/^~(?=\/)/, HOME)))
+    .map((l) => ({ agent: 'claude-code', file: '.claude/CLAUDE.md', detail: `imports rules from a missing file: ${l.trim()} (delete the line)` }));
+  for (const [agent, file] of Object.entries(RULES)) {
+    const t = linkOf(path.join(HOME, file));
+    if (!covered.includes(agent) && t?.endsWith('/core/AGENTS.md') && missing(path.resolve(path.dirname(path.join(HOME, file)), t))) out.push({ agent, file, detail: `links to a missing file: ${t} (install with --agent ${agent}, or delete the link)` });
+  }
+  for (const [agent, file] of Object.entries(HOOK_FILES)) for (const h of hookCommands(file)) {
+    const f = typeof h?.command === 'string' ? h.command.match(/^node (\/.*\/hooks\/[\w-]+\.mjs)$/)?.[1] : null;
+    if (missing(f) && !hookRoot(h)) out.push({ agent, file, detail: `runs a hook that is missing: ${h.command} (delete the entry)` });
+  }
+  return out;
 }
 
 // ---------- release ----------
@@ -115,6 +134,8 @@ function missedAgents(covered) {
 // the same across releases, so links and hook commands do too.
 const parseAgents = (a) => { const l = a === 'all' ? ALL : String(a).split(','); for (const x of l) if (!ALL.includes(x)) { console.error('unknown agent ' + x); process.exit(2); } return l; };
 let agents = parseAgents(opt('--agent', 'claude-code,codex'));
+// A health check that skipped an installed agent could call a half-finished switch healthy.
+if (check && !argv.includes('--agent')) { const more = [...installedAgents(), ...missedAgents(agents).map((c) => c[0])]; agents = ALL.filter((a) => agents.includes(a) || more.includes(a)); }
 if (argv.includes('--release')) useRelease(String(opt('--release') ?? ''));
 
 function useRelease(wanted) {
@@ -141,10 +162,10 @@ function useRelease(wanted) {
   if (exists && isNewer(localVersion(dir), mine)) fail(`the installed release v${localVersion(dir)} is newer than this installer (v${mine}). Run: node ${[path.join(dir, 'scripts/install.mjs'), ...argv].map((a) => `'${a.replaceAll("'", `'\\''`)}'`).join(' ')}`);
   if (exists && git('-C', dir, 'status', '--porcelain')) fail(`${dir} has local changes. Releases are not edited: move your edits elsewhere. If you made none, an earlier run was interrupted: move the folder away and run this again.`);
   // Every installed agent shares the folder, so all of them move, not only the named ones.
-  const installed = installedAgents(), named = argv.includes('--agent') || !installed.length ? agents : [];
-  agents = ALL.filter((a) => installed.includes(a) || named.includes(a));
-  const missed = missedAgents(agents);
-  if (missed.length) fail(`${missed.join(', ')} still uses this system's hooks or skills, but its rules file is not ours, so it was not named. Add --agent ${missed.join(',')} to move it too (this replaces its rules file, with a backup).`);
+  const installed = installedAgents(), named = argv.includes('--agent') ? agents : [], found = ALL.filter((a) => installed.includes(a) || named.includes(a));
+  const missed = missedAgents(found);
+  if (missed.length) fail(`${missed.map((c) => c.join(' or ')).join(', ')} still uses this system's hooks or skills, but its rules file is not ours. Name the agents you use with --agent to move them too, for example --agent ${missed.map((c) => c[0]).join(',')} (this replaces an agent's rules file, with a backup; Claude Code only gets an import line).`);
+  if (found.length) agents = found; // otherwise a first install, of the default agents
   console.log(`Release ${tag} -> ${dir}   (now: ${exists ? 'v' + localVersion(dir) : 'none'})`);
   if (!apply) { console.log(`Agents: ${agents.join(', ')}\nDry run. Nothing was downloaded or changed. Re-run with --apply.`); process.exit(0); }
   if (!exists) {
@@ -300,7 +321,7 @@ const strayFolders = agents.includes('opencode') ? ['opencode.jsonc', 'opencode.
 const strayHooks = agents.filter((a) => HOOK_FILES[a]).flatMap((a) => hookCommands(HOOK_FILES[a]).filter((h) => {
   const root = typeof h?.command === 'string' && h.command.startsWith('node ') ? ownerOf(h.command.slice(5), HOOK) : null;
   return root && root !== ROOT && !hookRoot(h);
-}).map((h) => ({ agent: a, file: HOOK_FILES[a], detail: `runs a hook from another copy: ${h.command} (delete the entry, or move the file elsewhere if it is yours)` })));
+}).map((h) => ({ agent: a, file: HOOK_FILES[a], detail: `runs a hook from another copy: ${h.command} (delete the entry, or move the file elsewhere if it is yours)` }))).concat(brokenEntries(agents));
 
 // ---------- check ----------
 if (check) await runCheck();
@@ -319,7 +340,7 @@ function agentOf(p) {
 }
 
 // Adds our hook entries to `hooks`, first dropping our own older copies (another copy of the system, a hook this release
-// lacks, an older matcher), so nothing runs twice. Returns how many entries were not already in place exactly once.
+// lacks, an older matcher or timeout), so nothing runs twice. Returns how many entries were not already in place exactly once.
 // Values of an unexpected shape are the owner's and pass through. `removed` collects the commands dropped.
 function mergeHookEntries(hooks, ours, removed = []) {
   let changed = 0;
@@ -338,8 +359,8 @@ function mergeHookEntries(hooks, ours, removed = []) {
       const mine = new Set(e.hooks.map((h) => h.command));
       const has = (g) => g?.matcher === e.matcher && hooksIn(g).some((h) => mine.has(h?.command));
       const found = groupsIn(ev).filter(has);
-      const commands = found.flatMap((g) => g.hooks.map((h) => h?.command)).filter((c) => mine.has(c));
-      if (commands.length === mine.size && new Set(commands).size === mine.size) continue;
+      const current = found.flatMap((g) => g.hooks).filter((h) => mine.has(h?.command));
+      if (current.length === mine.size && e.hooks.every((h) => current.some((c) => isDeepStrictEqual(c, h)))) continue;
       const rest = groupsIn(ev).map((g) => (has(g) ? without(g, (h) => mine.has(h?.command)) : g)).filter((g) => g?.hooks?.length !== 0);
       hooks[ev] = [...rest, e];
       changed++;
