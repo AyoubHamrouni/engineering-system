@@ -153,7 +153,7 @@ Front matter, formats and the reasoning are in `docs/decisions/001-artifact-home
 | Layer | Kind | Here |
 |---|---|---|
 | Rules page and skills | advisory | `core/AGENTS.md`, `skills/` |
-| Hint hook | advisory, makes the right skill load | `skill-hint` (Claude Code; OpenCode V2 plugin via `adapters/opencode/plugins/skill-hint.ts`) |
+| Hint hook | advisory, makes the right skill load | `skill-hint` (OpenCode V2 plugin only, via `adapters/opencode/plugins/skill-hint.ts`; retired on Claude Code in 1.3.0, where agents followed about 4% of its hints) |
 | Command guard | deterministic, string-level | `guard-command` (Claude Code; Codex variant unverified) |
 | MCP guard | deterministic, listed tools only | `guard-mcp` (Claude Code) |
 | Edit guard | deterministic | `guard-edit`: asks before edits to `.agent-protected-paths` of the repo that holds the file, denies content with high-confidence secrets |

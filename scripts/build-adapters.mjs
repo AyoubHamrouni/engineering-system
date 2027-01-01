@@ -30,8 +30,6 @@ put('adapters/claude-code/settings.hooks.json', json({
     ],
     Stop: [{ hooks: [{ type: 'command', command: `node ${PH}/hooks/completion-check.mjs` }] }],
     UserPromptSubmit: [{ hooks: [
-      { type: 'command', command: `node ${PH}/hooks/skill-hint.mjs` },
-      { type: 'command', command: `node ${PH}/hooks/learnings-hint.mjs` },
       { type: 'command', command: `node ${PH}/hooks/update-hint.mjs` },
     ] }],
   },

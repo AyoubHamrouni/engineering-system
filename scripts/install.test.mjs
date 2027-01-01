@@ -64,7 +64,7 @@ test('apply then uninstall restores the tree byte-for-byte', () => {
   }
   assert.ok(real(path.join(h, '.claude/agents/reviewer.md'))?.isSymbolicLink());
   assert.equal(link('.engineering-system/bin/workspace'), path.join(ROOT, 'scripts/workspace.mjs'));
-  assert.equal(link('.engineering-system/bin/learn'), path.join(ROOT, 'scripts/learn.mjs'));
+  assert.equal(real(path.join(h, '.engineering-system/bin/learn')), undefined);
   assert.equal(link('.engineering-system/bin/second-opinion'), path.join(ROOT, 'scripts/second-opinion.mjs'));
   // no skill directory for OpenCode of its own, so it does not see duplicates beyond the two shared dirs
   assert.equal(real(path.join(h, '.config/opencode/skills')), undefined);
@@ -83,7 +83,8 @@ test('apply then uninstall restores the tree byte-for-byte', () => {
   assert.ok(JSON.stringify(cs.hooks.PreToolUse).includes('existing-hook'));
   assert.ok(JSON.stringify(cs.hooks.PreToolUse).includes('guard-command.mjs'));
   assert.ok(JSON.stringify(cs.hooks.Stop).includes('completion-check.mjs'));
-  assert.ok(JSON.stringify(cs.hooks.UserPromptSubmit).includes('skill-hint.mjs'));
+  assert.ok(JSON.stringify(cs.hooks.UserPromptSubmit).includes('update-hint.mjs'));
+  assert.doesNotMatch(JSON.stringify(cs.hooks), /skill-hint|learnings-hint/);
   assert.ok(JSON.stringify(cs.hooks.SessionStart).includes('existing-hook'));
   const cx = JSON.parse(fs.readFileSync(path.join(h, '.codex/hooks.json'), 'utf8'));
   assert.ok(JSON.stringify(cx.hooks.SessionStart).includes('codex-existing'));
@@ -270,12 +271,12 @@ test('installing opencode with another agent prunes its own system skill links, 
 test('an upgraded hook group replaces its older copy and keeps the owner hooks', () => {
   const h = fs.mkdtempSync(path.join(os.tmpdir(), 'es-hooks-'));
   const file = path.join(h, '.claude/settings.json');
-  const hint = { type: 'command', command: `node ${path.join(ROOT, 'hooks/skill-hint.mjs')}` };
+  const hint = { type: 'command', command: `node ${path.join(ROOT, 'hooks/update-hint.mjs')}` };
   const mine = { type: 'command', command: 'echo mine' };
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [hint, mine] }] } }));
   const install = (...args) => run(h, '--agent', 'claude-code', ...args);
-  const count = () => { const t = fs.readFileSync(file, 'utf8'); return [t.split('skill-hint.mjs').length - 1, t.split('echo mine').length - 1]; };
+  const count = () => { const t = fs.readFileSync(file, 'utf8'); return [t.split('update-hint.mjs').length - 1, t.split('echo mine').length - 1]; };
   install('--apply');
   assert.deepEqual(count(), [1, 1]);
   const before = fs.readFileSync(file, 'utf8');
@@ -287,5 +288,21 @@ test('an upgraded hook group replaces its older copy and keeps the owner hooks',
   assert.match(install('--check').stdout, /settings\.json.*hook entr/);
   install('--apply');
   assert.deepEqual(count(), [1, 1]);
+  fs.rmSync(h, { recursive: true, force: true });
+});
+
+test('upgrading a checkout install removes the retired hint hooks and the learn link, and nothing else', () => {
+  const h = fs.mkdtempSync(path.join(os.tmpdir(), 'es-retired-'));
+  const file = path.join(h, '.claude/settings.json'), bin = path.join(h, '.engineering-system/bin/learn');
+  const cmd = (c) => ({ type: 'command', command: c }), ours = (n) => cmd(`node ${path.join(ROOT, 'hooks', n)}`);
+  for (const f of [file, bin]) fs.mkdirSync(path.dirname(f), { recursive: true });
+  // skill-hint.mjs is still in this repo, learnings-hint.mjs is gone: both entries must go.
+  fs.writeFileSync(file, JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [ours('skill-hint.mjs'), ours('learnings-hint.mjs'), ours('update-hint.mjs'), cmd('node /home/me/hooks/skill-hint.mjs'), cmd('echo mine')] }] } }));
+  fs.symlinkSync(path.join(ROOT, 'scripts/learn.mjs'), bin);
+  const r = run(h, '--agent', 'claude-code', '--apply');
+  assert.equal(r.status, 0, r.stderr);
+  const cmds = JSON.parse(fs.readFileSync(file, 'utf8')).hooks.UserPromptSubmit.flatMap((g) => g.hooks.map((x) => x.command)).sort();
+  assert.deepEqual(cmds, ['echo mine', 'node /home/me/hooks/skill-hint.mjs', ours('update-hint.mjs').command].sort());
+  assert.equal(real(bin), undefined);
   fs.rmSync(h, { recursive: true, force: true });
 });
