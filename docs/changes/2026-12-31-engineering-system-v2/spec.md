@@ -194,7 +194,7 @@ There is no new profile file. `setup-repo` creates and refreshes the first four.
 | Changes | `docs/changes/` |
 | Decisions | `docs/decisions/` |
 
-A project that uses another location or a stricter rule says so in one line of its `AGENTS.md`. **Project rules override global defaults, except the ask-first list and security limits, which a project can only tighten.**
+A project that uses another location or a stricter rule says so in one line of its `AGENTS.md`. **Project rules override global defaults, except the ask-first list, security limits and evidence rules, which a project can only tighten.**
 
 Two repos tested this contract on paper. One keeps decisions elsewhere and never edits them; the other keeps its documents outside its public code. Both fit with one line each.
 
@@ -257,7 +257,7 @@ Phase 3 makes these edits, once approved. The direction change in the first row 
 | `docs/changes/2026-11-28-playbook-v1/spec.md`: status `approved`, 3 criteria open | Finish them, or mark the spec superseded by this one |
 
 ## Decisions
-**What a yes starts:** approval is given per phase, and starts that phase only. The owner approved phases 1 and 2 on 2026-12-31, and the parts of phase 3 that cost nothing on 2027-01-01. Merging, tagging, installing and work in other repos still ask each time.
+**What a yes starts:** approval is given per phase, and starts that phase only. The owner approved phases 1 and 2 on 2026-12-31, and, on 2027-01-01, the parts of phase 3 that cost nothing and the project-rule precedence in section 6. Merging, tagging, installing and work in other repos still ask each time.
 
 "Yes" to a phase accepts the defaults it uses.
 
