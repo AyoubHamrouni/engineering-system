@@ -5,7 +5,7 @@ The master design of this engineering system: the stages, the plays in each stag
 ## 1. What this is
 This page is the design. The skills, the rules page (`core/AGENTS.md`), hooks, CI and the repo kit are how agents carry it out. Agents load the skills and the rules page, never this file. A skill, rule or hook exists because a play needs it (`SCOPE.md`).
 
-Where it is heading: an AI-native SDLC (software development lifecycle) that grows, step by step, into a software factory. In a factory, stages run as automated jobs and humans hold the gates. Claude Code is the first-class runtime. Other agents get the rules and skills, best effort (`adapters/CAPABILITIES.md`).
+Where it is heading: an AI-native SDLC (software development lifecycle) that guides and checks work, and does not run it. It gets no scheduler, queue, state store or workflow engine (`docs/decisions/003-guidance-not-engine.md`). Isolated runs belong to a separate execution project, which reads the same project files. Claude Code is the first-class runtime. Other agents get the rules and skills, best effort (`adapters/CAPABILITIES.md`).
 
 Background: `docs/analysis/2026-11-26-anthropic-sdlc-playbook.md` compares this system with Anthropic's "AI-Native SDLC Playbook". Ideas are adopted only where they hold up (`GAPS.md`), and the rest is logged in `SCOPE.md`.
 
@@ -121,7 +121,7 @@ Seven stages: Plan, Design, Build, Verify, Review, Ship, Maintain closes the loo
 - **Backing:** lint, the test suite, the eval harness, and `SCOPE.md`.
 - **Measure:** routing accuracy and trial results against the last round (speed of change), paired with regressions on touched scenarios (quality).
 
-Measures are defined now. Collecting them from git is the next plan.
+Not every measure is collected. `scripts/usage-report.mjs --repo <owner/name>` collects the ones named in section 8.
 
 ## 5. Tiers: how much of the loop a change gets
 The agent picks a tier from the highest of risk, uncertainty and size, and re-tiers when the evidence changes.
@@ -164,12 +164,21 @@ Front matter, formats and the reasoning are in `docs/decisions/001-artifact-home
 | Branch protection, CODEOWNERS, no production credentials | capability | per repo; owner actions, listed in the PR that introduced them |
 
 ## 8. Measures
-Each play has a speed measure paired with a quality counter-metric (section 4). Faster review on its own may only mean rubber-stamping. For the system itself, `evals/run.mjs` runs real agents on fixture repos with and without the system, graded by hidden tests plus a blind judge (`VALIDATION.md`). Samples are small (n=1 to 3), so the numbers show direction, not proof. Fixtures saturate: a bare model passes most single-session scenarios. `scripts/usage-report.mjs` shows which skills are actually used. An idle skill is a candidate for removal, not proof that it has no value. Delivery metrics from git are defined here and collected by the next plan.
+Each play has a speed measure paired with a quality counter-metric (section 4). Faster review on its own may only mean rubber-stamping. For the system itself, `evals/run.mjs` runs real agents on fixture repos with and without the system, graded by hidden tests plus a blind judge (`VALIDATION.md`). Samples are small (n=1 to 3), so the numbers show direction, not proof. Fixtures saturate: a bare model passes most single-session scenarios. `scripts/usage-report.mjs` shows which skills are actually used. An idle skill is a candidate for removal, not proof that it has no value. With `--repo <owner/name>` it also counts, from real work: owner prompts per merged pull request, guard prompts by kind, first CI run green, reverts, and pull requests followed by a fix within 14 days.
 
 ## 9. The loop and automation
 Runs headless today: the CI `agent-review` and `agent-triage` jobs. Both are read-only and only post comments, and both show as skipped until a repository variable turns them on. Everything else starts with a person in a session.
 
-Next plan: triggers between plays (a merged intent starts a spec job), delivery metrics from git, multi-stage evals (intent to merged PR on a fixture), and a Maintain loop with metric bands.
+Automation grows one level at a time, and only on evidence:
+
+| Level | What runs | Needed to move up |
+|---|---|---|
+| 0 | Interactive sessions, as today | |
+| 1 | Read-only review and CI diagnosis | Useful findings on 10 real pull requests |
+| 2 | One bounded task in a sandbox, by the execution project | That project's own acceptance criteria |
+| 3 | The execution project opens the pull request | A separate owner decision |
+
+One-way doors, production, money, secrets and outside messages always stay with a person.
 
 ## 10. Not adopted, and why
 Nine proposals from Anthropic's playbook are deliberately not adopted yet (a verifier subagent, plan-sync hooks, a test-file lock, an intent for every change, a string-matching deploy gate, managed settings, a chat on-call agent, metric bands, stage-to-stage triggers). A separate `plan.md` beside the spec was adopted on 2026-12-12 (`SCOPE.md`). Each has a row in the `SCOPE.md` ledger with the reason and when to revisit.

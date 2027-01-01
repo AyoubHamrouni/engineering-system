@@ -1,6 +1,6 @@
 ---
 spec: 2026-12-31-engineering-system-v2
-status: approved   # phases 1 and 2 only (owner, chat, 2026-12-31)
+status: approved   # phases 1 and 2 (owner, chat, 2026-12-31); slices 4, 13 and 14 (owner, chat, 2027-01-01)
 ---
 # Plan: Engineering System v2 migration
 
@@ -25,6 +25,8 @@ Sizes: **S** is one commit. **M** is a few commits.
 2. Merge PR 3 (`fix/hook-hints-and-install`), update the checkout to `main`, reinstall — check: `node scripts/install.mjs --check` passes, each hook appears once in `~/.claude/settings.json`, and no skill link dangles — blocked by: 1 — closes: groundwork for C8
 3. Remove project-specific text from the owner's global instructions file — check: it names no project and no missing file — blocked by: none — closes: W11 in the audit
 4. Protect this repo's `main`: require CI, block force pushes, include admins — check: GitHub's API returns the rule — blocked by: 2 — closes: decision 5
+
+**Status, 2027-01-01:** slices 1, 2 and 4 are done. `main` requires the `checks` job, admins included, and refuses force pushes and deletion (read back from GitHub's API). Slice 3 is open: the file is the owner's own, and the text it holds still points to a file that no longer exists.
 
 ## Phase 1: true controls
 
@@ -63,7 +65,7 @@ In every slice, the new test fails first.
     - Remove the local `post-merge` hook that reinstalls from the development checkout. It would undo the switch.
     - Tag straight after the merge: the update notice reads `VERSION` on `main`, so until the tag exists it announces a release nobody can install. No command moves a published tag.
 
-**Status, 2026-12-31:** slice 11 is built, and C8 and C9 are ticked from temporary homes. The tag and the real install in slice 12 wait for the owner's yes.
+**Status, 2026-12-31:** done. `v1.1.0` is tagged, and every runtime on the owner's machine runs from `~/.engineering-system/release`. C8 and C9 are ticked from temporary homes.
 
 **Code review:** one fresh reviewer of the same vendor, two rounds. Round one: 11 findings. Round two: one regression and five smaller gaps. All fixed, most with a test that failed first; the round-two fixes were not reviewed again. The second-vendor review did not run, because the Codex sign-in has expired.
 
@@ -75,11 +77,15 @@ In every slice, the new test fails first.
     - `scripts/workspace.mjs`: the stale-spec list.
 15. Record "before" results (S) — check: results saved for the scenario table in the spec, three runs each, and a hand count of the last 10 Standard or Deep pull requests in the pilot repos — blocked by: 14, and an owner-set cap — closes: groundwork for C11 and C16
     - If the count shows almost no approval stops, skip slice 16's approval change and say so.
+    - **Hand count, 2027-01-01: INCONCLUSIVE.** Only 2 of the pilot repo's last 10 merged pull requests can be traced to a session on this machine, so the baseline cannot be counted after the fact. Five recent pull requests across both repos can be traced. Their stops were for pushing, merging, signing in, deleting and system settings, which phase 3 keeps, and two to start a phase of this plan, which changes a stored format and would still stop. No stop was seen that slice 16 would remove.
+    - **So slices 15 to 18 wait.** Recommended: no paid runs yet. Let `usage-report --repo` run on the next 10 pull requests, and spend only if it shows stops worth removing.
 16. The approval model, in one commit (M) — check: lint; the scenario table again; read the nine paths in `deliver-change`; a new spec from the `write-spec` template never says `planned` — blocked by: 13, 15 — closes: C11, C12, C14
     - Every file listed in the spec under "What this replaces", except the direction change in slice 13. They land together, because half of them would contradict the rest.
 17. Every route can be followed (S) — check: `node --test`, routing prompts for both skills, and the byte count of `core/AGENTS.md` — blocked by: 16 — closes: C10, C13
     - Let the model start `audit-repo` and `challenge-direction`, and trim descriptions to stay under lint's 4,500 characters. For the other four owner-started skills, the rules page says to ask the owner.
 18. Tag and install the phase 3 release (S) — check: the installed `core/AGENTS.md` contains the new rule — blocked by: 12, 17, and the owner's yes — closes: groundwork for C16
+
+**Status, 2027-01-01:** slices 13 and 14 are built and C15 is ticked. Slice 15 is half done: the hand count is above, and the paid runs need an owner-set cap.
 
 **Way back:** revert slice 16, tag, install.
 

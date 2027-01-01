@@ -113,8 +113,8 @@ Enabling adds symlinks only (excluded from the project's commits via `.git/info/
 | `browser` (`scripts/browser.mjs`) | Headless Chrome over CDP, zero deps: navigate, snapshot, click/fill/type, console/network capture, screenshots, PDF. Installed as `~/.engineering-system/bin/browser` |
 | `detach` (`scripts/detach.mjs`) | Run long commands detached — survives session SIGTERM, atomic locks, run-scoped logs |
 | `learn` (`scripts/learn.mjs`) | Learnings ledger: add, list, query, resolve — what agents should remember between sessions |
-| `workspace` (`scripts/workspace.mjs`) | Worktree/branch/stash status and safe sweeps |
-| `usage-report` (`scripts/usage-report.mjs`) | Which skills actually get used, per agent |
+| `workspace` (`scripts/workspace.mjs`) | Worktree/branch/stash status, specs whose status is out of date, and safe sweeps |
+| `usage-report` (`scripts/usage-report.mjs`) | Which skills actually get used, per agent; with `--repo owner/name`, counts from real work in that repo |
 | `second-opinion` (`scripts/second-opinion.mjs`) | Cross-vendor review of the repo you run it in: hands spec+diff to a different model family's CLI (codex/gemini/opencode), saves findings. Installed as `~/.engineering-system/bin/second-opinion` |
 
 ## Install details

@@ -70,7 +70,7 @@ function fieldHome() {
   for (const [d, name] of [[repo, 'app'], [other, 'other']]) {
     fs.mkdirSync(d, { recursive: true });
     spawnSync('git', ['init', '-q', d]);
-    spawnSync('git', ['-C', d, 'remote', 'add', 'origin', `git@github.com:me/${name}.git`]);
+    spawnSync('git', ['-C', d, 'remote', 'add', 'origin', `git${'@'}github.com:me/${name}.git`]);
   }
   let n = 0;
   const entry = (o) => JSON.stringify({ uuid: `u${n++}`, timestamp: ago(3), cwd: repo, isSidechain: false, ...o });

@@ -1,7 +1,7 @@
 ---
 id: 2026-12-31-engineering-system-v2
 status: building
-approved_by: owner (chat, 2026-12-31), phases 1 and 2 only
+approved_by: owner (chat, 2026-12-31), phases 1 and 2; owner (chat, 2027-01-01), plan slices 4, 13 and 14
 links:
   intent: docs/changes/2026-12-31-engineering-system-v2/intent.md
   plan: docs/changes/2026-12-31-engineering-system-v2/plan.md
@@ -39,7 +39,7 @@ v2 improves the existing system. It is not a new platform.
 - [ ] **C12** `deliver-change` names a path and an end state for each of the nine kinds of work in section 4.
 - [ ] **C13** Lint fails when the rules page routes an agent to a skill it cannot start, unless the text says to ask the owner.
 - [ ] **C14** New specs never use `planned`. Existing specs that say `planned` still work with the hook and `workspace status`.
-- [ ] **C15** `usage-report` prints the field measures in section 9, counts each copied transcript entry once, and stores counts only. `workspace status` lists specs whose status disagrees with their ticks.
+- [x] **C15** `usage-report` prints the field measures in section 9, counts each copied transcript entry once, and stores counts only. `workspace status` lists specs whose status disagrees with their ticks. — `scripts/usage-report.test.mjs` and `scripts/workspace.test.mjs`; both also run on real transcripts and GitHub data
 
 ### v2 is judged on real work (phase 4)
 - [ ] **C16** A dated keep-or-revert decision on phase 3 is recorded, based on the rule in section 9.
@@ -257,7 +257,7 @@ Phase 3 makes these edits, once approved. The direction change in the first row 
 | `docs/changes/2026-11-28-playbook-v1/spec.md`: status `approved`, 3 criteria open | Finish them, or mark the spec superseded by this one |
 
 ## Decisions
-**What a yes starts:** approval is given per phase, and starts that phase only. The owner approved phases 1 and 2 on 2026-12-31. Merging, tagging, installing and work in other repos still ask each time.
+**What a yes starts:** approval is given per phase, and starts that phase only. The owner approved phases 1 and 2 on 2026-12-31, and the parts of phase 3 that cost nothing on 2027-01-01. Merging, tagging, installing and work in other repos still ask each time.
 
 "Yes" to a phase accepts the defaults it uses.
 
