@@ -14,7 +14,7 @@ Prevents:
 Collect before discussing:
 
 - **Git**: `git log --since="7 days ago" --oneline`, PRs merged, branches abandoned.
-- **Corrections**: `type: feedback` notes in `~/.claude/projects/*/memory/` — what did the owner have to correct?
+- **Corrections**: `type: feedback` notes in this project's own folder under `~/.claude/projects/<project>/memory/` — what did the owner have to correct? Other projects' notes stay out: the retro is committed here.
 - **Evals**: latest `evals/results/` if present.
 - **Incidents**: `docs/incidents/` entries this period.
 - **Stalled work**: `workspace status` output — worktrees, stashes, old branches.

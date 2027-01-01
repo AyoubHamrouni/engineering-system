@@ -26,7 +26,7 @@ you ask for a task
       ▼
 Hooks catch the common slips (Claude Code):
   ask-first commands and MCP calls · protected paths ·
-  secrets · verify-before-done · skill routing hints
+  secrets · verify-before-done
       │
       ▼
 Every claim ships with a verdict:

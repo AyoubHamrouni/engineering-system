@@ -26,14 +26,15 @@ A review of 242 local session files, 18 November to 1 January, found that the sy
 - [x] **C3** Evals run on the model used daily unless told otherwise. — a dry run prints `Model: opus`
 
 ### Pull request 2: hints and ledger
-- [ ] **C4** A new Claude Code install has neither hint hook. Upgrading removes both, and the `learn` link, from a release install and from a checkout install, and leaves the owner's own hooks alone.
-- [ ] **C5** Nothing that an agent or a reader follows still points at the ledger. Its useful entries live in the skills they concern.
-- [ ] **C6** `improve-the-system` starts from repeated corrections across projects, drops one-offs, and proposes system changes without applying them.
+- [x] **C4** A new Claude Code install has neither hint hook. Upgrading removes both, and the `learn` link, from a release install and from a checkout install, and leaves the owner's own hooks alone. — `scripts/install.test.mjs`, and a real `v1.2.1` install upgraded, rolled back and upgraded again in a throwaway home
+- [x] **C5** Nothing that an agent or a reader follows still points at the ledger. Its useful entries live in the skills they concern. — search for `learn`, independent review
+- [x] **C6** `improve-the-system` starts from repeated corrections across projects, drops one-offs, and proposes system changes without applying them. — independent review of the text. No live run yet
 
 ## Decisions
 - **One release, then no changes** to the system until the approval trial ends, unless a control fails or the same mistake appears twice in real work.
 - **The approval trial counts from 1.3.0** (this amends section 9 of `2026-12-31-engineering-system-v2`). It therefore judges 1.2.0 and 1.3.0 together.
-- **The hint matcher stays** in the repo: the OpenCode plugin uses it.
+- **The hint matcher stays** in the repo: the OpenCode plugin uses it, and so would a restored hook.
+- **A checkout install must rerun the installer after pulling.** Until then the deleted ledger hook exits with an error on each prompt. Release installs are not affected.
 - **Restore the hint hook** if, over the next 40 real sessions, skills load fewer than 0.4 times per session. The level before was about 0.8.
 
 ## Not in this change
