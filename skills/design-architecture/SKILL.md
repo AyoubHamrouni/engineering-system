@@ -1,6 +1,6 @@
 ---
 name: design-architecture
-description: Choose the shape of the code before writing it: data model, boundaries, interfaces, state ownership. Use when a change crosses modules, adds an API, schema or persisted format, or the structure fights the change. Not for the spec itself (`write-spec`).
+description: "Choose the shape of the code before writing it: data model, boundaries, interfaces, state ownership. Use when a change crosses modules, adds an API, schema or persisted format, or the structure fights the change. Not for the spec itself (`write-spec`)."
 ---
 # Design the shape
 

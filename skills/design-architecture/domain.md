@@ -14,9 +14,4 @@ Use when the change names or renames a concept, or when two people (or two files
 - **Check the code.** When the owner says how something works, confirm the code agrees; a contradiction is a finding.
 
 ## Decision records
-Write one in `docs/decisions/NNN-slug.md` only when all three hold:
-1. hard to reverse;
-2. surprising without context;
-3. the result of a real trade-off between alternatives.
-
-A missing one means a line in the spec's Decisions, not a record.
+A choice that is hard to reverse (a one-way door) gets a record; the skill's "Record it" section has the format. Any other choice is a line in the spec's Decisions or Design notes.

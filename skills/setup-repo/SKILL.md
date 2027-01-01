@@ -1,6 +1,6 @@
 ---
 name: setup-repo
-description: Equip a repo for agents: build, run and verify facts, a verify skill, review policy, protected paths, CI and operate commands. Use when starting long-term work in a repo without this, or to refresh it. Not for one CI fix in a PR (`ship-release`).
+description: "Equip a repo for agents: build, run and verify facts, a verify skill, review policy, protected paths, CI and operate commands. Use when starting long-term work in a repo without this, or to refresh it. Not for one CI fix in a PR (`ship-release`)."
 disable-model-invocation: true
 ---
 # Set up a repo

@@ -24,8 +24,8 @@ Prevents:
 4. **Choose the action**, smallest first:
    - **Roll back** when the signal began with a deploy and users are affected: `deploy-release` (production rollback is ask-first, so end with the decision brief).
    - **Small fix:** reproduce, then `debug-root-cause`, then a PR (`ship-release`).
-   - **New intent:** the cause is a design gap or too large for a fix: write the intent (`docs/changes/<id>/intent.md`, format in the `write-spec` template) for the owner to accept.
-5. **Write the record** at `docs/incidents/<YYYY-MM-DD>-<slug>.md`: Signal, Impact, Timeline, Diagnosis, Action, Prevention (format in `docs/decisions/002-incident-records.md`).
+   - **New intent:** the cause is a design gap or too large for a fix: write `docs/changes/<YYYY-MM-DD>-<slug>/intent.md` for the owner to accept. Front matter: `id` (the folder name), `status: draft`, `links`. Sections: Problem, Proposed outcome, Users and systems affected, Success signal, Constraints, Out of scope, Open questions (each with a default).
+5. **Write the record** at `docs/incidents/<YYYY-MM-DD>-<slug>.md`: front matter `id` (the file name without its extension), `status: open | resolved` and `links` (the fix PR or intent), then the sections Signal, Impact, Timeline, Diagnosis, Action, Prevention.
 6. **Prevent a repeat.** Add a regression test that fails on the original behavior. For an AI behavior, add an eval case instead (`build-ai-feature`). Done when the Prevention section names the test or eval and you ran it red then green.
 
 ## Rules

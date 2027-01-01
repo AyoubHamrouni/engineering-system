@@ -1,6 +1,6 @@
 ---
 name: clarify-intent
-description: Interview the owner to find the need behind a request, write it up as an intent, or turn a decision only someone else can make into a questionnaire. Use only when the owner asks to be interviewed or to refine an idea. Not for ordinary vague tasks: state assumptions, then `write-spec`.
+description: "Interview the owner to find the need behind a request, write it up as an intent, or turn a decision only someone else can make into a questionnaire. Use only when the owner asks to be interviewed or to refine an idea. Not for ordinary vague tasks: state assumptions, then `write-spec`."
 disable-model-invocation: true
 ---
 # Clarify intent

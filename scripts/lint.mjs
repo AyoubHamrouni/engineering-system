@@ -41,6 +41,12 @@ function walk(dir, out = []) {
   return out;
 }
 
+// Pi loads skills with a strict YAML parser and drops the ones it cannot read, so a value must be
+// one whole quoted string, a flow list, or plain text holding nothing YAML gives a meaning.
+const isYamlValue = (v) =>
+  /^("([^"\\]|\\["\\/bfnrt])*"|'([^']|'')*'|\[[^[\]]*\])?$/.test(v)
+  || !(/^[[\]{},#&*!|>'"%@`]|^[-?:](\s|$)/.test(v) || /:(\s|$)|\s#/.test(v));
+
 export function parseFrontmatter(text) {
   const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
   if (!m) return null;
@@ -56,6 +62,8 @@ export function parseFrontmatter(text) {
       const buf = [];
       while (i + 1 < lines.length && /^\s/.test(lines[i + 1])) buf.push(lines[++i].trim());
       v = buf.join(' ');
+    } else if (!isYamlValue(v)) {
+      return { error: `strict YAML parsers reject or cut short the value of "${kv[1]}"; put it in double quotes: ${v}` };
     } else if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) {
       v = v.slice(1, -1);
     }
