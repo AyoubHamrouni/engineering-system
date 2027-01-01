@@ -342,3 +342,33 @@ test('a switch never sets up an agent nobody installed', () => {
     assert.ok(!fs.existsSync(path.join(h, '.claude')) && !fs.existsSync(path.join(h, '.codex')), agent);
   }
 });
+
+test('an agent with its own rules file is not left on another copy', () => {
+  const up = upstream(), h = home(), old = path.join(tmp('rel-own-'), 'sys');
+  git(path.dirname(old), 'clone', '-q', '-b', 'v1.8.0', up, old);
+  ok(install(old, h, '--agent', 'claude-code,codex,opencode,antigravity', '--apply'));
+  for (const f of ['.config/opencode/AGENTS.md', '.gemini/AGENTS.md']) { fs.rmSync(path.join(h, f)); write(path.join(h, f), 'my own rules'); }
+  const stop = install(up, h, '--release', 'latest', '--apply');
+  assert.equal(stop.status, 1); assert.match(stop.stderr, /opencode/); assert.match(stop.stderr, /antigravity/);
+  ok(install(up, h, '--apply')); // the launcher now names another copy, so the deleted one is unknown
+  fs.rmSync(old, { recursive: true });
+  const r = ok(install(up, h, '--release', 'latest', '--apply')), c = install(relDir(h), h, '--check');
+  assert.equal(c.status, 1);
+  for (const f of ['.gemini/config/skills', '.config/opencode/plugins/skill-hint.ts', '.config/opencode/plugins/update-hint.ts']) {
+    assert.match(r.stdout, new RegExp(`CHANGE BY HAND.*${f}.*${old}`)); assert.match(c.stdout, new RegExp(`ISSUE.*${f}.*${old}`));
+  }
+});
+test('a plain --check is quiet in a healthy home with a single agent', () => {
+  const up = upstream();
+  for (const agent of ['claude-code', 'codex', 'opencode', 'pi', 'antigravity', 'devin', 'cursor']) {
+    const h = tmp('rel-one-');
+    ok(install(up, h, '--agent', agent, '--apply'));
+    assert.match(ok(install(up, h, '--check')).stdout, new RegExp(`Agents: ${agent}\\n`));
+  }
+});
+test('a changed hook setting is named as changed', () => {
+  const up = upstream(), h = home(), f = path.join(h, '.codex/hooks.json');
+  ok(install(up, h, '--apply'));
+  write(f, read(f).replace('"timeout": 10', '"timeout": 30'));
+  assert.match(install(up, h, '--check').stdout, /ISSUE.*hooks\.json.*1 hook entry missing, duplicated or changed/);
+});

@@ -103,16 +103,22 @@ function hookCommands(file) {
   let hooks; try { hooks = JSON.parse(fs.readFileSync(path.join(HOME, file), 'utf8')).hooks; } catch { return []; }
   return Object.values(hooks ?? {}).flatMap((groups) => (Array.isArray(groups) ? groups : [])).flatMap((g) => (Array.isArray(g?.hooks) ? g.hooks : []));
 }
+const SKILL_DIRS = { '.claude/skills': ['claude-code'], '.gemini/config/skills': ['antigravity'], '.agents/skills': ['codex', 'pi', 'devin', 'cursor'], '.config/opencode/skills': ['opencode'] };
+// OpenCode's plugins are copies with the path of our hooks written into them.
+const pluginHooks = () => ['skill-hint.ts', 'update-hint.ts'].flatMap((n) => {
+  const file = `.config/opencode/plugins/${n}`;
+  try { return [...fs.readFileSync(path.join(HOME, file), 'utf8').matchAll(/ from "(\/[^"]+\/hooks\/[\w-]+\.mjs)"/g)].map((m) => ({ file, hook: m[1] })); } catch { return []; }
+});
 // Agents that load our hooks or skills although their rules file is the owner's own, so installedAgents() cannot see them.
 // Each entry lists the agents it could be: several read the shared skills folder.
 function missedAgents(covered) {
-  const skills = { '.claude/skills': ['claude-code'], '.gemini/config/skills': ['antigravity'], '.agents/skills': ['codex', 'pi', 'devin', 'cursor'], '.config/opencode/skills': ['opencode'] };
   const byHook = Object.keys(HOOK_FILES).filter((a) => !covered.includes(a) && hookCommands(HOOK_FILES[a]).some(hookRoot));
-  const bySkill = Object.entries(skills).filter(([d, as]) => !as.some((a) => covered.includes(a) || byHook.includes(a)) && list(path.join(HOME, d)).some((n) => ownerOf(linkOf(path.join(HOME, d, n)), 'skills/[^/]+'))).map(([, as]) => as);
+  if (!covered.includes('opencode') && pluginHooks().some((p) => ownerOf(p.hook, HOOK))) byHook.push('opencode');
+  const bySkill = Object.entries(SKILL_DIRS).filter(([d, as]) => !as.some((a) => covered.includes(a) || byHook.includes(a)) && list(path.join(HOME, d)).some((n) => ownerOf(linkOf(path.join(HOME, d, n)), 'skills/[^/]+'))).map(([, as]) => as);
   return [...byHook.map((a) => [a]), ...bySkill];
 }
 
-// Rules and hooks whose file is gone, left by a copy that was deleted. Nothing proves they were ours (the disk may just be
+// Rules, hooks and skills whose file is gone, left by a copy that was deleted. Nothing proves they were ours (the disk may just be
 // unmounted), so they are kept and reported, for every agent.
 function brokenEntries(covered) {
   const missing = (f) => !!f && !fs.existsSync(f);
@@ -126,6 +132,14 @@ function brokenEntries(covered) {
     const f = typeof h?.command === 'string' ? h.command.match(/^node (\/.*\/hooks\/[\w-]+\.mjs)$/)?.[1] : null;
     if (missing(f) && !hookRoot(h)) out.push({ agent, file, detail: `runs a hook that is missing: ${h.command} (delete the entry)` });
   }
+  if (!covered.includes('opencode')) for (const { file, hook } of pluginHooks()) if (missing(hook) && !ownerOf(hook, HOOK)) out.push({ agent: 'opencode', file, detail: `loads a missing file: ${hook} (install with --agent opencode, or delete the plugin)` });
+  for (const [dir, as] of Object.entries(SKILL_DIRS)) {
+    const used = as.some((a) => covered.includes(a));
+    if (check && used) continue; // runCheck lists these one by one
+    const dead = list(path.join(HOME, dir)).filter((n) => !(used && systemSkills.includes(n))).map((n) => linkOf(path.join(HOME, dir, n)))
+      .filter((t) => /^\/.*\/skills\/[^/]+$/.test(t ?? '') && missing(t) && !ownerOf(t, 'skills/[^/]+'));
+    if (dead.length) out.push({ agent: as[0], file: dir, detail: `has ${dead.length} link(s) to missing files, such as ${dead[0]} (delete them)` });
+  }
   return out;
 }
 
@@ -134,8 +148,12 @@ function brokenEntries(covered) {
 // the same across releases, so links and hook commands do too.
 const parseAgents = (a) => { const l = a === 'all' ? ALL : String(a).split(','); for (const x of l) if (!ALL.includes(x)) { console.error('unknown agent ' + x); process.exit(2); } return l; };
 let agents = parseAgents(opt('--agent', 'claude-code,codex'));
-// A health check that skipped an installed agent could call a half-finished switch healthy.
-if (check && !argv.includes('--agent')) { const more = [...installedAgents(), ...missedAgents(agents).map((c) => c[0])]; agents = ALL.filter((a) => agents.includes(a) || more.includes(a)); }
+// Without --agent, check the agents in use: skipping one could call a half-finished switch healthy, and checking one that was
+// never installed raises false alarms. When only the shared skills folder is known to be in use, Cursor's check covers just that.
+if (check && !argv.includes('--agent')) {
+  const installed = installedAgents(), used = [...installed, ...missedAgents(installed).map((c) => c.at(-1))];
+  if (used.length) agents = ALL.filter((a) => used.includes(a));
+}
 if (argv.includes('--release')) useRelease(String(opt('--release') ?? ''));
 
 function useRelease(wanted) {
@@ -418,7 +436,7 @@ async function runCheck() {
     } else if (op.kind === 'merge-hooks') {
       const n = hookCountToAdd(op);
       if (n === 'unreadable') issue(agent, r, 'not valid JSON, or its hooks have an unexpected shape');
-      else if (n) issue(agent, r, `${n} hook entr${n > 1 ? 'ies' : 'y'} missing or duplicated`);
+      else if (n) issue(agent, r, `${n} hook entr${n > 1 ? 'ies' : 'y'} missing, duplicated or changed`);
       else add(agent, true, r, 'hooks present');
     }
   }
