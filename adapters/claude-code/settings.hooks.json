@@ -44,14 +44,6 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node ${ENGINEERING_SYSTEM}/hooks/skill-hint.mjs"
-          },
-          {
-            "type": "command",
-            "command": "node ${ENGINEERING_SYSTEM}/hooks/learnings-hint.mjs"
-          },
-          {
-            "type": "command",
             "command": "node ${ENGINEERING_SYSTEM}/hooks/update-hint.mjs"
           }
         ]

@@ -12,7 +12,6 @@
     "evals/stubs/**",
     "evals/routing/**",
     "evals/results/**",
-    "scripts/learn.mjs",
     "scripts/workspace.mjs",
     "scripts/browser.mjs"
   ],

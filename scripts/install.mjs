@@ -80,10 +80,12 @@ function ownerOf(p, inner) {
 const IMPORT = 'core/AGENTS\\.md', HOOK = 'hooks/[\\w-]+\\.mjs';
 const importRoot = (line) => (line.trim().startsWith('@') ? ownerOf(line.trim().slice(1).replace(/^~(?=\/)/, HOME), IMPORT) : null);
 const RELEASE = path.join(lst(HOME) ? fs.realpathSync(HOME) : HOME, '.engineering-system/release');
+// Hooks no release installs any more, whose file stays in the repo for another use (the OpenCode plugin imports this one).
+const RETIRED_HOOKS = new Set(['skill-hint.mjs']);
 // A copy's hooks folder may also hold a hook the owner wrote, so an existing file is ours only when that copy installs it.
 function hookRoot(h) {
   const file = typeof h?.command === 'string' && h.command.startsWith('node ') ? h.command.slice(5) : null, root = ownerOf(file, HOOK);
-  if (!root || root === RELEASE || !fs.existsSync(file)) return root;
+  if (!root || root === RELEASE || !fs.existsSync(file) || RETIRED_HOOKS.has(path.basename(file))) return root;
   const shipped = ['claude-code/settings.hooks.json', 'codex/hooks.json', 'devin/config.hooks.json'].some((f) => {
     try { return fs.readFileSync(path.join(root, 'adapters', f), 'utf8').includes(`/hooks/${path.basename(file)}`); } catch { return false; }
   });
@@ -328,7 +330,8 @@ if (agents.includes('opencode') && !opencodeOwnDir) {
     if (cur?.isSymbolicLink() && ownerOf(linkOf(p), 'skills/[^/]+')) ops.push({ kind: 'prune', path: p });
   }
 }
-// Portable launchers so skills can inspect workspaces and learnings from any repo.
+// Portable launchers, so skills can call these from any repo. `learn` was retired in 1.3.0: it stays listed so that its
+// old link is removed.
 for (const n of ['workspace', 'learn', 'browser', 'second-opinion']) {
   const target = path.join(ROOT, 'scripts', `${n}.mjs`), p = path.join(HOME, '.engineering-system/bin', n);
   if (fs.existsSync(target)) symlink(target, p); else if (lst(p)) ops.push({ kind: 'prune', path: p });

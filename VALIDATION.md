@@ -62,6 +62,8 @@ Rules-page fixes from the v3 findings. `system@v4`, n=2 per scenario (latest row
 
 ## Skill hints
 
+**Retired on Claude Code in 1.3.0.** The results below did not carry over to real work. In 135 real session files from 2026-11-18 to 2027-01-01, agents loaded about 4% of 237 suggested skills in the same turn (4 of 67 on prompts the owner typed), against 41% in test sessions. Agents loaded about 100 skills there without following a hint. The matcher stays for the OpenCode plugin.
+
 `UserPromptSubmit` hook (`hooks/skill-hint.mjs`) adds one line naming the top 2 matching skills. Claude Code only; Codex support unverified.
 
 - **Matcher on the 43 routing prompts:** expected skill among the hints on 28/28; a hint on 1/15 "none" prompts. The patterns were written after reading those prompts, so treat this as optimistic.

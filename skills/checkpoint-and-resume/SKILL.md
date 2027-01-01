@@ -39,7 +39,6 @@ Prevents:
 
 ## Rules
 - Long runs: keep `.agent-work/<slug>/log.md` append-only, one line per significant decision or result: `<time> | <decision or result> | <evidence>`.
-- Compaction bridge: before or after context compaction, run `node ~/.engineering-system/bin/learn compact --file .agent-work/<slug>/handoff.md` to carry open learnings forward in 15 lines or fewer.
 
 ## Done when
 - A fresh session could start from `Next` without asking anything, and every claim in the handoff is true.

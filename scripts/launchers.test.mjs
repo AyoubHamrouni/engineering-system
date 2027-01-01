@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'launch-'));
 
-for (const [name, args] of [['learn', ['--help']], ['learn', ['--bogus']], ['browser', ['--help']], ['second-opinion', ['--help']], ['second-opinion', ['--bogus']], ['workspace', ['--help']]]) {
+for (const [name, args] of [['browser', ['--help']], ['second-opinion', ['--help']], ['second-opinion', ['--bogus']], ['workspace', ['--help']]]) {
   test(`${name} ${args.join(' ')} through a link matches the script`, () => {
     const script = path.join(HERE, `${name}.mjs`);
     const link = path.join(dir, name);

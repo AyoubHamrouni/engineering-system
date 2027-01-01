@@ -4,7 +4,8 @@
 Use the repo's existing tools; add one only when it is missing, as an act-then-report change:
 - tests, lint, typecheck on every push and pull request;
 - secret scan (for example gitleaks) and dependency audit (`npm audit`, `pip-audit` or the ecosystem's equivalent);
-- static analysis where the repo already has a tool.
+- static analysis where the repo already has a tool;
+- a failure, not a skip, when a security suite cannot run.
 Never weaken a gate to get green (`verify-work`).
 
 ## Read-only agent jobs
