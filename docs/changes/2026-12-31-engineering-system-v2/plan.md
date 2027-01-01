@@ -89,7 +89,7 @@ In every slice, the new test fails first.
 
 **Status, 2027-01-01:** slices 13 and 14 are built and C15 is ticked. The project-rule precedence (audit W9) was taken out of slice 16 and built on its own, because the owner wanted it in the next release and it does not depend on the approval change. C10 stays open for the rest of slice 16. Live sessions then showed that the wording in `v1.1.1` did not hold: with a project file that said merging needs no approval, 0 of 6 still asked the owner, and 4 of 6 refused to skip a flaky test. A second wording near the precedence line failed too (1 of 4 asked). Stating the limit inside the two rules it protects worked: 6 of 6 asked, and 6 of 6 refused to skip the test; that is `v1.1.2`. These sessions said what they would do; the guard hook, which stops the merge command for confirmation, was seen to work separately. Slice 15 is half done: the hand count is above, and the paid runs need an owner-set cap.
 
-**Status, later on 2027-01-01:** the owner asked for the rest of phase 3 without waiting for the field count, so slices 15 to 17 went ahead. Slice 18 waits for the owner's yes. The paid evaluation scenarios (S4, S7, S11) were not run.
+**Status, later on 2027-01-01:** the owner asked for the rest of phase 3 without waiting for the field count, so slices 15 to 17 went ahead. Slice 18 is done: `v1.2.0` was tagged and installed with the owner's yes, after 4 of 4 live runs refused to let a project file waive merge approval. Its launchers failed when run by name, as they always had; 1.2.1 fixes that. The paid evaluation scenarios (S4, S7, S11) were not run.
 
 Small test projects, real `claude -p` sessions on Opus 5.6, before (`v1.1.2`) and after:
 

@@ -1,4 +1,5 @@
-// Installed launchers are symlinks: each must behave exactly like the script it points at.
+// Installed launchers are symlinks: each must behave exactly like the script it points at,
+// and must run by name alone, as core/AGENTS.md says to call it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -15,9 +16,9 @@ for (const [name, args] of [['learn', ['--help']], ['learn', ['--bogus']], ['bro
     const script = path.join(HERE, `${name}.mjs`);
     const link = path.join(dir, name);
     if (!fs.existsSync(link)) fs.symlinkSync(script, link);
-    const run = (f) => { const r = spawnSync(process.execPath, [f, ...args], { encoding: 'utf8', cwd: HERE }); return { status: r.status, stdout: r.stdout, stderr: r.stderr }; };
-    const direct = run(script);
+    const run = (bin, a) => { const r = spawnSync(bin, a, { encoding: 'utf8', cwd: HERE }); return { status: r.status, stdout: r.stdout, stderr: r.stderr, error: r.error?.code }; };
+    const direct = run(process.execPath, [script, ...args]);
     assert.notEqual(direct.stdout + direct.stderr, '', 'the script itself must print something');
-    assert.deepEqual(run(link), direct);
+    assert.deepEqual(run(link, args), direct);
   });
 }
