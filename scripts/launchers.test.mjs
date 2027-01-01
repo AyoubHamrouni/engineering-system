@@ -1,3 +1,4 @@
+import './tmp-clean.mjs';
 // Installed launchers are symlinks: each must behave exactly like the script it points at,
 // and must run by name alone, as core/AGENTS.md says to call it.
 import test from 'node:test';
