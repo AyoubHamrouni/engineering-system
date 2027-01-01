@@ -109,3 +109,31 @@ test('workspace sweep keeps detached and locked worktrees', () => {
   assert.ok(fs.existsSync(s.wtClean));
   assert.ok(fs.existsSync(path.join(s.base, 'wt-detached')));
 });
+
+test('workspace status lists specs whose status disagrees with their criteria', () => {
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'ws-spec-'));
+  sh(repo, 'git init -q -b main; echo base > f.txt; git add f.txt; git commit -qm base');
+  const spec = (name, status, criteria) => {
+    const d = path.join(repo, 'docs/changes', name);
+    fs.mkdirSync(d, { recursive: true });
+    fs.writeFileSync(path.join(d, 'spec.md'), `---\nid: ${name}\n${status ? `status: ${status}\n` : ''}---\n# X\n\n## Acceptance criteria\n${criteria}\n\n## Out of scope\n- [ ] not a criterion\n`);
+  };
+  spec('done-building', 'building', '- [x] a — test\n### Part\n- [x] b — test');
+  spec('done-planned', 'planned', '- [x] a — test');
+  spec('open-implemented', 'implemented', '- [x] a — test\n- [ ] b');
+  spec('fine-building', 'building   # note', '- [x] a — test\n- [ ] b');
+  spec('fine-planned', 'planned', '- [ ] a');
+  spec('fine-implemented', 'implemented', '- [x] a — test');
+  spec('fine-superseded', 'superseded', '- [x] a — test');
+  spec('no-status', '', '- [x] a — test');
+  spec('no-criteria', 'draft', 'none yet');
+  fs.mkdirSync(path.join(repo, 'docs/changes/intent-only'));
+  const r = run('status', '--repo', repo);
+  assert.equal(r.status, 0, r.stderr);
+  const part = r.stdout.slice(r.stdout.indexOf('Stale specs'));
+  assert.match(part, /^Stale specs \(3\):/);
+  assert.match(part, /done-building.*building.*every criterion is ticked/);
+  assert.match(part, /done-planned.*planned.*every criterion is ticked/);
+  assert.match(part, /open-implemented.*implemented.*1 criterion open/);
+  assert.doesNotMatch(part, /fine-|no-status|no-criteria|intent-only/);
+});
