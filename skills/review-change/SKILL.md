@@ -10,10 +10,6 @@ Prevents:
 - reviewing only the diff and not the callers;
 - style nitpicks drowning real bugs.
 
-## When
-- Before reporting Deep work, or any security-sensitive or one-way-door change.
-- The owner asks for a review, or hands over a diff or PR.
-
 ## Process
 1. **Set up an independent reviewer.** Use the `reviewer` subagent where available; otherwise do a separate pass that re-reads only the materials below. Give it the spec or contract, the diff (`git diff <base>...HEAD`) and the callers of changed code. Do not give it your reasoning, your summary or your confidence: it forms its own view from the artifact. One-way doors and security work also get a second-vendor review: run `node ~/.engineering-system/bin/second-opinion` in the repo under review (only its `codex` call is sandboxed read-only). If no vendor answers, label the review "same-model review" and say so.
 2. **Apply the repo's review policy.** If `REVIEW.md` exists at the repo root, follow it: its passes, its Must-fix versus nit meanings, its nit cap and its do-not-report list. Without one, use the order and groups below.
@@ -30,12 +26,16 @@ Prevents:
 7. **Act on it**, for your own change only and after the report is written. Reproduce each must-fix by running its evidence, then fix it or record why you rejected it. Fix should-fix items unless clearly out of scope. Run at most 2 review rounds. A disagreement that survives two rounds goes to a decisive check; otherwise take the safer option and log it under Decisions.
 
 ## Finding format
-Start with `What this change does:` in two or three sentences. Group findings as **Must fix** (bug, security, data loss, breaks at load), **Should fix** (untested risky code, real slowness, duplication, mixed jobs) and **Nice to have**. Skip empty groups. Number findings across all groups so the owner can say "fix 2 and 5". Each finding has:
-- the title and location, `path:line`;
-- **What this is:** one or two sentences;
-- **Problem:** the concrete case;
-- **Fix:** the smallest one;
-- **If we skip it:** the cost.
+Start with `What this change does:` in two or three sentences. Group findings as **Must fix** (bug, security, data loss, breaks at load), **Should fix** (untested risky code, real slowness, duplication, mixed jobs) and **Nice to have**. Skip empty groups. Number findings across all groups so the owner can say "fix 2 and 5". Write each finding like this one:
+
+```markdown
+1. **An expired invite still lets someone join** - `src/teams/invites.ts:58`
+   - **What this is:** `acceptInvite` checks that the invite exists, not when it expires. `expiresAt` is only read by the email template.
+   - **Problem:** an invite sent on 1 March with a 7-day limit, opened on 20 March, adds the person to the team. `FAKE_NOW=2026-03-20 node scripts/accept.mjs old-invite` prints `200`, and `members` has a new row.
+   - **Fix:** refuse when `invite.expiresAt < now` at line 58; `isExpired` in `lib/time.ts:12` already does this.
+   - **If we skip it:** anyone holding an old invite email can join the team.
+```
+Keep **What this is** to one or two sentences. The problem gives the input, the wrong result and the command that showed it. "Expiry handling could be more robust" is not a finding.
 
 End with:
 - `Result: Ship.` or `Result: fix 1 and 3 first.`

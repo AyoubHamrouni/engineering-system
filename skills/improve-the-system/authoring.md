@@ -35,7 +35,7 @@ Current moves: `clarify-intent`, `chart-the-way`, `setup-repo`, `improve-the-sys
 - **Names:** a verb plus an object. Do not name outside authors or products in skill text.
 
 ## The template
-Every `SKILL.md` follows the skill template: frontmatter (`name` equal to the folder, `description`), a title, a `Prevents:` list, then `## When`, `## Not when` (optional), `## Process`, `## Rules` (optional), `## Done when`, `## Next`. Moves set `disable-model-invocation: true`.
+Every `SKILL.md` follows the skill template: frontmatter (`name` equal to the folder, `description`), a title, a `Prevents:` list, then `## When` (optional), `## Not when` (optional), `## Process`, an example (optional), `## Rules` (optional), `## Done when`, `## Next`. Leave out `## When` if it only repeats the description: the skill has already loaded by the time it is read. Moves set `disable-model-invocation: true`.
 
 ## Budgets
 - Rules page: 2,400 tokens or fewer (characters divided by 4); lint warns above 2,400 and fails above 2,800.

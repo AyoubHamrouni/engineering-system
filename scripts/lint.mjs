@@ -12,7 +12,7 @@ const rootIdx = args.indexOf('--root');
 const ROOT = path.resolve(rootIdx >= 0 ? args[rootIdx + 1] : path.join(path.dirname(fileURLToPath(import.meta.url)), '..'));
 
 const SKILL_NAMES = ['clarify-intent', 'deliver-change', 'write-spec', 'build-in-slices', 'design-architecture', 'build-ui', 'build-ai-feature', 'build-security-tooling', 'verify-work', 'debug-root-cause', 'review-change', 'secure-change', 'audit-repo', 'ship-release', 'migrate-and-refactor', 'coordinate-agents', 'checkpoint-and-resume', 'setup-repo', 'improve-the-system', 'chart-the-way', 'challenge-direction', 'deploy-release', 'triage-incident'];
-const REQUIRED_SECTIONS = ['## When', '## Process', '## Done when', '## Next'];
+const REQUIRED_SECTIONS = ['## Process', '## Done when', '## Next'];
 const NO_WAIT = /(?<!never )wait for (the )?(user|owner|approval|confirmation)|do not proceed until|stop and ask|confirm with the (user|owner)/i;
 // The only intentional waiting language is deliver-change's owner-invoked step mode; a line
 // that merely mentions "ask-first" does not excuse waiting instructions.
