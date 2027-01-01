@@ -83,5 +83,5 @@ Use plain words; explain a term the first time. No narration, restating or paddi
 
 ## Work files
 - **Committed artifacts**: `docs/changes/<YYYY-MM-DD>-<slug>/` holds `spec.md` and `plan.md` for each Standard or Deep change that ends in a PR, plus `intent.md` when someone else states the need. `docs/decisions/` holds decision records, `docs/incidents/` incident records.
-- **Scratch** (logs, handoffs, maps): `.agent-work/<task-slug>/`, kept out of git via `.git/info/exclude`.
+- **Scratch** (logs, handoffs): `.agent-work/<task-slug>/`, kept out of git via `.git/info/exclude`.
 - **Repo facts** (commands, conventions, system map) live in the repo's own AGENTS.md.
