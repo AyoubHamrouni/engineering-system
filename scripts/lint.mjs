@@ -42,9 +42,9 @@ function walk(dir, out = []) {
 }
 
 // Pi loads skills with a strict YAML parser and drops the ones it cannot read, so a value must be
-// one whole quoted string, a flow list, or plain text holding nothing YAML gives a meaning.
+// one whole quoted string, a list of plain words, or plain text holding nothing YAML gives a meaning.
 const isYamlValue = (v) =>
-  /^("([^"\\]|\\["\\/bfnrt])*"|'([^']|'')*'|\[[^[\]]*\])?$/.test(v)
+  /^("([^"\\]|\\["\\/bfnrt])*"|'([^']|'')*'|\[\w+(, ?\w+)*\])?$/.test(v)
   || !(/^[[\]{},#&*!|>'"%@`]|^[-?:](\s|$)/.test(v) || /:(\s|$)|\s#/.test(v));
 
 export function parseFrontmatter(text) {
@@ -52,12 +52,15 @@ export function parseFrontmatter(text) {
   if (!m) return null;
   const data = {};
   const lines = m[1].split(/\r?\n/);
+  let inValue = false; // the last key had its value on its own line, so nothing may be indented under it
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i];
     if (!l.trim() || l.trim().startsWith('#')) continue;
     const kv = l.match(/^([A-Za-z0-9_-]+):\s*(.*)$/);
-    if (!kv) { if (/^\s/.test(l)) continue; return { error: `cannot parse line: ${l}` }; }
+    if (!kv) { if (/^\s/.test(l) && !inValue) continue; if (/^\s/.test(l)) return { error: `a wrapped value is read differently by each parser; put it on one line, in double quotes: ${l.trim()}` }; return { error: `cannot parse line: ${l}` }; }
     let v = kv[2].trim();
+    if (v && !/^[^:]+:\s/.test(l)) return { error: `"${kv[1]}" needs a space after the colon` };
+    inValue = v !== '' && !/^[|>][+-]?$/.test(v);
     if (/^[|>][+-]?$/.test(v)) {
       const buf = [];
       while (i + 1 < lines.length && /^\s/.test(lines[i + 1])) buf.push(lines[++i].trim());
