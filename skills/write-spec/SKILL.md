@@ -26,7 +26,8 @@ Prevents:
 2. Sort the unknowns. Facts you can find: go and find them. Owner decisions (product intent, business rules, money, risk appetite): pick a recommended default, mark it as a default, and list it under Decisions. Do not wait for an answer.
 3. Size the spec. One change folder, `docs/changes/<YYYY-MM-DD>-<slug>/`, holds `spec.md` and `plan.md` side by side, committed with the change when it ends in a PR (the repo's own folder convention wins, keeping the two files side by side; work that never reaches a PR keeps them in `.agent-work/<slug>/`). If `intent.md` exists in the folder, link it.
    - **Standard**: a lite spec of 20 lines or fewer (Goal, Acceptance criteria, Out of scope) and a short `plan.md`.
-   - **Deep, or anything others depend on** (public API, schema, persisted format, user-facing flow): the full templates below.
+   - **A Deep fix that restores intended behavior**: a lite spec with its `Needs a yes:` line and negative tests as criteria.
+   - **Other Deep work, or anything others depend on** (public API, schema, persisted format, user-facing flow): the full templates below.
 4. Write `spec.md`, then `plan.md`, with the templates below. A Deep spec answers `Needs a yes:` against the ask-first list in the rules page, and gets `review-design` before building; fold its findings in.
    - **No yes needed:** set the spec to `building` and go on.
    - **A yes needed** (a one-way door or another listed decision): finish the work that does not depend on it, then end with one decision brief that numbers every default, so "yes" accepts them all. On the yes, set `status: approved` and `approved_by`.

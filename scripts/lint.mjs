@@ -127,8 +127,7 @@ if (exists(agentsMd)) {
   for (const n of skillDirs) if (!named.has(n)) err('phase-map', agentsMd, `skill "${n}" is not named in backticks`);
   // A route to a skill only the owner can start is a dead end, unless the line says to ask them
   read(agentsMd).split('\n').forEach((l, i) => {
-    if (/ask the owner to type/i.test(l)) return;
-    for (const [, n] of l.matchAll(/`([a-z0-9]+(?:-[a-z0-9]+)+)`/g)) {
+    for (const [, n] of l.split(/ask the owner to type/i)[0].matchAll(/`([a-z0-9]+(?:-[a-z0-9]+)+)`/g)) {
       if (!skillDirs.includes(n)) continue;
       if (parseFrontmatter(read(path.join(skillsDir, n, 'SKILL.md')))?.data?.['disable-model-invocation'] === 'true') err('phase-map', agentsMd, `\`${n}\` can only be started by the owner; say "ask the owner to type"`, i + 1);
     }

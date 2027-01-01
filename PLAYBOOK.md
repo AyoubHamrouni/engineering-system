@@ -59,7 +59,7 @@ Seven stages: Plan, Design, Build, Verify, Review, Ship, Maintain closes the loo
 ### Play 1. Capture intent
 - **Trigger:** a need that someone other than the builder states.
 - **Backing:** the completion hook reads the intent's sibling spec; the template fixes the sections.
-- **Measure:** time from intent to approved spec (speed), paired with spec rewrites after approval (quality).
+- **Measure:** time from intent to a spec ready to build (speed), paired with spec rewrites after building starts (quality).
 
 ### Play 2. Chart large work
 - **Trigger:** work too big for one session, with several decisions still open.
@@ -69,7 +69,7 @@ Seven stages: Plan, Design, Build, Verify, Review, Ship, Maintain closes the loo
 ### Play 3. Define done
 - **Trigger:** any Standard or Deep change that ends in a PR.
 - **Backing:** `completion-check` blocks the stop while a criterion in the spec is unticked.
-- **Measure:** time from intent to approved spec (speed), paired with criteria changed during the build (quality).
+- **Measure:** time from intent to a spec ready to build (speed), paired with criteria changed during the build (quality).
 
 ### Play 4. Choose the shape
 - **Trigger:** a change that crosses modules, adds an API, a schema or a persisted format.

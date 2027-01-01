@@ -88,6 +88,8 @@ test('the rules page never routes to a skill only the owner can start', () => {
   const owner = skill('beta-move', 'disable-model-invocation: true\n');
   let r = run(fixture({ ...owner, 'core/AGENTS.md': 'Use `alpha-skill`. Doubts → `beta-move`.\n' }));
   assert.equal(r.code, 1); assert.match(r.out, /phase-map.*beta-move.*only be started by the owner/);
+  r = run(fixture({ ...owner, 'core/AGENTS.md': 'Use `alpha-skill`. Doubts → `beta-move`. Ask the owner to type: `beta-move`.\n' }));
+  assert.equal(r.code, 1, 'one exempt route does not excuse another on the same line');
   r = run(fixture({ ...owner, 'core/AGENTS.md': 'Use `alpha-skill`.\nAsk the owner to type: `beta-move`.\n' }));
   assert.equal(r.code, 0, r.out);
 });

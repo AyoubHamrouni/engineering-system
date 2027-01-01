@@ -24,7 +24,7 @@ Prevents:
    | Kind | Path | Ends with |
    |---|---|---|
    | Question or investigation | a time-boxed look | an answer with evidence; no spec, no PR |
-   | Bug | `debug-root-cause`, `verify-work` | a test that failed before; no spec unless intended behavior changes |
+   | Bug | `debug-root-cause`, `verify-work` | a test that failed before; no spec unless intended behavior changes, or the fix is Deep (then a lite one) |
    | Feature | `write-spec`, build, `verify-work` | ticked criteria |
    | Architecture decision | `design-architecture`, `review-design` | a record, and a yes if one-way |
    | Refactor or migration | `migrate-and-refactor` | the same behavior shown before and after |
@@ -33,7 +33,7 @@ Prevents:
    | Incident | `triage-incident` | a record and prevention |
    | Maintenance | the edit, then project checks | green CI |
 3. Call the Skill tool with each skill, by name, at its step. Do not work from memory of a skill. A path to an intent or spec resumes at the play after it.
-4. **Settle the yes before building.** Work that can be undone goes on, whatever its tier. A decision on the ask-first list: finish what does not depend on it, then end with the decision brief, unless the spec already says `status: approved`. Unsure means ask.
+4. **Settle the yes before building.** Work that can be undone goes on, whatever its tier. A decision on the ask-first list: finish what does not depend on it, then end with the decision brief, unless `approved_by` is filled in and that yes covers this decision. Unsure means ask.
 5. Build with `build-in-slices`, plus the skill for the kind of work: `build-ui`, `build-ai-feature`, `build-security-tooling`. Independent slices: `coordinate-agents`. A boundary, schema or public API goes through `design-architecture` first.
 6. `verify-work` before reporting. A failing check: `debug-root-cause`. Deep, security-sensitive or one-way-door work: `review-change`.
 7. When the work ends in a PR: `ship-release`. Only when the request includes deploying: `deploy-release`.

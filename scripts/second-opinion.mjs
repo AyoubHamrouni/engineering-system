@@ -10,8 +10,9 @@
 // included. --base HEAD reviews uncommitted edits only. An oversized diff or spec is refused, not cut.
 // Vendor detection order: codex, gemini, opencode — first installed wins,
 // skipping the vendor matching the current agent (CODEX_*/GEMINI_*/OPENCODE_*
-// env). Output lands in that repo's .agent-work/second-opinion/ by default. Best-effort:
-// a missing CLI or a failed run exits 1 with a clear message, never hangs.
+// env) and any that failed in the last 7 days; if one fails, the next is tried. --vendor forces
+// one. Output lands in that repo's .agent-work/second-opinion/ by default. Best-effort:
+// no vendor that answers exits 1 with a clear message, never hangs.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -39,6 +40,20 @@ export function selfVendor(env = process.env) {
 export function findVendors({ env = process.env, which = (b) => spawnSync('which', [b], { encoding: 'utf8' }).status === 0 } = {}) {
   const self = selfVendor(env);
   return Object.keys(VENDORS).filter((v) => v !== self && which(VENDORS[v].bin));
+}
+
+// A vendor that could not answer (no sign-in, no quota, a hang) is skipped for a week, so that
+// every review does not wait for it again. A success clears it.
+const FAILED = () => path.join(os.homedir(), '.engineering-system/second-opinion-failed.json');
+const SKIP_MS = 7 * 24 * 3600_000;
+export function failedVendors(now = Date.now()) {
+  let all = {}; try { all = JSON.parse(fs.readFileSync(FAILED(), 'utf8')); } catch { /* none recorded */ }
+  return Object.fromEntries(Object.entries(all ?? {}).filter(([v, at]) => VENDORS[v] && now - Date.parse(at) >= 0 && now - Date.parse(at) < SKIP_MS));
+}
+function remember(vendor, ok) {
+  const all = failedVendors();
+  if (ok) { if (!(vendor in all)) return; delete all[vendor]; } else all[vendor] = new Date().toISOString();
+  try { fs.mkdirSync(path.dirname(FAILED()), { recursive: true }); fs.writeFileSync(FAILED(), JSON.stringify(all) + '\n'); } catch { /* only costs a retry */ }
 }
 
 export function buildPrompt({ spec = '', diff = '', truncated = false }) {
@@ -103,15 +118,16 @@ export function runReview(vendor, prompt, { cwd = process.cwd(), timeoutSec = 18
 function main() {
   const { help, opts } = parseArgs(process.argv.slice(2));
   if (help) {
-    console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 14).join('\n').replace(/^\/\/ ?/gm, ''));
+    console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 15).join('\n').replace(/^\/\/ ?/gm, ''));
     return;
   }
-  const vendors = opts.vendor ? [opts.vendor] : findVendors();
+  const skipped = opts.vendor ? {} : failedVendors();
+  const vendors = opts.vendor ? [opts.vendor] : findVendors().filter((v) => !(v in skipped));
+  for (const [v, at] of Object.entries(skipped)) console.error(`second-opinion: skipping ${v}, it could not answer on ${at.slice(0, 10)} (--vendor ${v} tries again)`);
   if (!vendors.length) {
-    console.error('second-opinion: no second-vendor CLI found (looked for codex, gemini, opencode). Install one, or pass --vendor.');
+    console.error('second-opinion: no second vendor available, so nothing was reviewed. Report a same-model review.');
     process.exit(1);
   }
-  const vendor = vendors[0];
   const top = git(process.cwd(), 'rev-parse', '--show-toplevel');
   if (!top && !opts.diff) throw new Error(`not inside a git repo: ${process.cwd()}. Run it in the repo to review, or pass --diff.`);
   const root = top ?? process.cwd();
@@ -124,29 +140,36 @@ function main() {
   const timeout = Math.max(10, parseInt(opts.timeout || '180', 10));
   const outDir = path.join(root, '.agent-work/second-opinion');
   fs.mkdirSync(outDir, { recursive: true });
-  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-  const out = opts.out ? path.resolve(opts.out) : path.join(outDir, `${stamp}-${vendor}.md`);
+  for (const vendor of vendors) if (review(vendor)) return;
+  process.exit(1);
 
-  const r = runReview(vendor, prompt, { cwd: root, timeoutSec: timeout });
-  const body = [
-    `# Second opinion — ${vendor}`,
-    `Date: ${new Date().toISOString()}`,
-    `Repo: ${root}`,
-    `Source: ${source}${opts.spec ? ` · spec: ${opts.spec}` : ''}`,
-    `Exit: ${r.status ?? 'timeout/error'}${r.error ? ` (${r.error})` : ''}`,
-    '',
-    '## Output',
-    '',
-    r.stdout.trim() || '(no stdout)',
-    r.stderr.trim() ? `\n## Stderr\n\n${r.stderr.trim().slice(0, 4000)}` : '',
-  ].join('\n');
-  fs.mkdirSync(path.dirname(out), { recursive: true });
-  fs.writeFileSync(out, body + '\n');
-  console.log(`repo ${root}`);
-  console.log(`vendor ${vendor} · diff from ${source}`);
-  console.log(`saved ${out}`);
-  if (r.status === 0 && !r.stdout.trim()) { console.error(`second-opinion: ${vendor} gave no output, so nothing was reviewed — see ${out}`); process.exit(1); }
-  if (r.status !== 0) { console.error(`second-opinion: ${vendor} exited ${r.status ?? 'error'} — see ${out}`); process.exit(1); }
+  function review(vendor) {
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const out = opts.out ? path.resolve(opts.out) : path.join(outDir, `${stamp}-${vendor}.md`);
+
+    const r = runReview(vendor, prompt, { cwd: root, timeoutSec: timeout });
+    const body = [
+      `# Second opinion — ${vendor}`,
+      `Date: ${new Date().toISOString()}`,
+      `Repo: ${root}`,
+      `Source: ${source}${opts.spec ? ` · spec: ${opts.spec}` : ''}`,
+      `Exit: ${r.status ?? 'timeout/error'}${r.error ? ` (${r.error})` : ''}`,
+      '',
+      '## Output',
+      '',
+      r.stdout.trim() || '(no stdout)',
+      r.stderr.trim() ? `\n## Stderr\n\n${r.stderr.trim().slice(0, 4000)}` : '',
+    ].join('\n');
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    fs.writeFileSync(out, body + '\n');
+    console.log(`repo ${root}`);
+    console.log(`vendor ${vendor} · diff from ${source}`);
+    console.log(`saved ${out}`);
+    const ok = r.status === 0 && Boolean(r.stdout.trim());
+    remember(vendor, ok);
+    if (!ok) console.error(r.status === 0 ? `second-opinion: ${vendor} gave no output, so nothing was reviewed — see ${out}` : `second-opinion: ${vendor} exited ${r.status ?? 'error'} — see ${out}`);
+    return ok;
+  }
 }
 
 // Real path: the installed launcher is a symlink to this file.

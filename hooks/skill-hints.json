@@ -72,11 +72,11 @@
     "weak": ["\\bdesign review\\b", "\\bspec\\b.{0,30}\\breview\\b"]
   },
   "audit-repo": {
-    "strong": ["\\baudit (the|this|my|our|a) (whole |entire )?(repo|repository|codebase|project|folder)\\b", "\\b(whole|entire) (repo|codebase)\\b.{0,40}\\b(bugs|bloat|risks|dead code|health)", "\\bwhat can (we|i|be) (safely )?(delete|deleted|remove|removed)\\b"],
-    "weak": ["\\bbloat(ed)?\\b", "\\bdead code\\b", "\\brepo health\\b"]
+    "strong": ["\\baudit (the|this|my|our|a) (whole |entire )?(repo|repository|codebase|project|folder)\\b", "\\b(whole|entire) (repo|codebase)\\b.{0,40}\\b(bugs|bloat|risks|dead code)\\b", "\\bwhat can (we|i|be) (safely )?(delete|deleted|remove|removed)\\b.{0,30}\\b(repo|codebase|project)\\b"],
+    "weak": ["\\bbloat(ed)?\\b.{0,40}\\b(repo|codebase|project)\\b", "\\b(repo|codebase)\\b.{0,40}\\bdead code\\b", "\\brepo health\\b"]
   },
   "challenge-direction": {
-    "strong": ["\\bchallenge (the|our|my|this) (direction|strategy|roadmap|plan|positioning)\\b", "\\b(right|wrong) (direction|strategy|roadmap|market)\\b", "\\bare we building the (right|wrong) (thing|product)\\b"],
+    "strong": ["\\bchallenge (the|our|my|this) (direction|strategy|roadmap|plan|positioning)\\b", "\\b(right|wrong) (product|strategy|roadmap)\\b|\\b(product|company|business|roadmap|strategy)\\b.{0,40}\\b(right|wrong) direction\\b", "\\bare we building the (right|wrong) (thing|product)\\b"],
     "weak": ["\\b(roadmap|strategy|positioning)\\b", "\\bdirection\\b.{0,40}\\b(product|company|architecture)\\b"]
   }
 }
