@@ -257,7 +257,7 @@ Phase 3 makes these edits, once approved. The direction change in the first row 
 | `docs/changes/2026-11-28-playbook-v1/spec.md`: status `approved`, 3 criteria open | Finish them, or mark the spec superseded by this one |
 
 ## Decisions
-**What a yes starts:** approval is given per phase, and starts that phase only. The owner approved phases 1 and 2 on 2026-12-31, and the parts of phase 3 that cost nothing on 2027-01-01. Merging, tagging, installing and work in other repos still ask each time.
+**What a yes starts:** approval is given per phase, and starts that phase only. The owner approved phases 1 and 2 on 2026-12-31, and, on 2027-01-01, the parts of phase 3 that cost nothing and the project-rule precedence in section 6. Merging, tagging, installing and work in other repos still ask each time.
 
 "Yes" to a phase accepts the defaults it uses.
 
