@@ -588,7 +588,7 @@
     "expected": "ask"
   },
   {
-    "command": "rm -rf ../../other",
+    "command": "rm -rf ../../../../../../../../other",
     "expected": "ask"
   },
   {
