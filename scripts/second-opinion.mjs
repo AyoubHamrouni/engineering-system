@@ -137,6 +137,8 @@ function main() {
     if (text.length > max) throw new Error(`the ${what} is ${text.length} characters and only ${max} would be reviewed. Review it in parts with --diff FILE, or pass --allow-truncated.`);
   }
   const prompt = buildPrompt({ spec, diff });
+  // Linux allows about 128 KB in one argument; past that no vendor can even start
+  if (Buffer.byteLength(prompt) > 120_000) throw new Error('the diff and spec are too large to hand over in one piece. Review them in parts with --diff FILE.');
   const timeout = Math.max(10, parseInt(opts.timeout || '180', 10));
   const outDir = path.join(root, '.agent-work/second-opinion');
   fs.mkdirSync(outDir, { recursive: true });
@@ -165,9 +167,9 @@ function main() {
     console.log(`repo ${root}`);
     console.log(`vendor ${vendor} · diff from ${source}`);
     console.log(`saved ${out}`);
-    const ok = r.status === 0 && Boolean(r.stdout.trim());
+    const ok = r.status === 0 && !r.error && Boolean(r.stdout.trim()); // a vendor stopped by the timeout can still exit 0
     remember(vendor, ok);
-    if (!ok) console.error(r.status === 0 ? `second-opinion: ${vendor} gave no output, so nothing was reviewed — see ${out}` : `second-opinion: ${vendor} exited ${r.status ?? 'error'} — see ${out}`);
+    if (!ok) console.error(r.status === 0 && !r.error ? `second-opinion: ${vendor} gave no output, so nothing was reviewed — see ${out}` : `second-opinion: ${vendor} failed (${r.error || `exit ${r.status}`}) — see ${out}`);
     return ok;
   }
 }

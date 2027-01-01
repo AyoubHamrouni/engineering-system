@@ -19,6 +19,7 @@ Prevents:
 
 ## Not when
 - Light work: no spec.
+- A Standard bug fix that restores intended behavior: `debug-root-cause`.
 - Choosing between structures or approaches: `design-architecture`.
 
 ## Process

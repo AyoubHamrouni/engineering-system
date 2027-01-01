@@ -23,10 +23,15 @@ test('routing prompts: recall of the expected skill and false hints', () => {
 });
 
 test('ordinary coding prompts do not start a repo audit or a strategy review', () => {
-  for (const p of ['The carousel scrolls in the wrong direction, fix it', 'The sync runs in the wrong direction and overwrites the remote',
+  for (const p of ['The carousel scrolls in the wrong direction, fix it', 'The wrong product is shown in the cart, fix it', 'Use the right product id in the cart query', 'The sync runs in the wrong direction and overwrites the remote',
     'Filter the listings so users only see the right market', 'What can I remove from this function to make it shorter?',
     'Remove the dead code in utils.js, the file is bloated', 'Search the whole repo for health check endpoints and rename them'])
     assert.deepEqual(matchHints(p).filter((s) => ['audit-repo', 'challenge-direction'].includes(s)), [], p);
+});
+
+test('plain requests for a repo audit or a direction check are still hinted', () => {
+  for (const [p, s] of [['Are we heading in the right direction?', 'challenge-direction'], ['Is this the right direction for the product?', 'challenge-direction'], ['What can we safely delete?', 'audit-repo']])
+    assert.ok(matchHints(p).includes(s), p);
 });
 
 const meta = JSON.parse(fs.readFileSync(new URL('./fixtures/meta-prompts.json', import.meta.url), 'utf8'));

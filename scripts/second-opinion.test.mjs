@@ -155,3 +155,19 @@ test('a vendor that cannot answer is skipped for a week, and the next one is tri
   fs.writeFileSync(path.join(root, '.engineering-system/second-opinion-failed.json'), JSON.stringify({ codex: new Date(Date.now() - 8 * 24 * 3600_000).toISOString() }));
   any(repo); assert.equal(calls()[0], 'codex', 'after a week it is tried again');
 });
+
+test('a review cut off by the timeout never counts, even when the vendor exits cleanly', () => {
+  const { repo, any, bin, root } = otherRepo();
+  fs.writeFileSync(path.join(repo, 'sub/a.txt'), 'y\n');
+  fs.writeFileSync(path.join(bin, 'codex'), '#!/bin/sh\ntrap "exit 0" TERM\necho Loading...\ni=0; while [ $i -lt 300 ]; do sleep 0.1; i=$((i+1)); done\n', { mode: 0o755 });
+  const r = any(repo, '--timeout', '10');
+  assert.match(r.stderr, /codex.*ETIMEDOUT/); assert.match(r.stdout, /vendor gemini/); assert.equal(r.status, 0);
+  assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(path.join(root, '.engineering-system/second-opinion-failed.json'), 'utf8'))), ['codex']);
+});
+test('a diff too large to hand over is refused, and blames no vendor', () => {
+  const { repo, any, root } = otherRepo();
+  fs.writeFileSync(path.join(repo, 'sub/a.txt'), '\u754c'.repeat(50_000) + '\n');
+  const r = any(repo);
+  assert.equal(r.status, 1); assert.match(r.stderr, /too large/);
+  assert.ok(!fs.existsSync(path.join(root, '.engineering-system/second-opinion-failed.json')));
+});
