@@ -372,3 +372,30 @@ test('a changed hook setting is named as changed', () => {
   write(f, read(f).replace('"timeout": 10', '"timeout": 30'));
   assert.match(install(up, h, '--check').stdout, /ISSUE.*hooks\.json.*1 hook entry missing, duplicated or changed/);
 });
+
+test('Codex with its own rules file and damaged hooks is still noticed', () => {
+  const up = upstream(), h = home();
+  ok(install(up, h, '--apply'));
+  fs.rmSync(path.join(h, '.codex/AGENTS.md')); write(path.join(h, '.codex/AGENTS.md'), 'my own rules');
+  for (const damage of [(f) => write(f, '{ broken'), (f) => fs.rmSync(f)]) {
+    damage(path.join(h, '.codex/hooks.json'));
+    const c = install(up, h, '--check');
+    assert.equal(c.status, 1); assert.match(c.stdout, /ISSUE.*\.codex\/hooks\.json/);
+    const r = install(up, h, '--release', 'latest', '--apply');
+    assert.equal(r.status, 1); assert.match(r.stderr, /codex/);
+  }
+});
+test('dead skill links are reported by what the install does with them', () => {
+  const up = upstream(), h = home(), old = path.join(tmp('rel-dead-'), 'sys');
+  fs.mkdirSync(path.join(h, '.claude/skills'), { recursive: true });
+  fs.symlinkSync('/nowhere/skills/gstack-x', path.join(h, '.claude/skills/gstack-x'));
+  const moved = ok(install(up, h, '--agent', 'claude-code', '--apply')).stdout;
+  assert.match(moved, /gstack-x/); assert.doesNotMatch(moved, /CHANGE BY HAND/, 'it was just moved away');
+  // OpenCode alone had links of its own, and their copy is gone. Installed with Claude Code, it gets no links there.
+  const h2 = home();
+  git(path.dirname(old), 'clone', '-q', '-b', 'v1.10.0', up, old);
+  ok(install(old, h2, '--agent', 'opencode', '--apply'));
+  ok(install(up, h2, '--agent', 'claude-code', '--apply'));
+  fs.rmSync(old, { recursive: true });
+  assert.match(ok(install(up, h2, '--agent', 'claude-code,opencode', '--apply')).stdout, /CHANGE BY HAND.*\.config\/opencode\/skills/);
+});

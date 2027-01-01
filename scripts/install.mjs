@@ -114,6 +114,9 @@ const pluginHooks = () => ['skill-hint.ts', 'update-hint.ts'].flatMap((n) => {
 function missedAgents(covered) {
   const byHook = Object.keys(HOOK_FILES).filter((a) => !covered.includes(a) && hookCommands(HOOK_FILES[a]).some(hookRoot));
   if (!covered.includes('opencode') && pluginHooks().some((p) => ownerOf(p.hook, HOOK))) byHook.push('opencode');
+  // Codex may keep our reviewer although its hooks file is damaged or gone, and would then run without the guard.
+  let reviewer = ''; try { reviewer = fs.readFileSync(path.join(HOME, '.codex/agents/reviewer.toml'), 'utf8'); } catch { /* none */ }
+  if (![...covered, ...byHook].includes('codex') && reviewer.includes('You review changes you did not write')) byHook.push('codex');
   const bySkill = Object.entries(SKILL_DIRS).filter(([d, as]) => !as.some((a) => covered.includes(a) || byHook.includes(a)) && list(path.join(HOME, d)).some((n) => ownerOf(linkOf(path.join(HOME, d, n)), 'skills/[^/]+'))).map(([, as]) => as);
   return [...byHook.map((a) => [a]), ...bySkill];
 }
@@ -136,7 +139,8 @@ function brokenEntries(covered) {
   for (const [dir, as] of Object.entries(SKILL_DIRS)) {
     const used = as.some((a) => covered.includes(a));
     if (check && used) continue; // runCheck lists these one by one
-    const dead = list(path.join(HOME, dir)).filter((n) => !(used && systemSkills.includes(n))).map((n) => linkOf(path.join(HOME, dir, n)))
+    const handled = (n) => ops.some((op) => op.path === path.join(HOME, dir, n)) || moves.some((m) => m.dir === dir && m.name === n);
+    const dead = list(path.join(HOME, dir)).filter((n) => !handled(n)).map((n) => linkOf(path.join(HOME, dir, n)))
       .filter((t) => /^\/.*\/skills\/[^/]+$/.test(t ?? '') && missing(t) && !ownerOf(t, 'skills/[^/]+'));
     if (dead.length) out.push({ agent: as[0], file: dir, detail: `has ${dead.length} link(s) to missing files, such as ${dead[0]} (delete them)` });
   }

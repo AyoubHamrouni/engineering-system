@@ -194,7 +194,7 @@ There is no new profile file. `setup-repo` creates and refreshes the first four.
 | Changes | `docs/changes/` |
 | Decisions | `docs/decisions/` |
 
-A project that uses another location or a stricter rule says so in one line of its `AGENTS.md`. **Project rules override global defaults, except the ask-first list and security limits, which a project can only tighten.**
+A project that uses another location or a stricter rule says so in one line of its `AGENTS.md`. **Project rules override global defaults, except the ask-first list, security limits and evidence rules, which a project can only tighten.**
 
 Two repos tested this contract on paper. One keeps decisions elsewhere and never edits them; the other keeps its documents outside its public code. Both fit with one line each.
 
