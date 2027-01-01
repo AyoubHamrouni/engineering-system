@@ -1,3 +1,4 @@
+import './tmp-clean.mjs';
 // Switching a home between releases with `install.mjs --release`, against a throwaway upstream repo.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
