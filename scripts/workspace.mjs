@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Workspace inventory and safe cleanup for git worktrees, branches, stashes and agent scratch.
+// Workspace inventory and safe cleanup for git worktrees, branches, stashes and agent scratch; status also lists stale specs.
 //   workspace.mjs status [--repo DIR]
 //   workspace.mjs sweep [--repo DIR] [--apply]    (dry run by default)
 // sweep --apply removes only clean worktrees whose branch is merged into the default branch,
@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { criteria, specStatus } from '../hooks/completion-core.mjs';
 
 const USAGE = `Usage:
   workspace.mjs status [--repo DIR]
@@ -138,6 +139,21 @@ function agentDirs() {
   }).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 }
 
+// Specs in this checkout that say one thing in `status` and another in their ticks.
+function staleSpecs() {
+  const base = path.join(ROOT, 'docs/changes');
+  let names;
+  try { names = fs.readdirSync(base).sort(); } catch { return []; }
+  return names.flatMap((name) => {
+    let text;
+    try { text = fs.readFileSync(path.join(base, name, 'spec.md'), 'utf8'); } catch { return []; }
+    const status = specStatus(text), { open, ticked } = criteria(text);
+    if (status === 'implemented' && open) return [{ name, status, why: `${open} ${open === 1 ? 'criterion' : 'criteria'} open` }];
+    if (status && !['implemented', 'superseded'].includes(status) && ticked && !open) return [{ name, status, why: 'every criterion is ticked' }];
+    return [];
+  });
+}
+
 function statusReport() {
   const wts = worktrees(), bs = branches(wts), st = stashes(), ad = agentDirs();
   console.log(`Repo: ${ROOT}   Default branch: ${DEFAULT}\n`);
@@ -169,6 +185,10 @@ function statusReport() {
   console.log(`\n.agent-work (${ad.length}):`);
   if (!ad.length) console.log('  none');
   for (const a of ad) console.log(`  .agent-work/${a.name}  age ${a.age}  handoff=${a.handoff ? 'yes' : 'no'}  log=${a.log ? 'yes' : 'no'}`);
+  const stale = staleSpecs();
+  console.log(`\nStale specs (${stale.length}):`);
+  if (!stale.length) console.log('  none');
+  for (const s of stale) console.log(`  docs/changes/${s.name}/spec.md  status is ${s.status}, but ${s.why}`);
 }
 
 function sweep() {
