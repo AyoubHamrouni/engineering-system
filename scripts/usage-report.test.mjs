@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { report, claudeCounts, fieldMeasures, guardKind, codexCounts, opencodeCounts, hintCounts } from './usage-report.mjs';
+import { report, claudeCounts, isTestSession, fieldMeasures, guardKind, codexCounts, opencodeCounts, hintCounts } from './usage-report.mjs';
 
 const w = (h, rel, text) => { const p = path.join(h, rel); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, text); };
 const fakeHome = () => {
@@ -57,7 +57,19 @@ test('a transcript entry copied into a resumed session counts once', () => {
   const call = JSON.stringify({ uuid: 'u1', message: { content: [{ type: 'tool_use', name: 'Skill', input: { skill: 'write-spec' } }] } });
   w(h, '.claude/projects/p/a.jsonl', call);
   w(h, '.claude/projects/p/b.jsonl', call);
+  // Claude Code also stores the raw request, with no uuid and no folder.
+  w(h, '.claude/projects/p/c.jsonl', JSON.stringify({ ...JSON.parse(call), uuid: undefined, type: 'api-request-blob' }));
   assert.deepEqual([...claudeCounts(h, 0)], [['write-spec', 1]]);
+});
+
+test('skill calls from test sessions are left out and reported apart', () => {
+  const h = fs.mkdtempSync(path.join(os.tmpdir(), 'usage-tests-'));
+  const call = (cwd) => JSON.stringify({ cwd, message: { content: [{ type: 'tool_use', name: 'Skill', input: { skill: 'write-spec' } }] } });
+  w(h, '.claude/projects/real/a.jsonl', call('/home/me/app'));
+  w(h, '.claude/projects/test/a.jsonl', call('/tmp/eval-S1'));
+  assert.deepEqual([...claudeCounts(h, 0)], [['write-spec', 1]]);
+  assert.match(report(h, 30), /- write-spec: 1\n\nLeft out: 1 calls from test sessions/);
+  for (const [cwd, want] of [['/tmp', true], ['/home/me/app/.agent-work/p3/run1', true], ['/home/me/app/.agent-work/wt-fix/src', false], ['/home/me/tmp/app', false], ['/tmpfiles/app', false], [undefined, false]]) assert.equal(isTestSession(cwd), want, String(cwd));
 });
 
 const DAY = 86400000;

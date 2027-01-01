@@ -29,7 +29,16 @@ const bump = (m, k) => m.set(k, (m.get(k) || 0) + 1);
 // Resuming or forking a session copies earlier entries into a new file under the same uuid.
 const firstSeen = () => { const seen = new Set(); return (id) => !id || (!seen.has(id) && !!seen.add(id)); };
 
-export function claudeCounts(home, since) {
+// Trying the system out leaves transcripts too, and they would be counted as real use. A session is a test when it ran in
+// the system's temp folder or in `.agent-work/` scratch; `.agent-work/wt-*` is where real work's worktrees live.
+// Only Claude Code is filtered: eval runs of the other agents keep their history out of the home folder.
+// shortcut: known by folder only, mark test sessions explicitly if tests start running somewhere else.
+const TEMP = [...new Set(['/tmp', '/var/tmp', os.tmpdir()])];
+export const isTestSession = (cwd) => typeof cwd === 'string'
+  && (TEMP.some((t) => cwd === t || cwd.startsWith(t + path.sep)) || /[\\/]\.agent-work[\\/](?!wt-)/.test(cwd));
+
+// `tests`, when given, collects the calls left out.
+export function claudeCounts(home, since, tests = new Map()) {
   const m = new Map(), isNew = firstSeen();
   for (const f of files(path.join(home, '.claude/projects'), '.jsonl')) {
     if (!recent(f, since)) continue;
@@ -37,7 +46,8 @@ export function claudeCounts(home, since) {
       if (!line.includes('"name":"Skill"')) continue;
       try {
         const d = JSON.parse(line), c = d?.message?.content;
-        if (Array.isArray(c) && isNew(d.uuid)) for (const x of c) if (x?.type === 'tool_use' && x.name === 'Skill' && ok(x.input?.skill)) bump(m, x.input.skill);
+        if (d?.type === 'api-request-blob') continue; // a raw copy of messages the transcript already holds
+        if (Array.isArray(c) && isNew(d.uuid)) for (const x of c) if (x?.type === 'tool_use' && x.name === 'Skill' && ok(x.input?.skill)) bump(isTestSession(d.cwd) ? tests : m, x.input.skill);
       } catch { /* skip */ }
     }
   }
@@ -198,8 +208,9 @@ export function fieldMeasures(home, repo, days) {
 
 export function report(home, days = 30) {
   const since = Date.now() - days * 86400000;
+  const tests = new Map();
   const sources = {
-    'claude-code': claudeCounts(home, since),
+    'claude-code': claudeCounts(home, since, tests),
     codex: codexCounts(home, since),
     opencode: opencodeCounts(home, since),
     pi: piCounts(home, since),
@@ -216,6 +227,7 @@ export function report(home, days = 30) {
     lines.push(`## ${k}`);
     const rows = [...m].sort((a, b) => b[1] - a[1]);
     lines.push(rows.length ? rows.map(([n, c]) => `- ${n}: ${c}`).join('\n') : '- none');
+    if (k === 'claude-code' && tests.size) lines.push('', `Left out: ${[...tests.values()].reduce((a, b) => a + b, 0)} calls from test sessions (temp folders and \`.agent-work/\` scratch).`);
     lines.push('');
   }
   const idle = [...installed].filter((n) => !used.has(n)).sort();
