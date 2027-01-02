@@ -1,6 +1,6 @@
 ---
 id: 2027-01-01-honest-measures
-status: building
+status: implemented
 approved_by: owner (chat, 2027-01-01)
 links:
   plan: docs/changes/2027-01-01-honest-measures/plan.md
