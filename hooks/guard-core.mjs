@@ -104,6 +104,7 @@ function tokenize(text) {
   };
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
+    if (c === '\\' && text[i + 1] === '\n') { i++; continue; } // a line continuation leaves nothing behind
     if (c === '\\') { if (i + 1 < text.length) { cur += text[++i]; inWord = true; } continue; }
     if (c === '$' && text[i + 1] === "'") { // $'it\'s'
       let k = i + 2;
@@ -122,7 +123,7 @@ function tokenize(text) {
       for (;; k++) {
         if (k >= text.length) throw new ParseError('unbalanced quote');
         const d = text[k];
-        if (d === '\\') { cur += text[++k] ?? ''; continue; }
+        if (d === '\\') { if (text[++k] !== '\n') cur += text[k] ?? ''; continue; }
         if (d === '"') break;
         if (d === '$' && text[k + 1] === '(') { const e = balanced(k + 1); cur += mark(text.slice(k + 2, e)); k = e; continue; }
         if (d === '`') { const e = text.indexOf('`', k + 1); if (e < 0) throw new ParseError('unbalanced backtick'); cur += mark(text.slice(k + 1, e)); k = e; continue; }
@@ -169,7 +170,11 @@ function tokenize(text) {
 // ---------- helpers ----------
 const base = (p) => path.basename(p);
 const isFlag = (w) => w.startsWith('-') && w.length > 1;
-const ASSIGN = /^[A-Za-z_][A-Za-z0-9_]*=/;
+const ASSIGN = /^[A-Za-z_][A-Za-z0-9_]*\+?=/;
+const assign = (w, env, from = env) => { // `X=1`, and `X+=1`, which an array keeps apart with a space
+  const at = w.indexOf('='), add = w[at - 1] === '+', k = w.slice(0, add ? at - 1 : at), v = expand(w.slice(at + 1), from);
+  env[k] = add && from[k] ? `${from[k]} ${v}` : v;
+};
 
 function nonFlags(args, valueFlags = []) {
   const out = [];
@@ -224,7 +229,7 @@ function gitRule(args, ctx) {
     const plain = rest.includes('--force') || shortCluster(rest, 'f') || rest.some((a) => a.startsWith('+'));
     const force = plain || hasFlag(rest, '--force-with-lease');
     const pos = nonFlags(rest, ['--repo', '--receive-pack', '--exec', '-o', '--push-option']);
-    const refspecs = pos.slice(1);
+    const refspecs = pos.slice(1).flatMap((r) => r.split(/\s+/)).filter(Boolean);
     let targets = refspecs.map((r) => {
       let t = r.replace(/^\+/, '');
       if (t.includes(':')) t = t.split(':').pop();
@@ -491,9 +496,9 @@ function classifyText(text, ctx, depth) {
       const [w0, name, w2, ...values] = segs[i].words.slice(Math.max(0, segs[i].words.findIndex((x) => !GROUP_LEAD.has(x) && x !== '{')));
       if (w0 === 'for' && w2 === 'in') { // the rest of the command runs once per value
         let done = values.length > 0;
-        for (const v of values) {
+        for (const v of values.flatMap((x) => { const e = expand(x, env); return /\s/.test(e) ? [e, ...e.split(/\s+/).filter(Boolean)] : [e]; })) {
           if (ctx.budget.left-- <= 0) { done = false; break; }
-          const r = run(i + 1, { ...env, [name]: expand(v, env) }, { cwd: state.cwd, branch: new Map(state.branch) });
+          const r = run(i + 1, { ...env, [name]: v }, { cwd: state.cwd, branch: new Map(state.branch) });
           if (r) return r;
         }
         if (done) return null;
@@ -514,12 +519,12 @@ function classifySegment(seg, prev, ctx, env, depth) {
   const segEnv = { ...env };
   let i = 0;
   for (;;) {
-    while (i < w.length && ASSIGN.test(w[i])) { const [k, ...v] = w[i].split('='); segEnv[k] = expand(v.join('='), segEnv); i++; }
+    while (i < w.length && ASSIGN.test(w[i])) assign(w[i++], segEnv);
     if (i >= w.length) { Object.assign(env, segEnv); return null; } // bare assignment persists
     const p = base(w[i]);
     if (WRAP_SKIP.has(p)) { i++; continue; }
     if (p === 'sudo' || p === 'doas') { i++; while (isFlag(w[i] ?? '')) i += /^(-[^\WugpCDhRrTtU]*[ugpCDhRrTtU]|--(user|group|prompt|close-from|chdir|host|chroot|role|type|command-timeout|other-user))$/.test(w[i]) ? 2 : 1; continue; }
-    if (p === 'env') { i++; while (i < w.length && (isFlag(w[i]) || ASSIGN.test(w[i]))) { if (ASSIGN.test(w[i])) { const [k, ...v] = w[i].split('='); segEnv[k] = v.join('='); i++; } else i += w[i] === '-u' ? 2 : 1; } continue; }
+    if (p === 'env') { i++; while (i < w.length && (isFlag(w[i]) || ASSIGN.test(w[i]))) { if (ASSIGN.test(w[i])) assign(w[i++], segEnv); else i += w[i] === '-u' ? 2 : 1; } continue; }
     if (p === 'command') { if (['-v', '-V'].includes(w[i + 1])) return null; i++; while (isFlag(w[i] ?? '')) i++; continue; }
     if (p === 'nohup') { i++; continue; }
     if (p === 'time') { i++; while (isFlag(w[i] ?? '')) i++; continue; }
@@ -532,7 +537,7 @@ function classifySegment(seg, prev, ctx, env, depth) {
   }
   const prog = base(w[i]);
   const raw = w.slice(i + 1), args = raw.map((a) => expand(a, segEnv));
-  if (['export', 'declare', 'local', 'readonly', 'typeset'].includes(prog)) { for (const a of raw) if (ASSIGN.test(a)) { const [k, ...v] = a.split('='); env[k] = expand(v.join('='), env); } return null; }
+  if (['export', 'declare', 'local', 'readonly', 'typeset'].includes(prog)) { for (const a of raw) if (ASSIGN.test(a)) assign(a, env); return null; }
   if (prog === 'cd' || prog === 'pushd') {
     const to = nonFlags(args)[0] ?? env.HOME;
     ctx.state.cwd = to === '-' || isUnknown(to) ? '/tmp/__SUB__' : path.resolve(ctx.state.cwd, to); // unknown: only absolute targets are judged

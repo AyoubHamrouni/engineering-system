@@ -1929,5 +1929,61 @@
   {
     "command": "git checkout -q -b feat origin/main && git push --force-with-lease",
     "expected": "allow"
+  },
+  {
+    "command": "D=$HOME/Documents \\\n  && rm -rf \"$D\"",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -rf \\\n  ~/Documents",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "D=$HOME/.cache/a/b \\\n  && rm -rf \"$D\"",
+    "expected": "allow",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "D=(); D+=(~/a); rm -rf \"${D[@]}\"",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "gh repo \\\n delete o/r",
+    "expected": "ask"
+  },
+  {
+    "command": "terraform \\\n  apply",
+    "expected": "ask"
+  },
+  {
+    "command": "B=\"feature main\"; for b in $B; do git push --force origin $b; done",
+    "expected": "ask"
+  },
+  {
+    "command": "B=(feature main); for b in \"${B[@]}\"; do git push --force origin \"$b\"; done",
+    "expected": "ask"
+  },
+  {
+    "command": "git push --force origin $B",
+    "expected": "ask"
+  },
+  {
+    "command": "B=\"feature main\"; git push --force origin $B",
+    "expected": "ask"
+  },
+  {
+    "command": "gh pr merge 3 \\\n  --squash",
+    "expected": "allow"
   }
 ]
