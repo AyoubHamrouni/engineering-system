@@ -29,7 +29,7 @@ Each principle comes with the reason it is here.
 | Owner | Sets goals; decides what is hard to reverse | the rules page |
 | Intent author | States the need in their own words | `intent.md` |
 | Spec approver | Approves a spec that needs a yes (a one-way door or another ask-first decision) | `approved_by` in the spec's front matter |
-| Code owner | Merges; no agent merges | CODEOWNERS and branch protection |
+| Code owner | Merges what the rules page does not let an agent merge | CODEOWNERS and branch protection |
 | Release approver | Approves production deploys | the PR, and the deploy note |
 
 When working solo, the owner holds every role. Roles are named in artifacts, so adding a teammate needs no redesign.
@@ -47,7 +47,7 @@ Seven stages: Plan, Design, Build, Verify, Review, Ship, Maintain closes the loo
 | 6 | Run work in parallel | Build | `coordinate-agents` | worktrees, branches | one writer per file set |
 | 7 | Prove it | Verify | `verify-work`, `debug-root-cause` | ticked criteria with evidence | `completion-check` |
 | 8 | Review | Review | `review-change`, `reviewer` agent, `REVIEW.md`, agent-review job | findings | Must-fix resolved |
-| 9 | Ship the change | Ship | `ship-release` | PR with evidence and rollback | Human merge (branch protection) |
+| 9 | Ship the change | Ship | `ship-release` | PR with evidence and rollback | Required checks (branch protection); the agent merges its own PR when the rules page's conditions hold |
 | 10 | Deploy and watch | Ship | `deploy-release` | deploy note in the PR, watch window | Production deploy is ask-first; the agent holds no production credentials |
 | 11 | Triage a signal | Maintain | `triage-incident`, agent-triage job | `docs/incidents/<id>.md`, then a fix PR or a new intent, plus a regression test or eval | Production rollback is ask-first |
 | 12 | Set up a repo | Setup | `setup-repo` | AGENTS.md, verify skill, `REVIEW.md`, project hooks, CI, policy skills | none |
@@ -93,12 +93,12 @@ Seven stages: Plan, Design, Build, Verify, Review, Ship, Maintain closes the loo
 
 ### Play 8. Review
 - **Trigger:** Deep, security-sensitive or one-way-door work, and every PR through the agent-review job.
-- **Backing:** `REVIEW.md` in the repo; the CI agent-review job posts comments only; a human merges.
+- **Backing:** `REVIEW.md` in the repo; the CI agent-review job posts comments only and never merges.
 - **Measure:** time to first review (speed), paired with defects that escaped review (quality).
 
 ### Play 9. Ship the change
 - **Trigger:** work ready to leave the working tree.
-- **Backing:** CI and branch protection; no agent merges.
+- **Backing:** CI and branch protection; an agent merges only its own PR, under the rules page's conditions.
 - **Measure:** PR cycle time (speed), paired with reverts (quality).
 
 ### Play 10. Deploy and watch

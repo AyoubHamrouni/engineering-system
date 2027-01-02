@@ -35,7 +35,7 @@ Hand-written (not generated). Versions: claude 2.1.327, codex 0.167.0, opencode 
 | ChatGPT desktop | — | **None** | The desktop app exposes no filesystem rules/skills/hooks surface; the local agent path is the Codex CLI (covered above) | — |
 
 ## Harnesses
-Orca and T3 Code start the same CLIs with the same home folder, so each agent keeps the support listed here. Orca adds its own hooks beside ours (seen in the installed Claude Code, Codex and Devin config, 2027-01-02). In a run without a person, a guard's `ask` is a refusal. That is why the guard list is short and the merge gate is branch protection, which holds for every agent. T3 Code: not run with the guard.
+Orca and T3 Code start the same CLIs with the same home folder, so each agent keeps the support listed here. Orca adds its own hooks beside ours (seen in the installed Claude Code, Codex and Devin config, 2027-01-02). In a run without a person, a guard's `ask` is a refusal. That is why the guard list is short and the merge gate is branch protection, which holds for every agent that works through a protected remote. T3 Code: not run with the guard.
 
 ## Skill placement
 - Claude Code: `~/.claude/skills`. It does not read `~/.agents/skills`.

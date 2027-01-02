@@ -7,13 +7,11 @@ import path from 'node:path';
 import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 
-const PROTECTED = /^(main|master|develop|trunk|release.*|prod.*)$/;
+const PROTECTED = /^(main|master|develop|trunk|release([/-]?v?\d.*)?|prod(uction)?([/-].*)?)$/;
 const LOCAL_KUBE = /^(kind-.*|minikube|docker-desktop|k3d-.*|rancher-desktop)$/;
 const DB_CLIENTS = new Set(['psql', 'mysql', 'mariadb', 'sqlite3', 'mongosh', 'redis-cli', 'cqlsh']);
 const SHELLS = new Set(['bash', 'sh', 'zsh', 'dash']);
 const WRAP_SKIP = new Set(['if', 'then', 'else', 'elif', 'do', 'while', 'until', '!', '{', '}', 'fi', 'done', 'exec']);
-// A command that cannot be parsed still stops when its text names one of these.
-const UNPARSED_STOP = /\bgh\s+(repo\s+(delete|archive|edit)|secret)\b|\/protection\b|\bpush\b.*(\s--force\b|\s-\w*f\b|\s\+|--mirror)|\brm\s+-.*\s["']?(\/|~|\$\{?HOME\}?)\/?\*?["']?(\s|$)|\b(deploy|publish|destroy|apply|promote)\b|--prod\b|\bDROP\s|\bTRUNCATE\b|\b(vault|secretsmanager)\b/i;
 
 class ParseError extends Error {}
 
@@ -76,17 +74,33 @@ function tokenize(text) {
     words = [];
     sep = nextSep;
   };
-  const balanced = (start) => { // text[start] === '(' ; returns index of matching ')'
+  const balanced = (start) => { // text[start] === '(' ; returns index of matching ')', ignoring quoted text
     let depth = 0;
     for (let k = start; k < text.length; k++) {
-      if (text[k] === '(') depth++;
-      else if (text[k] === ')' && --depth === 0) return k;
+      const d = text[k];
+      if (d === '\\') k++;
+      else if (d === "'") { k = text.indexOf("'", k + 1); if (k < 0) break; }
+      else if (d === '"') { for (k++; k < text.length && text[k] !== '"'; k++) { if (text[k] === '\\') k++; else if (text[k] === '$' && text[k + 1] === '(') k = balanced(k + 1); } }
+      else if (d === '(') depth++;
+      else if (d === ')' && --depth === 0) return k;
     }
     throw new ParseError('unbalanced $(');
+  };
+  // What a substitution leaves in the word: unknown, except a temp folder and the current branch.
+  const mark = (sub) => {
+    subs.push(sub);
+    if (/^\s*mktemp\b/.test(sub)) return '/tmp/__SUB__';
+    return /^\s*git\s+(branch\s+--show-current|rev-parse\s+--abbrev-ref\s+HEAD|symbolic-ref\s+--short\s+HEAD)\s*$/.test(sub) ? 'HEAD' : '__SUB__';
   };
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
     if (c === '\\') { if (i + 1 < text.length) { cur += text[++i]; inWord = true; } continue; }
+    if (c === '$' && text[i + 1] === "'") { // $'it\'s'
+      let k = i + 2;
+      for (; k < text.length && text[k] !== "'"; k++) { if (text[k] === '\\') k++; cur += text[k] ?? ''; }
+      if (k >= text.length) throw new ParseError('unbalanced quote');
+      inWord = true; i = k; continue;
+    }
     if (c === "'") {
       const e = text.indexOf("'", i + 1);
       if (e < 0) throw new ParseError('unbalanced quote');
@@ -100,19 +114,19 @@ function tokenize(text) {
         const d = text[k];
         if (d === '\\') { cur += text[++k] ?? ''; continue; }
         if (d === '"') break;
-        if (d === '$' && text[k + 1] === '(') { const e = balanced(k + 1); subs.push(text.slice(k + 2, e)); cur += '__SUB__'; k = e; continue; }
-        if (d === '`') { const e = text.indexOf('`', k + 1); if (e < 0) throw new ParseError('unbalanced backtick'); subs.push(text.slice(k + 1, e)); cur += '__SUB__'; k = e; continue; }
+        if (d === '$' && text[k + 1] === '(') { const e = balanced(k + 1); cur += mark(text.slice(k + 2, e)); k = e; continue; }
+        if (d === '`') { const e = text.indexOf('`', k + 1); if (e < 0) throw new ParseError('unbalanced backtick'); cur += mark(text.slice(k + 1, e)); k = e; continue; }
         cur += d;
       }
       i = k; continue;
     }
     if (c === '$' && text[i + 1] === '(') {
-      const e = balanced(i + 1); subs.push(text.slice(i + 2, e)); cur += '__SUB__'; inWord = true; i = e; continue;
+      const e = balanced(i + 1); cur += mark(text.slice(i + 2, e)); inWord = true; i = e; continue;
     }
     if (c === '`') {
       const e = text.indexOf('`', i + 1);
       if (e < 0) throw new ParseError('unbalanced backtick');
-      subs.push(text.slice(i + 1, e)); cur += '__SUB__'; inWord = true; i = e; continue;
+      cur += mark(text.slice(i + 1, e)); inWord = true; i = e; continue;
     }
     if (c === '#' && !inWord) { while (i < text.length && text[i] !== '\n') i++; i--; continue; }
     if (c === ' ' || c === '\t') { pushWord(); continue; }
@@ -147,6 +161,14 @@ function nonFlags(args, valueFlags = []) {
   }
   return out;
 }
+// Fills in `~` and every variable whose value is known, as the shell would. An unknown one stays as written.
+const expand = (w, env) => w.replace(/^~(?=\/|$)/, () => env.HOME).replace(/\$(?:\{([A-Za-z_]\w*)(?:(:?[-?])([^}]*))?\}|([A-Za-z_]\w*))/g, (m, a, op, other, b) => {
+  const v = env[a ?? b];
+  if (v) return v;
+  return op?.endsWith('-') ? other.replace(/^~(?=\/|$)/, () => env.HOME) : m;
+});
+const UNKNOWN = /\$(\{[^}]*\}|\w+|[@*#?!$-])|__SUB__/g;
+const isUnknown = (w) => w.search(UNKNOWN) >= 0;
 const hasFlag = (args, ...names) => args.some((a) => names.some((n) => a === n || a.startsWith(n + '=')));
 const shortCluster = (args, ch) => args.some((a) => /^-[A-Za-z]+$/.test(a) && a.includes(ch));
 function flagValue(args, name) {
@@ -166,7 +188,7 @@ const ask = (reason) => ({ decision: 'ask', reason });
 
 // ---------- per-program rules ----------
 function gitRule(args, ctx) {
-  let dir = ctx.cwd;
+  let dir = ctx.state.cwd;
   let i = 0;
   while (i < args.length && isFlag(args[i])) {
     const a = args[i];
@@ -188,9 +210,10 @@ function gitRule(args, ctx) {
       t = t.replace(/^refs\/heads\//, '');
       return t;
     });
-    let cur = null;
-    targets = targets.map((t) => (t === 'HEAD' || t === '' ? (cur ??= currentBranch(dir)) : t)).filter(Boolean);
-    if (!targets.length) { cur = cur ?? currentBranch(dir); if (cur) targets = [cur]; }
+    // A checkout earlier in the same command has not happened yet, so it is remembered instead of looked up.
+    const here = () => ctx.state.branch.get(dir) ?? currentBranch(dir) ?? '$unknown';
+    targets = targets.map((t) => (t === 'HEAD' || t === '' ? here() : t));
+    if (!targets.length) targets = [here()];
     if (hasFlag(rest, '--mirror')) return ask('git push --mirror rewrites remote refs');
     const gone = hasFlag(rest, '--delete') || shortCluster(rest, 'd') ? targets : refspecs.filter((r) => r.startsWith(':')).map((r) => r.slice(1).replace(/^refs\/heads\//, ''));
     const lost = gone.find((x) => PROTECTED.test(x));
@@ -199,26 +222,33 @@ function gitRule(args, ctx) {
       const t = targets.find((x) => PROTECTED.test(x));
       if (t) return ask(`force push to protected branch ${t}`);
       if (many) return ask('force push to every branch, protected ones included');
+      if (targets.some(isUnknown)) return ask('force push to a branch this cannot read (name it, or push without force)');
     }
+  }
+  if (sub === 'checkout' || sub === 'switch') {
+    const names = nonFlags(rest);
+    if (names.length === 1 || /^-[bBcC]$/.test(rest[0] ?? '')) ctx.state.branch.set(dir, names[0] === '-' ? '$unknown' : names[0]);
   }
   return null;
 }
 
-function ghRule(rawArgs, ctx) {
-  // Simple variables set earlier in the command are filled in, so an endpoint in `$P` is read.
-  const args = rawArgs.map((a) => a.replace(/\$\{?([A-Za-z_]\w*)\}?/g, (m, k) => ctx.segEnv[k] ?? m));
+function ghRule(args) {
   const pos = nonFlags(args, ['-R', '--repo']);
   const [a, b] = pos;
   if (a === 'repo' && ['delete', 'archive'].includes(b)) return ask(`gh repo ${b}`);
+  if (a === 'repo' && b === 'sync' && hasFlag(args, '--force') && PROTECTED.test(flagValue(args, '--branch') ?? flagValue(args, '-b') ?? 'main')) return ask('gh repo sync --force');
+  if (a === 'pr' && b === 'merge' && hasFlag(args, '--admin')) return ask('gh pr merge --admin skips branch protection');
   if (a === 'repo' && b === 'edit' && hasFlag(args, '--visibility')) return ask('gh repo edit --visibility');
   if (a === 'secret' && ['set', 'delete', 'remove'].includes(b)) return ask(`gh secret ${b}`);
   if (a === 'api') {
     const x = args.findIndex((a) => /^-[a-z]*X/.test(a)); // -X PUT, -XPUT, -iX PUT
-    const method = (x >= 0 ? args[x].replace(/^-[a-z]*X=?/, '') || args[x + 1] || '' : flagValue(args, '--method') ?? '').toUpperCase();
+    const method = (x >= 0 ? args[x].replace(/^-[a-z]*X=?/, '') || args[x + 1] || '' : flagValue(args, '--method') || (hasFlag(args, '-f', '-F', '--field', '--raw-field', '--input') ? 'POST' : 'GET')).toUpperCase();
     const endpoint = (re) => pos.slice(1).map((p) => p.replace(/\?.*$/, '')).find((p) => re.test(p));
     if (method === 'DELETE' && endpoint(/(^|\/)repos\/[^/]+\/[^/]+\/?$/)) return ask('gh api repo delete');
-    if (method === 'PATCH' && endpoint(/(^|\/)repos\/[^/]+\/[^/]+\/?$/) && args.some((v) => /^(visibility|private|archived)=/.test(v))) return ask('gh api repo visibility or archive');
-    const ep = endpoint(/repos\/.*\/(actions\/secrets|collaborators|rulesets|branches\/.*\/protection)/);
+    if (method === 'PATCH' && endpoint(/(^|\/)repos\/[^/]+\/[^/]+\/?$/) && (hasFlag(args, '--input') || args.some((v) => /^(visibility|private|archived)=/.test(v)))) return ask('gh api repo visibility or archive');
+    const ref = endpoint(/\/git\/refs\/heads\//)?.replace(/^.*\/git\/refs\/heads\//, '');
+    if (ref && PROTECTED.test(ref) && (method === 'DELETE' || (method === 'PATCH' && (hasFlag(args, '--input') || args.includes('force=true'))))) return ask(`gh api ${method} on protected branch ${ref}`);
+    const ep = endpoint(/repos\/.*\/(secrets(\/|$)|collaborators|rulesets|branches\/.*\/protection)/);
     if (ep && ['DELETE', 'PUT', 'PATCH', 'POST'].includes(method))
       return ask(`gh api ${method} on ${ep}`);
   }
@@ -255,48 +285,70 @@ function localDbUrl(v) {
 }
 
 // Local unless the command names another host, or an address this cannot read.
+const LOCAL_HOST = /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[?::1\]?|db|postgres|mysql|mariadb|redis|mongo|host\.docker\.internal|\/.*|.*\.local)$/;
+const DB_VALUE_FLAGS = ['-c', '-e', '-f', '-d', '-U', '-u', '-p', '-v', '-o', '-k', '-h', '-n', '-a', '--command', '--eval', '--file', '--dbname', '--username', '--port', '--host'];
 function dbIsLocal(prog, args, env) {
   if (prog === 'sqlite3') return true;
-  const fill = (a) => a.replace(/\$\{?([A-Za-z_]\w*)\}?/g, (m, k) => env[k] ?? m);
-  const named = args.map(fill).map((a, i, all) => {
-    if (/:\/\//.test(a)) return localDbUrl(a);
-    if (/^["']?\$/.test(a) && !/\s/.test(a)) return false; // `psql $DATABASE_URL`, unknown
-    const host = a === '-h' || a === '--host' ? all[i + 1] : a.match(/^(?:--host=|-h)(.+)$/)?.[1];
-    return host === undefined || LOCAL_HOST.test(host);
-  });
-  return !named.includes(false) && LOCAL_HOST.test(env.PGHOST ?? env.MYSQL_HOST ?? 'localhost');
+  const local = (addr) => { // a URL, a `host=... dbname=...` string, or a bare name
+    if (/^\w[\w+]*:\/\/\/|^\w[\w+]*:\/\/[^@/]*@\//.test(addr)) return true; // no host: the local socket
+    if (addr.includes('://')) return !isUnknown(addr.replace(/^.*?:\/\/([^@/]*@)?/, '').replace(/\/.*$/, '')) && localDbUrl(addr);
+    if (/\bservice=/.test(addr)) return false;
+    const host = addr.match(/\bhost(?:addr)?\s*=\s*'?([^\s']+)/)?.[1];
+    return host ? LOCAL_HOST.test(host) : undefined;
+  };
+  const i = args.findIndex((a) => a === '-h' || a === '--host' || /^(--host=|-h.)/.test(a));
+  if (i >= 0) return LOCAL_HOST.test(/^(-h|--host)$/.test(args[i]) ? args[i + 1] ?? '' : args[i].replace(/^(--host=|-h)/, ''));
+  const first = nonFlags(args, DB_VALUE_FLAGS)[0];
+  const takesAddress = { psql: [first, flagValue(args, '-d'), flagValue(args, '--dbname')], mongosh: [first], cqlsh: [first] }[prog] ?? [];
+  for (const a of [...args.filter((x) => /^\w[\w+]*:\/\//.test(x)), ...takesAddress]) {
+    if (a === undefined) continue;
+    const l = local(a);
+    if (l !== undefined) return l;
+    if (isUnknown(a)) return false;
+    if (prog === 'cqlsh' || (prog === 'mongosh' && /[.:/]/.test(a))) return LOCAL_HOST.test(a.replace(/[:/].*$/, ''));
+  }
+  if (prog === 'psql' && env.PGSERVICE) return false;
+  return LOCAL_HOST.test({ psql: env.PGHOST, mysql: env.MYSQL_HOST, mariadb: env.MYSQL_HOST, cqlsh: env.CQLSH_HOST }[prog] || 'localhost');
 }
-const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[?::1\]?|db|\/.*|.*\.local)$/;
 
 function rmRule(args, ctx) {
-  const rec = shortCluster(args, 'r') || shortCluster(args, 'R') || hasFlag(args, '--recursive');
-  const frc = shortCluster(args, 'f') || hasFlag(args, '--force');
-  if (!rec || !frc) return null;
-  const home = path.resolve(ctx.env.HOME || os.homedir()), cwd = path.resolve(ctx.cwd);
+  if (!shortCluster(args, 'r') && !shortCluster(args, 'R') && !hasFlag(args, '--recursive')) return null;
+  return wipeRule('rm -r', nonFlags(args), ctx);
+}
+// Recursive deletes: the disk, home, a folder directly in home, anything outside home, a repo that holds the only copy.
+// shortcut: paths are compared as text, so a symlink is not followed; resolve it if one ever hides a target.
+function wipeRule(what, targets, ctx) {
+  const home = path.resolve(ctx.segEnv.HOME), root = path.resolve(ctx.root), cwd = ctx.state.cwd;
   const tmps = ['/tmp', os.tmpdir(), ctx.env.TMPDIR].filter(Boolean).map((p) => path.resolve(p));
-  const inside = (p, root) => { const r = path.relative(root, p); return r === '' || (!r.startsWith('..') && !path.isAbsolute(r)); };
-  for (const t0 of nonFlags(args)) {
-    // Variables set earlier in the command are filled in. An unknown one matters only when, left empty, it would mean
-    // the whole disk: `rm -rf $X/*`. `${X:?}` refuses to run when empty.
-    let t = t0.replace(/^~(?=\/|$)/, home).replace(/\$\{?([A-Za-z_]\w*)\}?/g, (m, k) => {
-      const v = k === 'HOME' ? home : ctx.segEnv[k];
-      return v === undefined || /__SUB__|\$/.test(v) ? m : v;
-    });
-    if (t.includes('$')) {
-      if (/^\$\{?\w+\}?\/+[*.]*$/.test(t)) return ask(`rm -rf target with unresolved variable (${t0})`);
-      continue;
+  const inside = (p, dir) => { const r = path.relative(dir, p); return r === '' || (!r.startsWith('..') && !path.isAbsolute(r)); };
+  const resolve = (t) => path.resolve(cwd, t.replace(/\/?[*?][^/]*$/, (m) => (m.startsWith('/') ? '/' : '')) || '.');
+  for (const t of targets) {
+    // An unknown variable may be empty, and then `$X/*` is the whole disk and `~/$X` all of home.
+    // `${X:?}` refuses to run when empty, and rm refuses the bare `/` that `$X/$Y` would leave.
+    if (isUnknown(t) && !t.includes(':?')) {
+      const bare = t.replace(UNKNOWN, '');
+      if (bare && !(bare === '/' && t.match(UNKNOWN).length > 1) && inside(home, resolve(bare))) return ask(`${what} of home or the whole disk if a variable is empty (${t})`);
     }
-    const resolved = path.resolve(cwd, t.replace(/\/?[*?][^/]*$/, (m) => (m.startsWith('/') ? '/' : '')) || '.');
-    if (resolved === '/') return ask('rm -rf of filesystem root');
-    if (inside(home, resolved)) return ask('rm -rf of home directory');
-    if (tmps.some((r) => inside(resolved, r))) continue;
-    if (path.dirname(resolved) === home && resolved !== cwd) return ask(`rm -rf of a folder directly in home (${t0})`);
-    if (inside(resolved, cwd)) continue;
-    if (!inside(resolved, home)) return ask(`rm -rf outside home and the working directory (${t0})`);
-    if (holdsOnlyCopy(resolved)) return ask(`rm -rf of a repo with work that is not pushed (${t0})`);
+    const p = resolve(t.replace(UNKNOWN, '__unknown__'));
+    if (p === '/') return ask(`${what} of filesystem root`);
+    if (inside(home, p)) return ask(`${what} of home directory`);
+    if (tmps.some((d) => inside(p, d))) continue;
+    const clearsRoot = p === root && /[*?]/.test(t); // emptying the folder the session works in
+    if (path.dirname(p) === home && !clearsRoot) return ask(`${what} of a folder directly in home (${t})`);
+    if (inside(p, root) && !inside(home, root)) continue;
+    if (!inside(p, home)) return ask(`${what} outside home and the working directory (${t})`);
+    if (!p.includes('/.agent-work/') && holdsOnlyCopy(p)) return ask(`${what} of a repo with work that is not pushed (${t})`);
   }
   return null;
 }
+// Unfiltered `find <dir> -delete`, and commands that write over a disk.
+function findRule(args, ctx) {
+  const n = args.findIndex((a) => /^[-(!]/.test(a));
+  const tests = n < 0 ? [] : args.slice(n);
+  const all = tests.includes('-delete') && tests.every((a, i) => /^-(delete|depth|mindepth|maxdepth|type|xdev|mount)$/.test(a) || /^-(mindepth|maxdepth|type)$/.test(tests[i - 1] ?? ''));
+  return all ? wipeRule('find -delete', args.slice(0, n), ctx) : null;
+}
+const DISK = /^(of=)?\/dev\/(sd|hd|vd|xvd|nvme|mmcblk|disk|mapper\/|dm-)/;
 // A repo of its own (a worktree's .git is a file) with uncommitted changes or commits on no remote.
 export function holdsOnlyCopy(dir) {
   if (!fs.statSync(path.join(dir, '.git'), { throwIfNoEntry: false })?.isDirectory()) return false;
@@ -345,23 +397,23 @@ function segmentRule(prog, args, ctx, seg, prevSeg) {
       if (hasFlag(args, '--prod', '--production') || ['promote', 'rollback'].includes(a) || (a === 'env' && ['add', 'rm', 'remove'].includes(b))) return ask('vercel production/env change');
       return null;
     case 'netlify': return a === 'deploy' && hasFlag(args, '--prod', '--prod-if-unlocked') ? ask('netlify deploy --prod') : null;
-    case 'fly': case 'flyctl': case 'firebase': case 'serverless': case 'sls': case 'eb':
+    case 'fly': case 'flyctl': case 'firebase': case 'serverless': case 'sls': case 'eb': case 'wrangler':
       return a === 'deploy' ? ask(`${prog} deploy`) : null;
     case 'gcloud':
       if (nf.includes('deploy')) return ask('gcloud deploy');
-      if (nf.includes('iam')) return ask('gcloud iam');
+      if (nf.includes('iam') && !nf.some((x) => /^(list|describe|get-)/.test(x))) return ask('gcloud iam');
       return null;
     case 'aws': {
       const w = nonFlags(args, ['--profile', '--region', '--output', '--endpoint-url']);
       if (w[0] === 'cloudformation' && w[1] === 'deploy') return ask('aws cloudformation deploy');
       if (w[0] === 's3' && w[1] === 'rm') return ask('aws s3 rm');
       if (w[0] === 's3' && w[1] === 'sync' && hasFlag(args, '--delete')) return ask('aws s3 sync --delete');
-      if (w[0] === 'iam') return ask('aws iam');
+      if (w[0] === 'iam' && !/^(get|list|simulate|generate)-/.test(w[1] ?? '')) return ask('aws iam');
       if (w[0] === 'secretsmanager' && ['put-secret-value', 'delete-secret'].includes(w[1])) return ask(`aws secretsmanager ${w[1]}`);
       return null;
     }
     case 'docker': return a === 'push' || (a === 'image' && b === 'push') ? ask('docker push') : null;
-    case 'npm': case 'pnpm': case 'yarn': {
+    case 'npm': case 'pnpm': case 'yarn': case 'bun': {
       const dry = hasFlag(args, '--dry-run');
       // Global options can precede the subcommand (`npm --registry x publish`).
       const [p0, p1] = nonFlags(args, ['--registry', '--userconfig', '--prefix', '-C', '--dir', '--filter', '--cwd', '-w', '--workspace']);
@@ -374,8 +426,10 @@ function segmentRule(prog, args, ctx, seg, prevSeg) {
     case 'gem': return a === 'push' ? ask('gem push') : null;
     case 'vault': return a === 'kv' && ['put', 'delete'].includes(b) ? ask(`vault kv ${b}`) : null;
     case 'rm': return rmRule(args, ctx);
+    case 'find': return findRule(args, ctx);
     default: break;
   }
+  if ((/^(mkfs|wipefs|blkdiscard|shred)/.test(prog) || prog === 'dd') && args.some((x) => DISK.test(x) && (prog !== 'dd' || x.startsWith('of=')))) return ask(`${prog} on a disk`);
   if (DB_CLIENTS.has(prog)) {
     const stdin = [seg.heredoc, seg.sep === '|' && prevSeg && ['echo', 'printf', 'cat'].includes(base(prevSeg.words[0] ?? '')) ? prevSeg.words.slice(1).join(' ') : ''].join('\n');
     const why = dbIsLocal(prog, args, ctx.segEnv) ? null : dbSqlRule(args.join(' ') + '\n' + stdin);
@@ -387,31 +441,46 @@ function segmentRule(prog, args, ctx, seg, prevSeg) {
 // ---------- driver ----------
 function classifyText(text, ctx, depth) {
   const { text: t, bodies } = extractHeredocs(text);
-  const { segs, subs } = tokenize(t);
+  const { segs: all, subs } = tokenize(t);
   for (const s of subs) if (depth < 3) { const r = classifyText(s, ctx, depth + 1); if (r.decision === 'ask') return r; }
-  const env = { ...ctx.env };
-  let prev = null;
-  for (const seg of segs) {
+  for (const seg of all) {
     seg.heredoc = '';
     seg.words = seg.words.map((w) => w.replace(/__HEREDOC_(\d+)__/g, (_, n) => { seg.heredoc += bodies[+n] + '\n'; return ''; })).filter((w) => w !== '');
-    if (!seg.words.length) { continue; }
-    const r = classifySegment(seg, prev, ctx, env, depth);
-    if (r) return r;
-    prev = seg;
   }
+  const segs = all.filter((s) => s.words.length);
+  // State the command builds up as it runs: variables, the folder it is in, the branch it checked out.
+  // shortcut: a `cd` inside ( ) is not undone after it, follow groups if that ever misleads.
+  const run = (from, env, state) => {
+    for (let i = from; i < segs.length; i++) {
+      const [w0, name, w2, ...values] = segs[i].words.slice(Math.max(0, segs[i].words.findIndex((x) => !GROUP_LEAD.has(x) && x !== '{')));
+      if (w0 === 'for' && w2 === 'in') { // the rest of the command runs once per value
+        for (const v of values) {
+          if (ctx.budget.left-- <= 0) break;
+          const r = run(i + 1, { ...env, [name]: expand(v, env) }, { cwd: state.cwd, branch: new Map(state.branch) });
+          if (r) return r;
+        }
+        continue;
+      }
+      const r = classifySegment(segs[i], segs[i - 1] ?? null, { ...ctx, state }, env, depth);
+      if (r) return r;
+    }
+    return null;
+  };
+  const r = run(0, { ...ctx.env }, { cwd: ctx.cwd, branch: new Map() });
+  if (r) return r;
   return { decision: 'allow', reason: '' };
 }
 
 function classifySegment(seg, prev, ctx, env, depth) {
-  let w = seg.words;
+  const w = seg.words;
   const segEnv = { ...env };
   let i = 0;
   for (;;) {
-    while (i < w.length && ASSIGN.test(w[i])) { const [k, ...v] = w[i].split('='); segEnv[k] = v.join('='); i++; }
+    while (i < w.length && ASSIGN.test(w[i])) { const [k, ...v] = w[i].split('='); segEnv[k] = expand(v.join('='), segEnv); i++; }
     if (i >= w.length) { Object.assign(env, segEnv); return null; } // bare assignment persists
     const p = base(w[i]);
     if (WRAP_SKIP.has(p)) { i++; continue; }
-    if (p === 'sudo') { i++; while (isFlag(w[i] ?? '')) i += /^-[ugpCDhRrTt]$/.test(w[i]) ? 2 : 1; continue; }
+    if (p === 'sudo' || p === 'doas') { i++; while (isFlag(w[i] ?? '')) i += /^(-[A-Za-z]*[ugpCDhRrTtU]|--(user|group|prompt|close-from|chdir|host|chroot|role|type|command-timeout|other-user))$/.test(w[i]) ? 2 : 1; continue; }
     if (p === 'env') { i++; while (i < w.length && (isFlag(w[i]) || ASSIGN.test(w[i]))) { if (ASSIGN.test(w[i])) { const [k, ...v] = w[i].split('='); segEnv[k] = v.join('='); i++; } else i += w[i] === '-u' ? 2 : 1; } continue; }
     if (p === 'command') { if (['-v', '-V'].includes(w[i + 1])) return null; i++; while (isFlag(w[i] ?? '')) i++; continue; }
     if (p === 'nohup') { i++; continue; }
@@ -424,27 +493,39 @@ function classifySegment(seg, prev, ctx, env, depth) {
     break;
   }
   const prog = base(w[i]);
-  const args = w.slice(i + 1);
-  if (prog === 'export') { for (const a of args) if (ASSIGN.test(a)) { const [k, ...v] = a.split('='); env[k] = v.join('='); } return null; }
-  if (depth < 3) {
-    if (SHELLS.has(prog)) {
-      const ci = args.findIndex((a) => /^-[A-Za-z]*c[A-Za-z]*$/.test(a));
-      if (ci >= 0 && args[ci + 1] !== undefined) return classifyText(args[ci + 1], ctx, depth + 1).decision === 'ask' ? classifyText(args[ci + 1], ctx, depth + 1) : null;
-      if (seg.heredoc) { const r = classifyText(seg.heredoc, ctx, depth + 1); if (r.decision === 'ask') return r; }
-    }
-    if (prog === 'eval') { const r = classifyText(args.join(' '), ctx, depth + 1); if (r.decision === 'ask') return r; return null; }
+  const raw = w.slice(i + 1), args = raw.map((a) => expand(a, segEnv));
+  if (['export', 'declare', 'local', 'readonly', 'typeset'].includes(prog)) { for (const a of raw) if (ASSIGN.test(a)) { const [k, ...v] = a.split('='); env[k] = expand(v.join('='), env); } return null; }
+  if (prog === 'cd' || prog === 'pushd') {
+    const to = nonFlags(args)[0] ?? env.HOME;
+    ctx.state.cwd = to === '-' || isUnknown(to) ? '/tmp/__SUB__' : path.resolve(ctx.state.cwd, to); // unknown: only absolute targets are judged
+    return null;
   }
-  return segmentRule(prog, args, { ...ctx, segEnv }, seg, prev);
+  const inner = { ...ctx, env: segEnv, cwd: ctx.state.cwd };
+  if (depth < 3) {
+    const sub = (text) => { const r = classifyText(text, inner, depth + 1); return r.decision === 'ask' ? r : null; };
+    if (SHELLS.has(prog)) {
+      const ci = raw.findIndex((a) => /^-[A-Za-z]*c[A-Za-z]*$/.test(a));
+      if (ci >= 0 && raw[ci + 1] !== undefined) return sub(raw[ci + 1]);
+      if (seg.heredoc) { const r = sub(seg.heredoc); if (r) return r; }
+    }
+    if (prog === 'eval') return sub(raw.join(' '));
+  }
+  return segmentRule(prog, args, { ...inner, segEnv }, seg, prev);
 }
 
 export function classify(command, opts = {}) {
-  const ctx = { command: String(command ?? ''), cwd: opts.cwd || process.cwd(), env: opts.env ?? {}, kubeContext: opts.kubeContext };
-  try {
-    return classifyText(String(command ?? ''), ctx, 0);
-  } catch (e) {
-    if (!(e instanceof ParseError)) throw e;
-    return UNPARSED_STOP.test(String(command)) ? ask('unparseable command that names a guarded action') : { decision: 'allow', reason: '' };
+  const text = String(command ?? ''), cwd = opts.cwd || process.cwd(), env = { ...opts.env };
+  env.HOME ||= os.homedir();
+  const ctx = { root: cwd, cwd, env, kubeContext: opts.kubeContext, budget: { left: 300 } };
+  const attempt = (t) => { try { return classifyText(t, ctx, 0); } catch (e) { if (!(e instanceof ParseError)) throw e; return null; } };
+  const whole = attempt(text);
+  if (whole) return whole;
+  // Not valid shell as far as this can tell: judge each piece of a plain split, without its quotes if need be.
+  for (const piece of extractHeredocs(text).text.split(/&&|\|\||[;|\n()`]/)) {
+    const r = attempt(piece) ?? attempt(piece.replace(/['"\\]/g, ''));
+    if (r?.decision === 'ask') return r;
   }
+  return { decision: 'allow', reason: '' };
 }
 
 // ---------- MCP tools ----------
