@@ -111,7 +111,7 @@ An independent reviewer read the change twice: fourteen findings, all fixed, the
 20. Pilot in one product repo (M) — check: its project files match section 6 of the spec, through its own pull request process — blocked by: 18, and the owner's yes — closes: groundwork for C16
 21. Decide: keep or revert the approval model — check: a dated entry in `VALIDATION.md` with the pull requests read and the three counts before and after — blocked by: 20 — closes: C16
 
-**Status, 2027-01-01:** slice 19 is done: the playbook spec is `superseded`, with its three unmet criteria named. Slice 20 needs the owner's yes in the product repo. Slice 21 cannot be done early: it reads the first 10 Standard or Deep pull requests merged after phase 3 is installed, or those merged by 2027-02-28.
+**Status, 2027-01-02:** slice 19 is done: the playbook spec is `superseded`, with its three unmet criteria named. Slice 20 is done: the product repo already had all six project files, and on 2027-01-02, through its own pull request, it stopped asking for an approved spec for work that can be undone. Its milestones, safety rules and hard-to-undo choices still wait for a yes. Pull requests merged there before that date ran under the stricter rule, so slice 21 notes them apart. Slice 21 cannot be done early: it reads the first 10 Standard or Deep pull requests merged after phase 3 is installed, or those merged by 2027-02-28.
 
 ## Phase 5: optional
 
