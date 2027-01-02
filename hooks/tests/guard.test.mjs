@@ -62,6 +62,9 @@ test('the answer does not depend on the permission mode an agent reports', () =>
     assert.match(out('git push --force origin main'), /"permissionDecision":"(ask|deny)"/, `${mode}: force push`);
   }
 });
+test('a folder that cannot be read stops, and does not end the check', () => {
+  assert.ok(holdsOnlyCopy('/' + 'x'.repeat(5000)));
+});
 test('a repo holds the only copy until everything is committed and pushed', () => {
   assert.ok(holdsOnlyCopy(makeRepo()), 'no remote');
   const remote = fs.mkdtempSync(path.join(os.tmpdir(), 'guard-remote-'));

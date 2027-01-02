@@ -1,6 +1,6 @@
 ---
 spec: 2027-01-02-autopilot-any-agent
-status: building
+status: implemented
 ---
 # Plan: release 1.4.0
 

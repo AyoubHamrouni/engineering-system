@@ -55,14 +55,23 @@ function tokenize(text) {
   let cur = '';
   let inWord = false;
   let sep = '';
-  const pushWord = () => { if (inWord) words.push(cur); cur = ''; inWord = false; };
+  let redir = new Set(), isRedir = false, redirNext = false; // which words are redirects (`2>`, `>/dev/null`) or their targets
+  const pushWord = () => {
+    if (inWord) {
+      const op = isRedir && !cur.startsWith('<<<'); // a here-string is input worth reading
+      if (op || redirNext) redir.add(words.length);
+      redirNext = op && /[<>]$/.test(cur);
+      words.push(cur);
+    }
+    cur = ''; inWord = false; isRedir = false;
+  };
   // Command lists, so that `&` marks everything it sends to the background: `a && b &`, `(a; b) > log &`, `for ... done &`.
   let list = 0; // index of the first segment of the current list
   const outer = []; // the same for each enclosing group
   const pushSeg = (nextSep) => {
     pushWord();
     if (words.length) {
-      segs.push({ words, sep, bg: false });
+      segs.push({ words, sep, bg: false, redir });
       if (GROUP_CLOSE.has(words[0])) list = outer.pop() ?? list;
       for (const w of words) {
         if (GROUP_OPEN.has(w)) { outer.push(list); list = segs.length - 1; }
@@ -71,7 +80,7 @@ function tokenize(text) {
     }
     if (nextSep === '&') for (const s of segs.slice(list)) s.bg = true;
     if (nextSep === '&' || nextSep === ';') list = segs.length;
-    words = [];
+    words = []; redir = new Set(); redirNext = false;
     sep = nextSep;
   };
   const balanced = (start) => { // text[start] === '(' ; returns index of matching ')', ignoring quoted text
@@ -86,10 +95,11 @@ function tokenize(text) {
     }
     throw new ParseError('unbalanced $(');
   };
-  // What a substitution leaves in the word: unknown, except a temp folder and the current branch.
+  // What a substitution leaves in the word: unknown, except a temp folder, the current folder and the current branch.
   const mark = (sub) => {
     subs.push(sub);
     if (/^\s*mktemp\b/.test(sub)) return '/tmp/__SUB__';
+    if (/^\s*(git\s+rev-parse\s+--show-toplevel|pwd)\s*$/.test(sub)) return '.';
     return /^\s*git\s+(branch\s+--show-current|rev-parse\s+--abbrev-ref\s+HEAD|symbolic-ref\s+--short\s+HEAD)\s*$/.test(sub) ? 'HEAD' : '__SUB__';
   };
   for (let i = 0; i < text.length; i++) {
@@ -131,6 +141,12 @@ function tokenize(text) {
     if (c === '#' && !inWord) { while (i < text.length && text[i] !== '\n') i++; i--; continue; }
     if (c === ' ' || c === '\t') { pushWord(); continue; }
     if (c === '\n' || c === ';') { pushSeg(';'); continue; }
+    if (c === '(' && /^\w+\+?=$/.test(cur)) { // an array: kept as one value with spaces
+      const e = balanced(i), inner = tokenize(text.slice(i + 1, e).replace(/\n/g, ' '));
+      subs.push(...inner.subs);
+      cur += inner.segs.flatMap((s) => s.words).map((w) => w.replace(/^~(?=\/|$)/, () => '$HOME')).join(' ');
+      i = e; continue;
+    }
     if (c === '(') { pushSeg(''); outer.push(list); list = segs.length; continue; }
     if (c === ')') { pushSeg(''); list = outer.pop() ?? list; continue; }
     if (c === '|') { if (text[i + 1] === '|') { i++; pushSeg('||'); } else { if (text[i + 1] === '&') i++; pushSeg('|'); } continue; }
@@ -139,6 +155,10 @@ function tokenize(text) {
       if (prev === '>' || prev === '<' || next === '>') { cur += c; inWord = true; continue; }
       if (next === '&') { i++; pushSeg('&&'); } else pushSeg('&');
       continue;
+    }
+    if (c === '>' || c === '<') {
+      if (inWord && !/^(\d*|&)$|[<>&]$/.test(cur)) pushWord();
+      isRedir = true;
     }
     cur += c; inWord = true;
   }
@@ -162,7 +182,7 @@ function nonFlags(args, valueFlags = []) {
   return out;
 }
 // Fills in `~` and every variable whose value is known, as the shell would. An unknown one stays as written.
-const expand = (w, env) => w.replace(/^~(?=\/|$)/, () => env.HOME).replace(/\$(?:\{([A-Za-z_]\w*)(?:(:?[-?])([^}]*))?\}|([A-Za-z_]\w*))/g, (m, a, op, other, b) => {
+const expand = (w, env) => w.replace(/^~(?=\/|$)/, () => env.HOME).replace(/\$(?:\{([A-Za-z_]\w*)(?:\[[^\]]*\])?(?:(:?[-?])([^}]*))?\}|([A-Za-z_]\w*))/g, (m, a, op, other, b) => {
   const v = env[a ?? b];
   if (v) return v;
   return op?.endsWith('-') ? other.replace(/^~(?=\/|$)/, () => env.HOME) : m;
@@ -201,7 +221,8 @@ function gitRule(args, ctx) {
   if (!sub) return null;
   if (sub === 'push') {
     const many = hasFlag(rest, '--all', '--branches') || rest.some((a) => a.includes('*'));
-    const force = hasFlag(rest, '--force', '--force-with-lease') || shortCluster(rest, 'f') || rest.some((a) => a.startsWith('+'));
+    const plain = rest.includes('--force') || shortCluster(rest, 'f') || rest.some((a) => a.startsWith('+'));
+    const force = plain || hasFlag(rest, '--force-with-lease');
     const pos = nonFlags(rest, ['--repo', '--receive-pack', '--exec', '-o', '--push-option']);
     const refspecs = pos.slice(1);
     let targets = refspecs.map((r) => {
@@ -222,12 +243,21 @@ function gitRule(args, ctx) {
       const t = targets.find((x) => PROTECTED.test(x));
       if (t) return ask(`force push to protected branch ${t}`);
       if (many) return ask('force push to every branch, protected ones included');
-      if (targets.some(isUnknown)) return ask('force push to a branch this cannot read (name it, or push without force)');
+      // A lease refuses when the remote moved since the last fetch, so an unknown branch may use it.
+      if (plain && targets.some(isUnknown)) return ask('force push to a branch this cannot read (name it, or push without force)');
     }
   }
+  const made = rest.findIndex((a) => /^(-[bBcC]|--orphan|--create|--force-create)$/.test(a)); // `-b <new branch>`
   if (sub === 'checkout' || sub === 'switch') {
-    const names = nonFlags(rest);
-    if (names.length === 1 || /^-[bBcC]$/.test(rest[0] ?? '')) ctx.state.branch.set(dir, names[0] === '-' ? '$unknown' : names[0]);
+    const names = rest.includes('--') ? [] : nonFlags(rest);
+    if (made >= 0) ctx.state.branch.set(dir, rest[made + 1]);
+    else if (rest[0] === '-' || (names.length === 1 && isUnknown(names[0]))) ctx.state.branch.set(dir, '$unknown');
+    // One name may be a file to restore, which leaves the branch as it is.
+    else if (names.length === 1 && (PROTECTED.test(names[0]) || git(dir, ['for-each-ref', `refs/heads/${names[0]}`, `refs/remotes/*/${names[0]}`]))) ctx.state.branch.set(dir, names[0]);
+  }
+  if (sub === 'worktree' && rest[0] === 'add') {
+    const [to, name] = nonFlags(rest.slice(1), ['-b', '-B', '--reason']);
+    if (to) ctx.state.branch.set(path.resolve(dir, to), made >= 0 ? rest[made + 1] : name ?? path.basename(to));
   }
   return null;
 }
@@ -280,16 +310,19 @@ function dbSqlRule(text) {
 function localDbUrl(v) {
   try {
     const h = new URL(v).hostname.replace(/^\[|\]$/g, '');
-    return ['localhost', '127.0.0.1', '::1', 'db'].includes(h) || h.endsWith('.local');
+    return LOCAL_HOST.test(h);
   } catch { return true; }
 }
 
 // Local unless the command names another host, or an address this cannot read.
 const LOCAL_HOST = /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[?::1\]?|db|postgres|mysql|mariadb|redis|mongo|host\.docker\.internal|\/.*|.*\.local)$/;
-const DB_VALUE_FLAGS = ['-c', '-e', '-f', '-d', '-U', '-u', '-p', '-v', '-o', '-k', '-h', '-n', '-a', '--command', '--eval', '--file', '--dbname', '--username', '--port', '--host'];
+// Flags whose value is never an address. redis-cli's -u is one.
+const DB_OTHER_FLAGS = /^(-[cefUpav]|--(command|eval|file|username|user|password|port|variable|authenticationDatabase))$/;
 function dbIsLocal(prog, args, env) {
   if (prog === 'sqlite3') return true;
   const local = (addr) => { // a URL, a `host=... dbname=...` string, or a bare name
+    const q = addr.match(/[?&]host=([^&]+)/)?.[1];
+    if (q) return LOCAL_HOST.test(q);
     if (/^\w[\w+]*:\/\/\/|^\w[\w+]*:\/\/[^@/]*@\//.test(addr)) return true; // no host: the local socket
     if (addr.includes('://')) return !isUnknown(addr.replace(/^.*?:\/\/([^@/]*@)?/, '').replace(/\/.*$/, '')) && localDbUrl(addr);
     if (/\bservice=/.test(addr)) return false;
@@ -298,14 +331,16 @@ function dbIsLocal(prog, args, env) {
   };
   const i = args.findIndex((a) => a === '-h' || a === '--host' || /^(--host=|-h.)/.test(a));
   if (i >= 0) return LOCAL_HOST.test(/^(-h|--host)$/.test(args[i]) ? args[i + 1] ?? '' : args[i].replace(/^(--host=|-h)/, ''));
-  const first = nonFlags(args, DB_VALUE_FLAGS)[0];
-  const takesAddress = { psql: [first, flagValue(args, '-d'), flagValue(args, '--dbname')], mongosh: [first], cqlsh: [first] }[prog] ?? [];
-  for (const a of [...args.filter((x) => /^\w[\w+]*:\/\//.test(x)), ...takesAddress]) {
-    if (a === undefined) continue;
+  for (const [k, a0] of args.entries()) {
+    const before = args[k - 1] ?? '';
+    if (DB_OTHER_FLAGS.test(before) || (before === '-u' && prog !== 'redis-cli')) continue;
+    const a = a0.replace(/^--dbname=/, '');
+    if (isFlag(a)) continue;
     const l = local(a);
     if (l !== undefined) return l;
-    if (isUnknown(a)) return false;
-    if (prog === 'cqlsh' || (prog === 'mongosh' && /[.:/]/.test(a))) return LOCAL_HOST.test(a.replace(/[:/].*$/, ''));
+    // mysql takes a database name here, never an address.
+    if (!['mysql', 'mariadb'].includes(prog) && isUnknown(a) && !/\s/.test(a)) return false;
+    if (prog === 'cqlsh' || (prog === 'mongosh' && /^[\w-]+(\.[\w-]+)*([:/][\w/-]*)?$/.test(a) && /[.:/]/.test(a))) return LOCAL_HOST.test(a.replace(/[:/].*$/, ''));
   }
   if (prog === 'psql' && env.PGSERVICE) return false;
   return LOCAL_HOST.test({ psql: env.PGHOST, mysql: env.MYSQL_HOST, mariadb: env.MYSQL_HOST, cqlsh: env.CQLSH_HOST }[prog] || 'localhost');
@@ -322,7 +357,8 @@ function wipeRule(what, targets, ctx) {
   const tmps = ['/tmp', os.tmpdir(), ctx.env.TMPDIR].filter(Boolean).map((p) => path.resolve(p));
   const inside = (p, dir) => { const r = path.relative(dir, p); return r === '' || (!r.startsWith('..') && !path.isAbsolute(r)); };
   const resolve = (t) => path.resolve(cwd, t.replace(/\/?[*?][^/]*$/, (m) => (m.startsWith('/') ? '/' : '')) || '.');
-  for (const t of targets) {
+  // An unquoted list in one variable is several targets.
+  for (const t of targets.flatMap((x) => (/\s/.test(x) ? [x, ...x.split(/\s+/).filter(Boolean)] : [x]))) {
     // An unknown variable may be empty, and then `$X/*` is the whole disk and `~/$X` all of home.
     // `${X:?}` refuses to run when empty, and rm refuses the bare `/` that `$X/$Y` would leave.
     if (isUnknown(t) && !t.includes(':?')) {
@@ -351,7 +387,7 @@ function findRule(args, ctx) {
 const DISK = /^(of=)?\/dev\/(sd|hd|vd|xvd|nvme|mmcblk|disk|mapper\/|dm-)/;
 // A repo of its own (a worktree's .git is a file) with uncommitted changes or commits on no remote.
 export function holdsOnlyCopy(dir) {
-  if (!fs.statSync(path.join(dir, '.git'), { throwIfNoEntry: false })?.isDirectory()) return false;
+  try { if (!fs.statSync(path.join(dir, '.git'), { throwIfNoEntry: false })?.isDirectory()) return false; } catch (e) { return e.code !== 'ENOTDIR'; } // unreadable: assume so
   const dirty = git(dir, ['status', '--porcelain']), ahead = git(dir, ['log', '--branches', '--not', '--remotes', '--format=%h', '-1']);
   return dirty !== '' || ahead !== '';
 }
@@ -445,7 +481,7 @@ function classifyText(text, ctx, depth) {
   for (const s of subs) if (depth < 3) { const r = classifyText(s, ctx, depth + 1); if (r.decision === 'ask') return r; }
   for (const seg of all) {
     seg.heredoc = '';
-    seg.words = seg.words.map((w) => w.replace(/__HEREDOC_(\d+)__/g, (_, n) => { seg.heredoc += bodies[+n] + '\n'; return ''; })).filter((w) => w !== '');
+    seg.words = seg.words.filter((_, k) => !seg.redir.has(k)).map((w) => w.replace(/__HEREDOC_(\d+)__/g, (_, n) => { seg.heredoc += bodies[+n] + '\n'; return ''; })).filter((w) => w !== '');
   }
   const segs = all.filter((s) => s.words.length);
   // State the command builds up as it runs: variables, the folder it is in, the branch it checked out.
@@ -454,11 +490,13 @@ function classifyText(text, ctx, depth) {
     for (let i = from; i < segs.length; i++) {
       const [w0, name, w2, ...values] = segs[i].words.slice(Math.max(0, segs[i].words.findIndex((x) => !GROUP_LEAD.has(x) && x !== '{')));
       if (w0 === 'for' && w2 === 'in') { // the rest of the command runs once per value
+        let done = values.length > 0;
         for (const v of values) {
-          if (ctx.budget.left-- <= 0) break;
+          if (ctx.budget.left-- <= 0) { done = false; break; }
           const r = run(i + 1, { ...env, [name]: expand(v, env) }, { cwd: state.cwd, branch: new Map(state.branch) });
           if (r) return r;
         }
+        if (done) return null;
         continue;
       }
       const r = classifySegment(segs[i], segs[i - 1] ?? null, { ...ctx, state }, env, depth);
@@ -480,7 +518,7 @@ function classifySegment(seg, prev, ctx, env, depth) {
     if (i >= w.length) { Object.assign(env, segEnv); return null; } // bare assignment persists
     const p = base(w[i]);
     if (WRAP_SKIP.has(p)) { i++; continue; }
-    if (p === 'sudo' || p === 'doas') { i++; while (isFlag(w[i] ?? '')) i += /^(-[A-Za-z]*[ugpCDhRrTtU]|--(user|group|prompt|close-from|chdir|host|chroot|role|type|command-timeout|other-user))$/.test(w[i]) ? 2 : 1; continue; }
+    if (p === 'sudo' || p === 'doas') { i++; while (isFlag(w[i] ?? '')) i += /^(-[^\WugpCDhRrTtU]*[ugpCDhRrTtU]|--(user|group|prompt|close-from|chdir|host|chroot|role|type|command-timeout|other-user))$/.test(w[i]) ? 2 : 1; continue; }
     if (p === 'env') { i++; while (i < w.length && (isFlag(w[i]) || ASSIGN.test(w[i]))) { if (ASSIGN.test(w[i])) { const [k, ...v] = w[i].split('='); segEnv[k] = v.join('='); i++; } else i += w[i] === '-u' ? 2 : 1; } continue; }
     if (p === 'command') { if (['-v', '-V'].includes(w[i + 1])) return null; i++; while (isFlag(w[i] ?? '')) i++; continue; }
     if (p === 'nohup') { i++; continue; }

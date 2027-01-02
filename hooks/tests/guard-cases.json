@@ -1739,5 +1739,195 @@
   {
     "command": "git push -f origin HEAD",
     "expected": "ask"
+  },
+  {
+    "command": "DIRS=\"$HOME/Documents $HOME/Pictures\"; for d in $DIRS; do rm -rf \"$d\"; done",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "DIRS=\"$HOME/Documents $HOME/Pictures\"; rm -rf $DIRS",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "DIRS=(~/Documents ~/Pictures); for d in \"${DIRS[@]}\"; do rm -rf \"$d\"; done",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "DIRS=(~/.cache/a/b \"$HOME/Pictures\"); rm -rf \"${DIRS[@]}\"",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -rf ~/Documents>/dev/null",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -rf ~/Documents 2>/dev/null",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "DIRS=(~/.cache/a/b ~/.cache/a/c); for d in \"${DIRS[@]}\"; do rm -rf \"$d\"; done",
+    "expected": "allow",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -rf dist > /dev/null",
+    "expected": "allow",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -rf dist 2> /dev/null",
+    "expected": "allow",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -rf dist &> /dev/null",
+    "expected": "allow",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -rf dist >/dev/null 2>&1",
+    "expected": "allow",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "for d in a b; do rm -rf \"$d\"/*; done",
+    "expected": "allow",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "for d in a b; do rm -rf \"$d/\"; done",
+    "expected": "allow",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -rf \"$(git rev-parse --show-toplevel)/dist\"",
+    "expected": "allow",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "sudo -uroot rm -rf /etc",
+    "expected": "ask"
+  },
+  {
+    "command": "sudo -uroot rm -rf /var/lib/x",
+    "expected": "ask"
+  },
+  {
+    "command": "redis-cli -u \"$REDIS_URL\" FLUSHALL",
+    "expected": "ask"
+  },
+  {
+    "command": "redis-cli --tls -u \"$REDIS_URL\" flushall",
+    "expected": "ask"
+  },
+  {
+    "command": "psql -P pager=off \"$DATABASE_URL\" -c \"DROP TABLE x\"",
+    "expected": "ask"
+  },
+  {
+    "command": "psql --pset pager=off \"$DATABASE_URL\" -c \"DROP TABLE x\"",
+    "expected": "ask"
+  },
+  {
+    "command": "psql --set ON_ERROR_STOP=1 \"$DATABASE_URL\" -c \"DROP TABLE x\"",
+    "expected": "ask"
+  },
+  {
+    "command": "psql -t -A -F , \"$DATABASE_URL\" -c \"DROP TABLE x\"",
+    "expected": "ask"
+  },
+  {
+    "command": "psql \"postgresql:///x?host=prod.example.com\" -c \"DROP TABLE x\"",
+    "expected": "ask"
+  },
+  {
+    "command": "psql -h prod.example.com <<< \"DROP TABLE x\"",
+    "expected": "ask"
+  },
+  {
+    "command": "git checkout package-lock.json && git push --force",
+    "expected": "ask"
+  },
+  {
+    "command": "git checkout . && git push -f",
+    "expected": "ask"
+  },
+  {
+    "command": "git checkout -- a.js && git push --force",
+    "expected": "ask"
+  },
+  {
+    "command": "git checkout main -- a.js && git push --force",
+    "expected": "ask"
+  },
+  {
+    "command": "git checkout feature -- a.js && git push --force",
+    "expected": "ask"
+  },
+  {
+    "command": "git checkout -b feat && git checkout main && git push --force-with-lease",
+    "expected": "ask"
+  },
+  {
+    "command": "psql -U \"$DB_USER\" -c \"DROP TABLE x\"",
+    "expected": "allow"
+  },
+  {
+    "command": "psql postgres://u:p@postgres:5432/x -c \"DROP TABLE x\"",
+    "expected": "allow"
+  },
+  {
+    "command": "cd \"$(git rev-parse --show-toplevel)\" && git checkout -b f && git push --force-with-lease",
+    "expected": "allow"
+  },
+  {
+    "command": "cd \"$WT\" && git push --force-with-lease",
+    "expected": "allow"
+  },
+  {
+    "command": "git push --force-with-lease origin \"$BRANCH\"",
+    "expected": "allow"
+  },
+  {
+    "command": "git worktree add ../w -b feat && cd ../w && git push --force-with-lease -u origin HEAD",
+    "expected": "allow"
+  },
+  {
+    "command": "git checkout -q -b feat origin/main && git push --force-with-lease",
+    "expected": "allow"
   }
 ]
