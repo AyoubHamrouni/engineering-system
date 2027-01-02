@@ -29,7 +29,7 @@ Each principle comes with the reason it is here.
 | Owner | Sets goals; decides what is hard to reverse | the rules page |
 | Intent author | States the need in their own words | `intent.md` |
 | Spec approver | Approves a spec that needs a yes (a one-way door or another ask-first decision) | `approved_by` in the spec's front matter |
-| Code owner | Merges; no agent merges | CODEOWNERS and branch protection |
+| Code owner | Merges what the rules page does not let an agent merge | CODEOWNERS and branch protection |
 | Release approver | Approves production deploys | the PR, and the deploy note |
 
 When working solo, the owner holds every role. Roles are named in artifacts, so adding a teammate needs no redesign.
@@ -47,7 +47,7 @@ Seven stages: Plan, Design, Build, Verify, Review, Ship, Maintain closes the loo
 | 6 | Run work in parallel | Build | `coordinate-agents` | worktrees, branches | one writer per file set |
 | 7 | Prove it | Verify | `verify-work`, `debug-root-cause` | ticked criteria with evidence | `completion-check` |
 | 8 | Review | Review | `review-change`, `reviewer` agent, `REVIEW.md`, agent-review job | findings | Must-fix resolved |
-| 9 | Ship the change | Ship | `ship-release` | PR with evidence and rollback | Human merge (branch protection) |
+| 9 | Ship the change | Ship | `ship-release` | PR with evidence and rollback | Required checks (branch protection); the agent merges its own PR when the rules page's conditions hold |
 | 10 | Deploy and watch | Ship | `deploy-release` | deploy note in the PR, watch window | Production deploy is ask-first; the agent holds no production credentials |
 | 11 | Triage a signal | Maintain | `triage-incident`, agent-triage job | `docs/incidents/<id>.md`, then a fix PR or a new intent, plus a regression test or eval | Production rollback is ask-first |
 | 12 | Set up a repo | Setup | `setup-repo` | AGENTS.md, verify skill, `REVIEW.md`, project hooks, CI, policy skills | none |
@@ -78,7 +78,7 @@ Seven stages: Plan, Design, Build, Verify, Review, Ship, Maintain closes the loo
 
 ### Play 5. Build in slices
 - **Trigger:** the build step of any change.
-- **Backing:** `guard-command` (risky commands), `guard-mcp` (merges, deploys, purchases, messages and secrets through MCP) and `guard-edit` (protected paths, secrets in content), plus the repo's own tests and lint.
+- **Backing:** `guard-command` (risky commands), `guard-mcp` (deploys, purchases, messages and secrets through MCP) and `guard-edit` (protected paths, secrets in content), plus the repo's own tests and lint.
 - **Measure:** first-pass CI rate (speed), paired with rework after review (quality).
 
 ### Play 6. Run work in parallel
@@ -93,12 +93,12 @@ Seven stages: Plan, Design, Build, Verify, Review, Ship, Maintain closes the loo
 
 ### Play 8. Review
 - **Trigger:** Deep, security-sensitive or one-way-door work, and every PR through the agent-review job.
-- **Backing:** `REVIEW.md` in the repo; the CI agent-review job posts comments only; a human merges.
+- **Backing:** `REVIEW.md` in the repo; the CI agent-review job posts comments only and never merges.
 - **Measure:** time to first review (speed), paired with defects that escaped review (quality).
 
 ### Play 9. Ship the change
 - **Trigger:** work ready to leave the working tree.
-- **Backing:** CI and branch protection; no agent merges.
+- **Backing:** CI and branch protection; an agent merges only its own PR, under the rules page's conditions.
 - **Measure:** PR cycle time (speed), paired with reverts (quality).
 
 ### Play 10. Deploy and watch
@@ -146,7 +146,7 @@ The chain: intent, spec and plan, commits, PR, deploy note, incident record, and
 Front matter, formats and the reasoning are in `docs/decisions/001-artifact-home.md` and `docs/decisions/002-incident-records.md`. The `write-spec` template owns the front matter. Paths with `<...>` are created in product repos.
 
 ## 7. Controls
-**Authority** (full list in `core/AGENTS.md`): act on anything local and reversible; act, then report for feature branches, PRs, dependencies and CI config; ask first for merging, deploying, destructive operations on non-local data, secrets and permissions, spending, messaging people, product choices, decisions a project reserves for its owner, and one-way doors. Work that can be undone does not wait, whatever its tier. When an ask-first step blocks the work, the agent finishes everything before it and ends with a decision brief.
+**Authority** (full list in `core/AGENTS.md`): act on anything local and reversible; act, then report for feature branches, PRs, dependencies, CI config, and merging its own PR when the required checks and review are clean and a revert undoes it; ask first for other merges, deploying, destructive operations on non-local data, secrets and permissions, spending, messaging people, product choices, decisions a project reserves for its owner, and one-way doors. Work that can be undone does not wait, whatever its tier. When an ask-first step blocks the work, the agent finishes everything before it and ends with a decision brief. One yes covers a job to its end.
 
 **Controls, from advisory to capability:**
 
@@ -154,7 +154,8 @@ Front matter, formats and the reasoning are in `docs/decisions/001-artifact-home
 |---|---|---|
 | Rules page and skills | advisory | `core/AGENTS.md`, `skills/` |
 | Hint hook | advisory, makes the right skill load | `skill-hint` (OpenCode V2 plugin only, via `adapters/opencode/plugins/skill-hint.ts`; retired on Claude Code in 1.3.0, where agents followed about 4% of its hints) |
-| Command guard | deterministic, string-level | `guard-command` (Claude Code; Codex variant unverified) |
+| Command guard | deterministic, string-level | `guard-command`: only what cannot be undone and no other gate catches, whatever mode the agent runs in (Claude Code; Codex variant unverified) |
+| Branch protection | deterministic, on the remote | the merge gate for every agent and harness: required checks, no force push, admins included |
 | MCP guard | deterministic, listed tools only | `guard-mcp` (Claude Code) |
 | Edit guard | deterministic | `guard-edit`: asks before edits to `.agent-protected-paths` of the repo that holds the file, denies content with high-confidence secrets |
 | Completion check | deterministic | `completion-check`: a check that passed after the last edit, ticked spec criteria, no new check suppressions |

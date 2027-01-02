@@ -13,7 +13,7 @@ Copy from the installed system's templates folder, `"$(dirname "$(readlink -f ~/
 
 ## Owner actions (list them in the PR, do not do them)
 1. Add the `ANTHROPIC_API_KEY` repo secret, then set the repository variables `AGENT_REVIEW` and `AGENT_TRIAGE` to `on`.
-2. Enable branch protection on the default branch, requiring one code-owner review and the CI checks.
+2. Enable branch protection on the default branch, admins included, requiring the CI checks, with force pushes and deletion refused. This is the merge gate for every agent. Add a required code-owner review when a second person works in the repo; for an owner working alone it stops every merge.
 3. Add a CODEOWNERS file.
 
 Done when the workflow files parse, CI is green on the PR, and the three owner actions are in the PR body.

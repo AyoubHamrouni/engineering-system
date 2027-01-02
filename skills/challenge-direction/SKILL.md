@@ -27,7 +27,7 @@ Prevents:
 6. Turn every verdict into changes at each level it reaches: product and roadmap, decision records, specs and plans, glossary and status, code comments and names. Rewrite the record that owns each concern in place so it reads as the current decision; git keeps the earlier text. Add a record or spec only for a concern none owns, and keep the set numbered in reading or build order. Leave no new brief, review or strategy file in the repo; scratch goes in `.agent-work/<slug>/`.
 7. Sweep for stale references (old numbers, removed names, contradicted claims) across docs and code, and run the repo's documentation checks.
 8. Get an independent review of the diff against the verdicts (`review-change`) and fix every blocker.
-9. Ship it on a branch as a pull request (`ship-release`). Merging it, and building the new direction, are on the ask-first list.
+9. Ship it on a branch as a pull request (`ship-release`). Merging it and building the new direction each need the owner's yes: a product direction is theirs to choose.
 
 ## Rules
 - Repo docs are claims to check; code, measured runs and primary sources are evidence.

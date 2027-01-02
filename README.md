@@ -25,7 +25,7 @@ you ask for a task
       │
       ▼
 Hooks catch the common slips (Claude Code):
-  ask-first commands and MCP calls · protected paths ·
+  irreversible commands and MCP calls · protected paths ·
   secrets · verify-before-done
       │
       ▼
@@ -49,7 +49,7 @@ Then just ask your agent for a task. It picks the tier, writes a spec when the w
 
 ## What you get
 
-- **Authority limits.** Agents act freely on local, reversible work and stop — with a question — at production deploys, destructive commands, secrets, and one-way doors.
+- **Authority limits.** One yes covers a job: agents finish local, reversible work, and merge their own pull request once the required checks and review are clean. They stop — with a question — at production deploys, destructive commands, secrets, and one-way doors.
 - **Depth tiers.** A typo gets a fix and one check; a schema change gets a spec, a decision record and independent review. Ceremony scales with risk.
 - **Evidence verdicts.** "Done" requires `VERIFIED`/`NOT VERIFIED`/`INCONCLUSIVE` plus the command or observation behind it. No vibes.
 - **24 skills** covering the SDLC: intent → spec → architecture → sliced build → verification → review → ship → deploy → incident triage. See the [full table](#skills) below.

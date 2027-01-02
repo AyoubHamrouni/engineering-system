@@ -21,23 +21,23 @@
   },
   {
     "command": "git push origin main",
-    "expected": "ask"
+    "expected": "allow"
   },
   {
     "command": "git push origin HEAD:main",
-    "expected": "ask"
+    "expected": "allow"
   },
   {
     "command": "git push",
-    "expected": "ask"
+    "expected": "allow"
   },
   {
     "command": "git push --force origin feature/x",
-    "expected": "ask"
+    "expected": "allow"
   },
   {
     "command": "git push -f",
-    "expected": "ask",
+    "expected": "allow",
     "setup": "git checkout -q -b feature"
   },
   {
@@ -60,7 +60,7 @@
   },
   {
     "command": "git reset --hard",
-    "expected": "ask",
+    "expected": "allow",
     "setup": "echo x > dirty.txt"
   },
   {
@@ -69,7 +69,7 @@
   },
   {
     "command": "git reset --hard HEAD~1",
-    "expected": "ask",
+    "expected": "allow",
     "setup": "echo x > dirty.txt"
   },
   {
@@ -79,7 +79,7 @@
   },
   {
     "command": "git clean -fd",
-    "expected": "ask",
+    "expected": "allow",
     "setup": "echo x > dirty.txt"
   },
   {
@@ -93,12 +93,12 @@
   },
   {
     "command": "git checkout -- .",
-    "expected": "ask",
+    "expected": "allow",
     "setup": "echo x >> f.txt; git add f.txt; git commit -qm f; echo y >> f.txt"
   },
   {
     "command": "git checkout .",
-    "expected": "ask",
+    "expected": "allow",
     "setup": "echo x > dirty.txt"
   },
   {
@@ -112,7 +112,7 @@
   },
   {
     "command": "git restore .",
-    "expected": "ask",
+    "expected": "allow",
     "setup": "echo x > dirty.txt"
   },
   {
@@ -122,25 +122,25 @@
   },
   {
     "command": "git stash drop",
-    "expected": "ask",
+    "expected": "allow",
     "setup": "echo x > dirty.txt"
   },
   {
     "command": "git stash clear",
-    "expected": "ask",
+    "expected": "allow",
     "setup": "echo x > dirty.txt"
   },
   {
     "command": "git stash drop",
-    "expected": "ask"
+    "expected": "allow"
   },
   {
     "command": "git stash clear",
-    "expected": "ask"
+    "expected": "allow"
   },
   {
     "command": "git worktree remove --force .wt-dirty",
-    "expected": "ask",
+    "expected": "allow",
     "setup": "git worktree add -q .wt-dirty -b dirty-wt && echo x > .wt-dirty/dirty.txt"
   },
   {
@@ -150,7 +150,7 @@
   },
   {
     "command": "git worktree remove --force ./missing-worktree",
-    "expected": "ask"
+    "expected": "allow"
   },
   {
     "command": "git worktree remove .wt-dirty",
@@ -164,7 +164,7 @@
   },
   {
     "command": "git branch -D unmerged",
-    "expected": "ask",
+    "expected": "allow",
     "setup": "git checkout -q -b unmerged; echo a > a; git add a; git commit -qm a; git checkout -q main"
   },
   {
@@ -200,11 +200,11 @@
   },
   {
     "command": "gh pr merge 12 --squash",
-    "expected": "ask"
+    "expected": "allow"
   },
   {
     "command": "gh release create v1.0.0",
-    "expected": "ask"
+    "expected": "allow"
   },
   {
     "command": "gh repo delete foo/bar --yes",
@@ -481,15 +481,15 @@
   },
   {
     "command": "psql -c \"DROP TABLE users\"",
-    "expected": "ask"
+    "expected": "allow"
   },
   {
     "command": "mysql -e \"truncate table t\"",
-    "expected": "ask"
+    "expected": "allow"
   },
   {
     "command": "psql -c \"DELETE FROM users\"",
-    "expected": "ask"
+    "expected": "allow"
   },
   {
     "command": "psql -c \"DELETE FROM users WHERE id=1\"",
@@ -501,15 +501,15 @@
   },
   {
     "command": "redis-cli FLUSHALL",
-    "expected": "ask"
+    "expected": "allow"
   },
   {
     "command": "mongosh --eval \"db.dropDatabase()\"",
-    "expected": "ask"
+    "expected": "allow"
   },
   {
     "command": "psql <<EOF\nDROP DATABASE prod;\nEOF",
-    "expected": "ask"
+    "expected": "allow"
   },
   {
     "command": "psql <<EOF\nselect * from t;\nEOF",
@@ -517,7 +517,7 @@
   },
   {
     "command": "echo \"DROP TABLE x\" | psql",
-    "expected": "ask"
+    "expected": "allow"
   },
   {
     "command": "grep -r \"DROP TABLE\" .",
@@ -632,7 +632,7 @@
   },
   {
     "command": "rm -r /etc/x",
-    "expected": "allow"
+    "expected": "ask"
   },
   {
     "command": "rm /etc/hosts",
@@ -656,7 +656,7 @@
   },
   {
     "command": "sudo apt install x",
-    "expected": "ask"
+    "expected": "allow"
   },
   {
     "command": "echo sudo",
@@ -668,7 +668,7 @@
   },
   {
     "command": "sh -c \"git push origin main\"",
-    "expected": "ask"
+    "expected": "allow"
   },
   {
     "command": "zsh -c \"bash -c 'terraform destroy'\"",
@@ -712,7 +712,7 @@
   },
   {
     "command": "cd sub && git push origin main",
-    "expected": "ask"
+    "expected": "allow"
   },
   {
     "command": "true || docker push x",
@@ -776,15 +776,15 @@
   },
   {
     "command": "git push origin +feature/x",
-    "expected": "ask"
+    "expected": "allow"
   },
   {
     "command": "git push -uf origin feature/x",
-    "expected": "ask"
+    "expected": "allow"
   },
   {
     "command": "git push --force --force-with-lease origin feature/x",
-    "expected": "ask"
+    "expected": "allow"
   },
   {
     "command": "git push --force-with-lease origin main",
@@ -792,39 +792,39 @@
   },
   {
     "command": "git push --force-with-lease origin +feature/x",
-    "expected": "ask"
+    "expected": "allow"
   },
   {
     "command": "gh api -X PUT repos/o/r/pulls/3/merge",
-    "expected": "ask"
+    "expected": "allow"
   },
   {
     "command": "gh api --method PUT /repos/o/r/pulls/3/merge -f merge_method=squash",
-    "expected": "ask"
+    "expected": "allow"
   },
   {
     "command": "gh api -H \"Accept: application/vnd.github+json\" -XPUT repos/o/r/pulls/3/merge",
-    "expected": "ask"
+    "expected": "allow"
   },
   {
     "command": "gh api repos/o/r/merges -f base=main -f head=x",
-    "expected": "ask"
+    "expected": "allow"
   },
   {
     "command": "gh api -X POST https://api.github.com/repos/o/r/merges -f base=main",
-    "expected": "ask"
+    "expected": "allow"
   },
   {
     "command": "gh api graphql -f query='mutation { mergePullRequest(input: {pullRequestId: \"x\"}) { clientMutationId } }'",
-    "expected": "ask"
+    "expected": "allow"
   },
   {
     "command": "gh api graphql -f query='mutation { enablePullRequestAutoMerge(input: {pullRequestId: \"x\"}) { clientMutationId } }'",
-    "expected": "ask"
+    "expected": "allow"
   },
   {
     "command": "gh api graphql --input - <<'E'\n{\"query\":\"mutation { mergeBranch(input:{}) { clientMutationId } }\"}\nE",
-    "expected": "ask"
+    "expected": "allow"
   },
   {
     "command": "gh api -H \"Accept: application/vnd.github+json\" -X PUT repos/o/r/actions/secrets/X",
@@ -864,27 +864,27 @@
   },
   {
     "command": "Q='mutation{mergePullRequest(input:{}){clientMutationId}}'; gh api graphql -f query=\"$Q\"",
-    "expected": "ask"
+    "expected": "allow"
   },
   {
     "command": "echo '{\"query\":\"mutation{mergePullRequest(input:{}){clientMutationId}}\"}' | gh api graphql --input -",
-    "expected": "ask"
+    "expected": "allow"
   },
   {
     "command": "gh api -iX PUT repos/o/r/pulls/3/merge",
-    "expected": "ask"
+    "expected": "allow"
   },
   {
     "command": "gh api -iXPUT repos/o/r/pulls/3/merge",
-    "expected": "ask"
+    "expected": "allow"
   },
   {
     "command": "gh api -X PUT \"repos/o/r/pulls/3/merge?x=1\"",
-    "expected": "ask"
+    "expected": "allow"
   },
   {
     "command": "P=repos/o/r/pulls/3/merge; gh api -X PUT ${P}",
-    "expected": "ask"
+    "expected": "allow"
   },
   {
     "command": "git push --force-with-lease --all origin",
@@ -908,18 +908,1082 @@
   },
   {
     "command": "cat <<'EOF' | gh api graphql --input -\n{\"query\":\"mutation{mergePullRequest(input:{}){clientMutationId}}\"}\nEOF",
-    "expected": "ask"
+    "expected": "allow"
   },
   {
     "command": "gh api graphql -f query=\"$(cat <<'EOF'\nmutation{ mergePullRequest(input:{}){clientMutationId} }\nEOF\n)\"",
-    "expected": "ask"
+    "expected": "allow"
   },
   {
     "command": "Q=$(cat <<'EOF'\nmutation{ mergePullRequest(input:{}){clientMutationId} }\nEOF\n)\ngh api graphql -f query=\"$Q\"",
-    "expected": "ask"
+    "expected": "allow"
   },
   {
     "command": "jq -n '{\"query\":\"mutation{mergePullRequest(input:{}){clientMutationId}}\"}' | gh api graphql --input -",
+    "expected": "allow"
+  },
+  {
+    "command": "gh pr merge 3 --squash; gh repo delete o/r --yes",
     "expected": "ask"
+  },
+  {
+    "command": "git reset --hard && git push --force origin main",
+    "expected": "ask"
+  },
+  {
+    "command": "sudo rm -rf /",
+    "expected": "ask"
+  },
+  {
+    "command": "sudo -u root rm -rf /etc",
+    "expected": "ask"
+  },
+  {
+    "command": "sudo -n -- rm -rf /",
+    "expected": "ask"
+  },
+  {
+    "command": "gh pr merge 3 && npm publish",
+    "expected": "ask"
+  },
+  {
+    "command": "git push origin main feature +main",
+    "expected": "ask"
+  },
+  {
+    "command": "gh api -X DELETE repos/o/r",
+    "expected": "ask"
+  },
+  {
+    "command": "gh api --method DELETE /repos/o/r",
+    "expected": "ask"
+  },
+  {
+    "command": "gh api -X PATCH repos/o/r -f visibility=public",
+    "expected": "ask"
+  },
+  {
+    "command": "gh api -X PUT repos/o/r/rulesets/5",
+    "expected": "ask"
+  },
+  {
+    "command": "psql \"postgres://u:p@db.example.com/app\" -c \"DROP TABLE users\"",
+    "expected": "ask"
+  },
+  {
+    "command": "psql -h db.example.com -c \"TRUNCATE t\"",
+    "expected": "ask"
+  },
+  {
+    "command": "psql --host=db.example.com -c \"TRUNCATE t\"",
+    "expected": "ask"
+  },
+  {
+    "command": "PGHOST=db.example.com psql -c \"DROP TABLE users\"",
+    "expected": "ask"
+  },
+  {
+    "command": "psql \"$DATABASE_URL\" -c \"DROP TABLE users\"",
+    "expected": "ask"
+  },
+  {
+    "command": "redis-cli -h cache.example.com FLUSHALL",
+    "expected": "ask"
+  },
+  {
+    "command": "mysql -hdb.example.com -e \"drop database x\"",
+    "expected": "ask"
+  },
+  {
+    "command": "echo \"DROP TABLE x\" | psql postgres://db.example.com/x",
+    "expected": "ask"
+  },
+  {
+    "command": "gh repo delete o/r 'unbalanced",
+    "expected": "ask"
+  },
+  {
+    "command": "rm -rf / 'unbalanced",
+    "expected": "ask"
+  },
+  {
+    "command": "gh repo edit o/r --visibility public",
+    "expected": "ask"
+  },
+  {
+    "command": "gh repo archive o/r",
+    "expected": "ask"
+  },
+  {
+    "command": "rm -rf ~/Documents",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -rf ~/.ssh ~/.cache/x/y",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -rf ../x/y /",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -rf ~/*",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -rf /srv",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -rf $X/*",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -rf ${X}/",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -rf \"$X/\"",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "D=/etc; rm -rf $D",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -rf /srv/u/../u",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -Rf /srv/other/x/y",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -rf $HOME/Downloads/",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -rf -- /",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -rf ~/Documents/*",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -rf ~/.cache/es/tmp",
+    "expected": "allow",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -rf $HOME/.cache/es-tmp",
+    "expected": "allow",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -rf ~/skills/.agent-work/p3",
+    "expected": "allow",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "D=/srv/u/.cache/a; rm -rf $D",
+    "expected": "allow",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -rf $d",
+    "expected": "allow",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -rf \"$W/clone\"",
+    "expected": "allow",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -rf ${D0:?}/A1",
+    "expected": "allow",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "sudo systemctl restart x",
+    "expected": "allow"
+  },
+  {
+    "command": "psql -h localhost -c \"DROP TABLE x\"",
+    "expected": "allow"
+  },
+  {
+    "command": "psql postgres://u@127.0.0.1:5432/x -c \"TRUNCATE t\"",
+    "expected": "allow"
+  },
+  {
+    "command": "gh pr merge 3 --squash 'unbalanced",
+    "expected": "allow"
+  },
+  {
+    "command": "gh api -X PATCH repos/o/r/pulls/3 -f state=closed",
+    "expected": "allow"
+  },
+  {
+    "command": "gh api repos/o/r",
+    "expected": "allow"
+  },
+  {
+    "command": "git push origin --delete main",
+    "expected": "ask"
+  },
+  {
+    "command": "git push origin :main",
+    "expected": "ask"
+  },
+  {
+    "command": "git push -d origin refs/heads/master",
+    "expected": "ask"
+  },
+  {
+    "command": "git push origin --delete feature/x",
+    "expected": "allow"
+  },
+  {
+    "command": "git push origin :feature/x",
+    "expected": "allow"
+  },
+  {
+    "command": "D=$HOME; rm -rf \"$D\"",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "D=~; rm -rf \"$D\"",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "D=\"$HOME/Documents\"; rm -rf \"$D\"",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "D=~/Documents; rm -rf $D",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "export D=$HOME/Documents; rm -rf $D",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "B=\"$HOME\"; rm -rf \"$B/Documents\"",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "for d in ~/Documents ~/Pictures; do rm -rf \"$d\"; done",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "for d in ~/.cache/a/b ~/Pictures; do rm -rf \"$d\"; done",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "for d in ~/*; do rm -rf \"$d\"; done",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "for a in 1 2; do for d in ~/.cache/a/b /etc; do rm -rf \"$d\"; done; done",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -rf \"$HOME/$NAME\"",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -rf ~/$d",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -rf /$d",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -rf /var/$d",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -rf ${D:-~/Documents}",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "cd ~ && rm -rf *",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "cd ~ && rm -rf Documents",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "cd ~; rm -rf .cache",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "cd / && rm -rf *",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "cd /etc && sudo rm -rf nginx",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "cd ~/Documents && rm -rf *",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "bash -c 'D=$HOME/Documents; rm -rf \"$D\"'",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "D=/etc bash -c 'rm -rf \"$D\"'",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -r ~/Documents",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "git commit -m $'it\\'s done'; rm -rf ~/Documents",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "git checkout main && git reset --hard HEAD~1 && git push --force",
+    "expected": "ask"
+  },
+  {
+    "command": "git switch main && git push -f",
+    "expected": "ask"
+  },
+  {
+    "command": "B=main; git push --force origin \"$B\"",
+    "expected": "ask"
+  },
+  {
+    "command": "git push --force origin \"$B\"",
+    "expected": "ask"
+  },
+  {
+    "command": "cd /nonexistent-dir && git push --force",
+    "expected": "ask"
+  },
+  {
+    "command": "R=/nonexistent-dir; git -C \"$R\" push --force",
+    "expected": "ask"
+  },
+  {
+    "command": "sudo dd if=a.iso of=/dev/sda bs=4M",
+    "expected": "ask"
+  },
+  {
+    "command": "sudo mkfs.ext4 /dev/sda1",
+    "expected": "ask"
+  },
+  {
+    "command": "sudo wipefs -a /dev/sda",
+    "expected": "ask"
+  },
+  {
+    "command": "sudo rm -r /var/lib/mysql",
+    "expected": "ask"
+  },
+  {
+    "command": "sudo rm -r /etc",
+    "expected": "ask"
+  },
+  {
+    "command": "sudo find /var/lib -delete",
+    "expected": "ask"
+  },
+  {
+    "command": "find /etc -type f -delete",
+    "expected": "ask"
+  },
+  {
+    "command": "sudo -nu root rm -rf /etc/nginx",
+    "expected": "ask"
+  },
+  {
+    "command": "sudo -Hu root rm -rf /opt/x",
+    "expected": "ask"
+  },
+  {
+    "command": "sudo --user root rm -rf /opt/x",
+    "expected": "ask"
+  },
+  {
+    "command": "sudo --chdir /x rm -rf /opt/x",
+    "expected": "ask"
+  },
+  {
+    "command": "sudo -iu postgres psql -h prod -c \"DROP TABLE x\"",
+    "expected": "ask"
+  },
+  {
+    "command": "psql --dbname=\"$DATABASE_URL\" -c \"DROP TABLE x\"",
+    "expected": "ask"
+  },
+  {
+    "command": "psql \"host=prod.example.com dbname=x\" -c \"DROP TABLE x\"",
+    "expected": "ask"
+  },
+  {
+    "command": "psql -d \"host=prod.example.com dbname=x\" -c \"DROP TABLE x\"",
+    "expected": "ask"
+  },
+  {
+    "command": "psql $(heroku config:get DATABASE_URL) -c \"DROP TABLE x\"",
+    "expected": "ask"
+  },
+  {
+    "command": "psql \"$(cat .url)\" -c \"DROP TABLE x\"",
+    "expected": "ask"
+  },
+  {
+    "command": "PGSERVICE=prod psql -c \"DROP TABLE x\"",
+    "expected": "ask"
+  },
+  {
+    "command": "psql service=prod -c \"DROP TABLE x\"",
+    "expected": "ask"
+  },
+  {
+    "command": "U=postgres://db.example.com/x; psql \"$U\" -c \"DROP TABLE x\"",
+    "expected": "ask"
+  },
+  {
+    "command": "psql \"postgres://$HOST_X/app\" -c \"DROP TABLE x\"",
+    "expected": "ask"
+  },
+  {
+    "command": "mongosh prod.example.com/x --eval \"db.dropDatabase()\"",
+    "expected": "ask"
+  },
+  {
+    "command": "cqlsh prod.example.com -e \"TRUNCATE x\"",
+    "expected": "ask"
+  },
+  {
+    "command": "git commit -m $'it\\'s done' && git push origin --delete main",
+    "expected": "ask"
+  },
+  {
+    "command": "git commit -m $'it\\'s done' && gh api -X DELETE repos/o/r",
+    "expected": "ask"
+  },
+  {
+    "command": "git commit -m $'it\\'s done'; sudo rm -rf /etc/nginx",
+    "expected": "ask"
+  },
+  {
+    "command": "n=$(grep -c \"(\" f); git push origin --delete main",
+    "expected": "ask"
+  },
+  {
+    "command": "echo 'unbalanced; git push origin --delete main",
+    "expected": "ask"
+  },
+  {
+    "command": "gh pr merge 3 --squash --admin",
+    "expected": "ask"
+  },
+  {
+    "command": "gh api repos/o/r/rulesets --input x.json",
+    "expected": "ask"
+  },
+  {
+    "command": "gh api repos/o/r/rulesets -f name=x",
+    "expected": "ask"
+  },
+  {
+    "command": "gh api -X PATCH repos/o/r/git/refs/heads/main -f sha=abc -F force=true",
+    "expected": "ask"
+  },
+  {
+    "command": "gh api -X DELETE repos/o/r/git/refs/heads/main",
+    "expected": "ask"
+  },
+  {
+    "command": "gh api -X PUT repos/o/r/environments/production/secrets/X",
+    "expected": "ask"
+  },
+  {
+    "command": "gh api repos/o/r -X PATCH --input x.json",
+    "expected": "ask"
+  },
+  {
+    "command": "gh repo sync o/r --force --branch main",
+    "expected": "ask"
+  },
+  {
+    "command": "bun publish",
+    "expected": "ask"
+  },
+  {
+    "command": "wrangler deploy",
+    "expected": "ask"
+  },
+  {
+    "command": "D=~/.cache/a/b; rm -rf \"$D\"",
+    "expected": "allow",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "for d in ~/.cache/a/b ~/.cache/a/c; do rm -rf \"$d\"; done",
+    "expected": "allow",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "while read d; do rm -rf \"$d\"; done < list",
+    "expected": "allow",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -rf ~/.cache/$d",
+    "expected": "allow",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -rf \"$W/$d\"",
+    "expected": "allow",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "cd ~/skills/x && rm -rf dist",
+    "expected": "allow",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "cd \"$W\" && rm -rf *",
+    "expected": "allow",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "T=$(mktemp -d); rm -rf \"$T\"/*",
+    "expected": "allow",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "T=$(mktemp -d ~/.cache/x.XXX); rm -rf \"$T\"",
+    "expected": "allow",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -rf ${X:?}/*",
+    "expected": "allow",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -r ~/.cache/a/b",
+    "expected": "allow",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "n=$(grep -c \"deploy(\" src/a.ts); echo $n",
+    "expected": "allow"
+  },
+  {
+    "command": "x=$(grep -n \"apply(\" src/*.ts | head)",
+    "expected": "allow"
+  },
+  {
+    "command": "git commit -m $'don\\'t deploy twice'",
+    "expected": "allow"
+  },
+  {
+    "command": "psql -h postgres -c \"DROP TABLE x\"",
+    "expected": "allow"
+  },
+  {
+    "command": "psql postgres:///x -c \"DROP TABLE x\"",
+    "expected": "allow"
+  },
+  {
+    "command": "psql -h localhost -d \"$DB\" -c \"DROP TABLE x\"",
+    "expected": "allow"
+  },
+  {
+    "command": "mysql -u root -p\"$PW\" \"$DB\" -e \"DROP TABLE x\"",
+    "expected": "allow"
+  },
+  {
+    "command": "mongosh test --eval \"db.dropDatabase()\"",
+    "expected": "allow"
+  },
+  {
+    "command": "aws iam list-roles",
+    "expected": "allow"
+  },
+  {
+    "command": "aws iam get-user",
+    "expected": "allow"
+  },
+  {
+    "command": "gcloud iam roles list",
+    "expected": "allow"
+  },
+  {
+    "command": "gcloud iam service-accounts list",
+    "expected": "allow"
+  },
+  {
+    "command": "git push --force-with-lease origin product-page",
+    "expected": "allow"
+  },
+  {
+    "command": "git push --force-with-lease origin release-notes",
+    "expected": "allow"
+  },
+  {
+    "command": "gh api repos/o/r/rulesets",
+    "expected": "allow"
+  },
+  {
+    "command": "gh api -X PATCH repos/o/r/git/refs/heads/feature/x -f sha=abc -F force=true",
+    "expected": "allow"
+  },
+  {
+    "command": "dd if=/dev/zero of=disk.img bs=1M count=1",
+    "expected": "allow"
+  },
+  {
+    "command": "mkfs.ext4 disk.img",
+    "expected": "allow"
+  },
+  {
+    "command": "find . -name \"*.tmp\" -delete",
+    "expected": "allow"
+  },
+  {
+    "command": "find /var/log/x -name \"*.gz\" -mtime +30 -delete",
+    "expected": "allow"
+  },
+  {
+    "command": "sudo -u postgres psql -c \"DROP TABLE x\"",
+    "expected": "allow"
+  },
+  {
+    "command": "git checkout -b feature && git push --force",
+    "expected": "allow",
+    "setup": "git checkout -q -b topic"
+  },
+  {
+    "command": "git push --force-with-lease origin \"$(git branch --show-current)\"",
+    "expected": "allow",
+    "setup": "git checkout -q -b topic"
+  },
+  {
+    "command": "B=$(git branch --show-current); git push -f origin \"$B\"",
+    "expected": "allow",
+    "setup": "git checkout -q -b topic"
+  },
+  {
+    "command": "git push --force origin \"$(git branch --show-current)\"",
+    "expected": "ask"
+  },
+  {
+    "command": "git push -f origin HEAD",
+    "expected": "ask"
+  },
+  {
+    "command": "DIRS=\"$HOME/Documents $HOME/Pictures\"; for d in $DIRS; do rm -rf \"$d\"; done",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "DIRS=\"$HOME/Documents $HOME/Pictures\"; rm -rf $DIRS",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "DIRS=(~/Documents ~/Pictures); for d in \"${DIRS[@]}\"; do rm -rf \"$d\"; done",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "DIRS=(~/.cache/a/b \"$HOME/Pictures\"); rm -rf \"${DIRS[@]}\"",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -rf ~/Documents>/dev/null",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -rf ~/Documents 2>/dev/null",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "DIRS=(~/.cache/a/b ~/.cache/a/c); for d in \"${DIRS[@]}\"; do rm -rf \"$d\"; done",
+    "expected": "allow",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -rf dist > /dev/null",
+    "expected": "allow",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -rf dist 2> /dev/null",
+    "expected": "allow",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -rf dist &> /dev/null",
+    "expected": "allow",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -rf dist >/dev/null 2>&1",
+    "expected": "allow",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "for d in a b; do rm -rf \"$d\"/*; done",
+    "expected": "allow",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "for d in a b; do rm -rf \"$d/\"; done",
+    "expected": "allow",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -rf \"$(git rev-parse --show-toplevel)/dist\"",
+    "expected": "allow",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "sudo -uroot rm -rf /etc",
+    "expected": "ask"
+  },
+  {
+    "command": "sudo -uroot rm -rf /var/lib/x",
+    "expected": "ask"
+  },
+  {
+    "command": "redis-cli -u \"$REDIS_URL\" FLUSHALL",
+    "expected": "ask"
+  },
+  {
+    "command": "redis-cli --tls -u \"$REDIS_URL\" flushall",
+    "expected": "ask"
+  },
+  {
+    "command": "psql -P pager=off \"$DATABASE_URL\" -c \"DROP TABLE x\"",
+    "expected": "ask"
+  },
+  {
+    "command": "psql --pset pager=off \"$DATABASE_URL\" -c \"DROP TABLE x\"",
+    "expected": "ask"
+  },
+  {
+    "command": "psql --set ON_ERROR_STOP=1 \"$DATABASE_URL\" -c \"DROP TABLE x\"",
+    "expected": "ask"
+  },
+  {
+    "command": "psql -t -A -F , \"$DATABASE_URL\" -c \"DROP TABLE x\"",
+    "expected": "ask"
+  },
+  {
+    "command": "psql \"postgresql:///x?host=prod.example.com\" -c \"DROP TABLE x\"",
+    "expected": "ask"
+  },
+  {
+    "command": "psql -h prod.example.com <<< \"DROP TABLE x\"",
+    "expected": "ask"
+  },
+  {
+    "command": "git checkout package-lock.json && git push --force",
+    "expected": "ask"
+  },
+  {
+    "command": "git checkout . && git push -f",
+    "expected": "ask"
+  },
+  {
+    "command": "git checkout -- a.js && git push --force",
+    "expected": "ask"
+  },
+  {
+    "command": "git checkout main -- a.js && git push --force",
+    "expected": "ask"
+  },
+  {
+    "command": "git checkout feature -- a.js && git push --force",
+    "expected": "ask"
+  },
+  {
+    "command": "git checkout -b feat && git checkout main && git push --force-with-lease",
+    "expected": "ask"
+  },
+  {
+    "command": "psql -U \"$DB_USER\" -c \"DROP TABLE x\"",
+    "expected": "allow"
+  },
+  {
+    "command": "psql postgres://u:p@postgres:5432/x -c \"DROP TABLE x\"",
+    "expected": "allow"
+  },
+  {
+    "command": "cd \"$(git rev-parse --show-toplevel)\" && git checkout -b f && git push --force-with-lease",
+    "expected": "allow"
+  },
+  {
+    "command": "cd \"$WT\" && git push --force-with-lease",
+    "expected": "allow"
+  },
+  {
+    "command": "git push --force-with-lease origin \"$BRANCH\"",
+    "expected": "allow"
+  },
+  {
+    "command": "git worktree add ../w -b feat && cd ../w && git push --force-with-lease -u origin HEAD",
+    "expected": "allow"
+  },
+  {
+    "command": "git checkout -q -b feat origin/main && git push --force-with-lease",
+    "expected": "allow"
+  },
+  {
+    "command": "D=$HOME/Documents \\\n  && rm -rf \"$D\"",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "rm -rf \\\n  ~/Documents",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "D=$HOME/.cache/a/b \\\n  && rm -rf \"$D\"",
+    "expected": "allow",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "D=(); D+=(~/a); rm -rf \"${D[@]}\"",
+    "expected": "ask",
+    "env": {
+      "HOME": "/srv/u"
+    }
+  },
+  {
+    "command": "gh repo \\\n delete o/r",
+    "expected": "ask"
+  },
+  {
+    "command": "terraform \\\n  apply",
+    "expected": "ask"
+  },
+  {
+    "command": "B=\"feature main\"; for b in $B; do git push --force origin $b; done",
+    "expected": "ask"
+  },
+  {
+    "command": "B=(feature main); for b in \"${B[@]}\"; do git push --force origin \"$b\"; done",
+    "expected": "ask"
+  },
+  {
+    "command": "git push --force origin $B",
+    "expected": "ask"
+  },
+  {
+    "command": "B=\"feature main\"; git push --force origin $B",
+    "expected": "ask"
+  },
+  {
+    "command": "gh pr merge 3 \\\n  --squash",
+    "expected": "allow"
   }
 ]

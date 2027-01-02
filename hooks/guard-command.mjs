@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Claude Code PreToolUse hook: turns ask-first shell actions into a confirmation prompt.
+// Claude Code PreToolUse hook: turns the shell actions in guard-core's list into a confirmation prompt.
 import { classify, commandOf, SHELL_TOOLS } from './guard-core.mjs';
 
 let data = '';

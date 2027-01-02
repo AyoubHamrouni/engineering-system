@@ -23,8 +23,8 @@ Prevents:
 
 ## Rules
 - CI changes are act-then-report. Weakening a gate follows "Never weaken a check" in `verify-work`; weakening a security control is ask-first.
-- Merging to the default branch is ask-first, per the rules page. Deploys go through `deploy-release`.
-- **Finishing a branch:** when the work is done and verified, pick one and say why: open a PR (act-then-report), merge locally (ask-first on the default branch), keep the branch for later, or discard it (ask-first; name what is lost). Do not leave finished work on an unnamed branch.
+- Merge your own pull request when the rules page's conditions hold, pinned to the checked commit (`gh pr merge --match-head-commit <sha>`). Any other merge is ask-first. Deploys go through `deploy-release`.
+- **Finishing a branch:** when the work is done and verified, pick one and say why: open a PR and merge it under the rule above, merge locally (ask-first on the default branch), keep the branch for later, or discard it (ask-first; name what is lost). Do not leave finished work on an unnamed branch.
 
 ## Done when
 - Every commit is one logical change with a message that says what, why and how verified.
