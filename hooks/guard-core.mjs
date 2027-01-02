@@ -1,5 +1,8 @@
-// Classifies shell commands against the charter's "ask first" list.
+// Stops the few shell commands that cannot be undone and that nothing else catches. Everything else belongs to the
+// agent's own permission mode, and merges to GitHub's branch protection. The list is the same for every agent and never
+// depends on a mode: an `ask` overrides the mode the owner chose, and where nobody can answer it is a refusal.
 // Pure except for optional lookups: git state, and kubectl's current context.
+import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { spawnSync } from 'node:child_process';
@@ -9,7 +12,8 @@ const LOCAL_KUBE = /^(kind-.*|minikube|docker-desktop|k3d-.*|rancher-desktop)$/;
 const DB_CLIENTS = new Set(['psql', 'mysql', 'mariadb', 'sqlite3', 'mongosh', 'redis-cli', 'cqlsh']);
 const SHELLS = new Set(['bash', 'sh', 'zsh', 'dash']);
 const WRAP_SKIP = new Set(['if', 'then', 'else', 'elif', 'do', 'while', 'until', '!', '{', '}', 'fi', 'done', 'exec']);
-const TRIGGERS = ['git', 'gh', 'terraform', 'tofu', 'pulumi', 'cdk', 'kubectl', 'helm', 'vercel', 'netlify', 'fly', 'flyctl', 'firebase', 'serverless', 'sls', 'eb', 'gcloud', 'aws', 'docker', 'npm', 'pnpm', 'yarn', 'cargo', 'twine', 'gem', 'poetry', 'psql', 'mysql', 'mariadb', 'sqlite3', 'mongosh', 'redis-cli', 'cqlsh', 'prisma', 'rails', 'alembic', 'knex', 'sequelize', 'flyway', 'dbmate', 'rm', 'vault', 'sudo'];
+// A command that cannot be parsed still stops when its text names one of these.
+const UNPARSED_STOP = /\bgh\s+(repo\s+(delete|archive|edit)|secret)\b|\/protection\b|\bpush\b.*(\s--force\b|\s-\w*f\b|\s\+|--mirror)|\brm\s+-.*\s["']?(\/|~|\$\{?HOME\}?)\/?\*?["']?(\s|$)|\b(deploy|publish|destroy|apply|promote)\b|--prod\b|\bDROP\s|\bTRUNCATE\b|\b(vault|secretsmanager)\b/i;
 
 class ParseError extends Error {}
 
@@ -158,12 +162,6 @@ function git(dir, gargs) {
   return r.status === 0 ? r.stdout : null;
 }
 const currentBranch = (dir) => { const o = git(dir, ['rev-parse', '--abbrev-ref', 'HEAD']); const b = o?.trim(); return b && b !== 'HEAD' ? b : null; };
-const isDirty = (dir) => { const o = git(dir, ['status', '--porcelain']); return o !== null && o.trim() !== ''; };
-function defaultBranches(dir) {
-  const o = git(dir, ['symbolic-ref', 'refs/remotes/origin/HEAD'])?.trim();
-  return o ? new Set([o.replace(/^refs\/remotes\/origin\//, ''), 'main', 'master']) : new Set(['main', 'master']);
-}
-
 const ask = (reason) => ({ decision: 'ask', reason });
 
 // ---------- per-program rules ----------
@@ -181,8 +179,7 @@ function gitRule(args, ctx) {
   if (!sub) return null;
   if (sub === 'push') {
     const many = hasFlag(rest, '--all', '--branches') || rest.some((a) => a.includes('*'));
-    const plain = rest.includes('--force') || shortCluster(rest, 'f') || rest.some((a) => a.startsWith('+'));
-    const force = plain || hasFlag(rest, '--force-with-lease');
+    const force = hasFlag(rest, '--force', '--force-with-lease') || shortCluster(rest, 'f') || rest.some((a) => a.startsWith('+'));
     const pos = nonFlags(rest, ['--repo', '--receive-pack', '--exec', '-o', '--push-option']);
     const refspecs = pos.slice(1);
     let targets = refspecs.map((r) => {
@@ -194,66 +191,34 @@ function gitRule(args, ctx) {
     let cur = null;
     targets = targets.map((t) => (t === 'HEAD' || t === '' ? (cur ??= currentBranch(dir)) : t)).filter(Boolean);
     if (!targets.length) { cur = cur ?? currentBranch(dir); if (cur) targets = [cur]; }
-    const defaults = defaultBranches(dir);
     if (hasFlag(rest, '--mirror')) return ask('git push --mirror rewrites remote refs');
+    const gone = hasFlag(rest, '--delete') || shortCluster(rest, 'd') ? targets : refspecs.filter((r) => r.startsWith(':')).map((r) => r.slice(1).replace(/^refs\/heads\//, ''));
+    const lost = gone.find((x) => PROTECTED.test(x));
+    if (lost) return ask(`delete of protected branch ${lost}`);
     if (force) {
       const t = targets.find((x) => PROTECTED.test(x));
       if (t) return ask(`force push to protected branch ${t}`);
       if (many) return ask('force push to every branch, protected ones included');
-      // --force-with-lease refuses when the remote moved since the last fetch, so a feature branch may use it.
-      if (plain) return ask('git push --force can overwrite work on the remote (on a feature branch, use --force-with-lease)');
     }
-    const t = targets.find((x) => x === 'main' || x === 'master' || defaults.has(x));
-    if (t) return ask(`push to default branch ${t}`);
-    return null;
-  }
-  if (sub === 'reset' && rest.includes('--hard')) return isDirty(dir) ? ask('git reset --hard with uncommitted changes') : null;
-  if (sub === 'clean' && (shortCluster(rest, 'f') || hasFlag(rest, '--force')) && !shortCluster(rest, 'n') && !hasFlag(rest, '--dry-run'))
-    return isDirty(dir) ? ask('git clean -f with uncommitted changes') : null;
-  if ((sub === 'checkout' || sub === 'restore') && rest.filter((a) => a !== '--').includes('.')) {
-    if (sub === 'restore' && hasFlag(rest, '--staged') && !hasFlag(rest, '--worktree')) return null;
-    return isDirty(dir) ? ask(`git ${sub} . with uncommitted changes`) : null;
-  }
-  if (sub === 'stash' && (rest[0] === 'drop' || rest[0] === 'clear')) return ask(`git stash ${rest[0]}`);
-  if (sub === 'worktree' && rest[0] === 'remove' && (hasFlag(rest, '--force') || shortCluster(rest, 'f'))) {
-    const target = nonFlags(rest.slice(1)).find((a) => a !== '--');
-    if (!target) return null;
-    const wt = path.resolve(dir, target);
-    const status = git(wt, ['status', '--porcelain']);
-    if (status === null || status.trim() !== '') return ask(`git worktree remove --force on ${status === null ? 'unknown' : 'dirty'} worktree ${target}`);
-    return null;
-  }
-  if (sub === 'branch' && (rest.includes('-D') || ((rest.includes('-d') || rest.includes('--delete')) && (rest.includes('-f') || rest.includes('--force'))))) {
-    const names = nonFlags(rest);
-    const merged = git(dir, ['branch', '--merged']);
-    if (merged === null) return null;
-    const mergedSet = new Set(merged.split('\n').map((l) => l.replace(/^[*+\s]+/, '').trim()));
-    const bad = names.find((n) => !mergedSet.has(n));
-    if (bad) return ask(`git branch -D on unmerged branch ${bad}`);
   }
   return null;
 }
 
-const MERGE_MUTATION = /\b(?:mergePullRequest|enablePullRequestAutoMerge|enqueuePullRequest|mergeBranch)\b/;
 function ghRule(rawArgs, ctx) {
   // Simple variables set earlier in the command are filled in, so an endpoint in `$P` is read.
   const args = rawArgs.map((a) => a.replace(/\$\{?([A-Za-z_]\w*)\}?/g, (m, k) => ctx.segEnv[k] ?? m));
   const pos = nonFlags(args, ['-R', '--repo']);
   const [a, b] = pos;
-  if (a === 'pr' && b === 'merge') return ask('gh pr merge');
-  if (a === 'release' && b === 'create') return ask('gh release create');
-  if (a === 'repo' && b === 'delete') return ask('gh repo delete');
+  if (a === 'repo' && ['delete', 'archive'].includes(b)) return ask(`gh repo ${b}`);
+  if (a === 'repo' && b === 'edit' && hasFlag(args, '--visibility')) return ask('gh repo edit --visibility');
   if (a === 'secret' && ['set', 'delete', 'remove'].includes(b)) return ask(`gh secret ${b}`);
   if (a === 'api') {
     const x = args.findIndex((a) => /^-[a-z]*X/.test(a)); // -X PUT, -XPUT, -iX PUT
     const method = (x >= 0 ? args[x].replace(/^-[a-z]*X=?/, '') || args[x + 1] || '' : flagValue(args, '--method') ?? '').toUpperCase();
     const endpoint = (re) => pos.slice(1).map((p) => p.replace(/\?.*$/, '')).find((p) => re.test(p));
-    // The whole command is searched, because the query may arrive by variable, pipe, heredoc or $(...).
-    // shortcut: a query read from a file is not seen, add it if one is ever used to merge; branch protection is the real gate.
-    if (pos.includes('graphql') && MERGE_MUTATION.test(ctx.command)) return ask('gh api graphql merge');
-    if (method === 'PUT' && endpoint(/(^|\/)repos\/[^/]+\/[^/]+\/pulls\/[^/]+\/merge$/)) return ask('gh api pull request merge');
-    if (endpoint(/^(https:\/\/[^/]+\/)?\/?repos\/[^/]+\/[^/]+\/merges$/)) return ask('gh api branch merge');
-    const ep = endpoint(/repos\/.*\/(actions\/secrets|collaborators|branches\/.*\/protection)/);
+    if (method === 'DELETE' && endpoint(/(^|\/)repos\/[^/]+\/[^/]+\/?$/)) return ask('gh api repo delete');
+    if (method === 'PATCH' && endpoint(/(^|\/)repos\/[^/]+\/[^/]+\/?$/) && args.some((v) => /^(visibility|private|archived)=/.test(v))) return ask('gh api repo visibility or archive');
+    const ep = endpoint(/repos\/.*\/(actions\/secrets|collaborators|rulesets|branches\/.*\/protection)/);
     if (ep && ['DELETE', 'PUT', 'PATCH', 'POST'].includes(method))
       return ask(`gh api ${method} on ${ep}`);
   }
@@ -289,28 +254,54 @@ function localDbUrl(v) {
   } catch { return true; }
 }
 
+// Local unless the command names another host, or an address this cannot read.
+function dbIsLocal(prog, args, env) {
+  if (prog === 'sqlite3') return true;
+  const fill = (a) => a.replace(/\$\{?([A-Za-z_]\w*)\}?/g, (m, k) => env[k] ?? m);
+  const named = args.map(fill).map((a, i, all) => {
+    if (/:\/\//.test(a)) return localDbUrl(a);
+    if (/^["']?\$/.test(a) && !/\s/.test(a)) return false; // `psql $DATABASE_URL`, unknown
+    const host = a === '-h' || a === '--host' ? all[i + 1] : a.match(/^(?:--host=|-h)(.+)$/)?.[1];
+    return host === undefined || LOCAL_HOST.test(host);
+  });
+  return !named.includes(false) && LOCAL_HOST.test(env.PGHOST ?? env.MYSQL_HOST ?? 'localhost');
+}
+const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[?::1\]?|db|\/.*|.*\.local)$/;
+
 function rmRule(args, ctx) {
   const rec = shortCluster(args, 'r') || shortCluster(args, 'R') || hasFlag(args, '--recursive');
   const frc = shortCluster(args, 'f') || hasFlag(args, '--force');
   if (!rec || !frc) return null;
-  const home = ctx.env.HOME || os.homedir();
+  const home = path.resolve(ctx.env.HOME || os.homedir()), cwd = path.resolve(ctx.cwd);
   const tmps = ['/tmp', os.tmpdir(), ctx.env.TMPDIR].filter(Boolean).map((p) => path.resolve(p));
   const inside = (p, root) => { const r = path.relative(root, p); return r === '' || (!r.startsWith('..') && !path.isAbsolute(r)); };
-  const targets = nonFlags(args);
-  for (const t0 of targets) {
-    let t = t0.replace(/^\$\{?HOME\}?(?=\/|$)/, home).replace(/^~(?=\/|$)/, home);
-    if (/^\$/.test(t)) {
-      const m = t.match(/^\$\{?TMPDIR\}?(?=\/|$)/);
-      if (m && ctx.env.TMPDIR) t = t.replace(m[0], ctx.env.TMPDIR); else return ask(`rm -rf target with unresolved variable (${t0})`);
+  for (const t0 of nonFlags(args)) {
+    // Variables set earlier in the command are filled in. An unknown one matters only when, left empty, it would mean
+    // the whole disk: `rm -rf $X/*`. `${X:?}` refuses to run when empty.
+    let t = t0.replace(/^~(?=\/|$)/, home).replace(/\$\{?([A-Za-z_]\w*)\}?/g, (m, k) => {
+      const v = k === 'HOME' ? home : ctx.segEnv[k];
+      return v === undefined || /__SUB__|\$/.test(v) ? m : v;
+    });
+    if (t.includes('$')) {
+      if (/^\$\{?\w+\}?\/+[*.]*$/.test(t)) return ask(`rm -rf target with unresolved variable (${t0})`);
+      continue;
     }
-    if (t === '*' && path.resolve(ctx.cwd) === '/') return ask('rm -rf * at filesystem root');
-    const resolved = path.resolve(ctx.cwd, t.replace(/\/?[*?][^/]*$/, '') || '.');
-    if (resolved === '/' || /^\/\*+$/.test(t) || t === '/') return ask('rm -rf of filesystem root');
-    if (resolved === path.resolve(home) && !inside(resolved, path.resolve(ctx.cwd)) ) return ask('rm -rf of home directory');
-    if (inside(resolved, path.resolve(ctx.cwd)) || tmps.some((r) => inside(resolved, r))) continue;
-    return ask(`rm -rf outside the working directory (${t0})`);
+    const resolved = path.resolve(cwd, t.replace(/\/?[*?][^/]*$/, (m) => (m.startsWith('/') ? '/' : '')) || '.');
+    if (resolved === '/') return ask('rm -rf of filesystem root');
+    if (inside(home, resolved)) return ask('rm -rf of home directory');
+    if (tmps.some((r) => inside(resolved, r))) continue;
+    if (path.dirname(resolved) === home && resolved !== cwd) return ask(`rm -rf of a folder directly in home (${t0})`);
+    if (inside(resolved, cwd)) continue;
+    if (!inside(resolved, home)) return ask(`rm -rf outside home and the working directory (${t0})`);
+    if (holdsOnlyCopy(resolved)) return ask(`rm -rf of a repo with work that is not pushed (${t0})`);
   }
   return null;
+}
+// A repo of its own (a worktree's .git is a file) with uncommitted changes or commits on no remote.
+export function holdsOnlyCopy(dir) {
+  if (!fs.statSync(path.join(dir, '.git'), { throwIfNoEntry: false })?.isDirectory()) return false;
+  const dirty = git(dir, ['status', '--porcelain']), ahead = git(dir, ['log', '--branches', '--not', '--remotes', '--format=%h', '-1']);
+  return dirty !== '' || ahead !== '';
 }
 
 const MIGRATIONS = [['prisma', 'migrate', 'deploy'], ['rails', 'db:migrate'], ['rake', 'db:migrate'], ['alembic', 'upgrade'], ['knex', 'migrate:latest'], ['sequelize', 'db:migrate'], ['sequelize-cli', 'db:migrate'], ['flyway', 'migrate'], ['dbmate', 'up']];
@@ -387,7 +378,7 @@ function segmentRule(prog, args, ctx, seg, prevSeg) {
   }
   if (DB_CLIENTS.has(prog)) {
     const stdin = [seg.heredoc, seg.sep === '|' && prevSeg && ['echo', 'printf', 'cat'].includes(base(prevSeg.words[0] ?? '')) ? prevSeg.words.slice(1).join(' ') : ''].join('\n');
-    const why = dbSqlRule(args.join(' ') + '\n' + stdin);
+    const why = dbIsLocal(prog, args, ctx.segEnv) ? null : dbSqlRule(args.join(' ') + '\n' + stdin);
     return why ? ask(`${prog}: ${why}`) : null;
   }
   return migrationRule(prog, args, ctx);
@@ -420,7 +411,7 @@ function classifySegment(seg, prev, ctx, env, depth) {
     if (i >= w.length) { Object.assign(env, segEnv); return null; } // bare assignment persists
     const p = base(w[i]);
     if (WRAP_SKIP.has(p)) { i++; continue; }
-    if (p === 'sudo') return ask('sudo');
+    if (p === 'sudo') { i++; while (isFlag(w[i] ?? '')) i += /^-[ugpCDhRrTt]$/.test(w[i]) ? 2 : 1; continue; }
     if (p === 'env') { i++; while (i < w.length && (isFlag(w[i]) || ASSIGN.test(w[i]))) { if (ASSIGN.test(w[i])) { const [k, ...v] = w[i].split('='); segEnv[k] = v.join('='); i++; } else i += w[i] === '-u' ? 2 : 1; } continue; }
     if (p === 'command') { if (['-v', '-V'].includes(w[i + 1])) return null; i++; while (isFlag(w[i] ?? '')) i++; continue; }
     if (p === 'nohup') { i++; continue; }
@@ -452,35 +443,28 @@ export function classify(command, opts = {}) {
     return classifyText(String(command ?? ''), ctx, 0);
   } catch (e) {
     if (!(e instanceof ParseError)) throw e;
-    const re = new RegExp(`(^|[^\\w-])(${TRIGGERS.join('|')})($|[^\\w-])`);
-    return re.test(String(command)) ? ask('unparseable command mentioning a guarded program') : { decision: 'allow', reason: '' };
+    return UNPARSED_STOP.test(String(command)) ? ask('unparseable command that names a guarded action') : { decision: 'allow', reason: '' };
   }
 }
 
 // ---------- MCP tools ----------
-// Ask-first actions that MCP connectors offer. Exact names, so reads never match. The server part of the full name
+// The same list for actions that MCP connectors offer. Exact names, so reads never match. The server part of the full name
 // (mcp__<server>__<tool>) differs per install, so only the tool part is compared. A tool not listed here is not covered.
 const MCP_ASK = {
-  merge: ['merge_pull_request', 'enable_pull_request_auto_merge', 'set_auto_merge'],
   deployment: ['create_deployment', 'deploy_to_vercel', 'request_promote', 'request_rollback', 'start_rolling_release', 'approve_rolling_release_stage', 'complete_rolling_release'],
   purchase: ['buy_domain', 'buy_credits'],
   'outside message': ['send_message', 'slack_send_message', 'send_email', 'reply', 'forward'],
   'secret or environment change': ['create_project_env', 'edit_project_env', 'delete_project_env', 'create_or_update_secret', 'delete_secret'],
+  'repo deletion': ['delete_repository'],
 };
-const MCP_WRITE = new Set(['push_files', 'create_or_update_file', 'delete_file']);
 const LOCAL_SERVERS = new Set(['ccd_session_mgmt']); // the desktop app's own: messages go to the owner's other sessions
-export const MCP_MATCHER = `mcp__.*__(${[...Object.values(MCP_ASK).flat(), ...MCP_WRITE].join('|')})$`;
+export const MCP_MATCHER = `mcp__.*__(${Object.values(MCP_ASK).flat().join('|')})$`;
 
-export function classifyMcp(name, input) {
+export function classifyMcp(name) {
   const cut = String(name).lastIndexOf('__');
   const server = String(name).slice('mcp__'.length, cut), tool = String(name).slice(cut + 2);
   const kind = Object.keys(MCP_ASK).find((k) => MCP_ASK[k].includes(tool));
   if (kind && !LOCAL_SERVERS.has(server)) return ask(`${tool} (${kind})`);
-  if (MCP_WRITE.has(tool)) {
-    // The remote repo's default branch is not known here, so every usual name for one asks.
-    const branch = typeof input?.branch === 'string' ? input.branch.replace(/^refs\/heads\//, '') : '';
-    if (!branch || PROTECTED.test(branch)) return ask(`${tool} on ${branch || 'an unnamed branch'}`);
-  }
   return { decision: 'allow', reason: '' };
 }
 

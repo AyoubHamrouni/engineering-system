@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { classify } from '../guard-core.mjs';
+import { classify, holdsOnlyCopy } from '../guard-core.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const HOOK = path.join(here, '..', 'guard-command.mjs');
@@ -54,6 +54,22 @@ test('claude hook: allow is silent; non-Bash ignored; garbage never blocks', () 
   assert.equal(runHook(HOOK, { tool_name: 'Edit', tool_input: { command: 'terraform apply' } }).stdout, '');
   const r = runHook(HOOK, null, '{not json');
   assert.equal(r.status, 0); assert.equal(r.stdout, '');
+});
+test('the answer does not depend on the permission mode an agent reports', () => {
+  for (const script of [HOOK, HOOK_CODEX]) for (const mode of [undefined, 'default', 'acceptEdits', 'auto', 'bypassPermissions', 'plan']) {
+    const out = (command) => runHook(script, { tool_name: 'Bash', cwd: cleanRepo, permission_mode: mode, tool_input: { command } }).stdout;
+    assert.equal(out('gh pr merge 3 --squash'), '', `${mode}: merge`);
+    assert.match(out('git push --force origin main'), /"permissionDecision":"(ask|deny)"/, `${mode}: force push`);
+  }
+});
+test('a repo holds the only copy until everything is committed and pushed', () => {
+  assert.ok(holdsOnlyCopy(makeRepo()), 'no remote');
+  const remote = fs.mkdtempSync(path.join(os.tmpdir(), 'guard-remote-'));
+  const d = makeRepo(`git init -q --bare ${remote}; git remote add origin ${remote}; git push -q origin main`);
+  assert.ok(!holdsOnlyCopy(d), 'pushed');
+  fs.writeFileSync(path.join(d, 'x'), 'x');
+  assert.ok(holdsOnlyCopy(d), 'uncommitted');
+  assert.ok(!holdsOnlyCopy(remote), 'not a working copy');
 });
 test('codex hook: ask becomes deny', () => {
   const r = runHook(HOOK_CODEX, { tool_name: 'Bash', cwd: cleanRepo, tool_input: { command: 'docker push x' } });

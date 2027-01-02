@@ -32,11 +32,11 @@ Prevents:
    | Release | `ship-release`, `deploy-release` | watched signals and a way back |
    | Incident | `triage-incident` | a record and prevention |
    | Maintenance | the edit, then project checks | green CI |
-3. Call the Skill tool with each skill, by name, at its step. Do not work from memory of a skill. A path to an intent or spec resumes at the play after it.
+3. Load each skill, by name, at its step. Do not work from memory of a skill. A path to an intent or spec resumes at the play after it.
 4. **Settle the yes before building.** Work that can be undone goes on, whatever its tier. A decision on the ask-first list: finish what does not depend on it, then end with the decision brief, unless `approved_by` is filled in and that yes covers this decision. Unsure means ask.
 5. Build with `build-in-slices`, plus the skill for the kind of work: `build-ui`, `build-ai-feature`, `build-security-tooling`. Independent slices: `coordinate-agents`. A boundary, schema or public API goes through `design-architecture` first.
 6. `verify-work` before reporting. A failing check: `debug-root-cause`. Deep, security-sensitive or one-way-door work: `review-change`.
-7. When the work ends in a PR: `ship-release`. Only when the request includes deploying: `deploy-release`.
+7. When the work ends in a PR: `ship-release`, through to the merge when the rules page allows it. Only when the request includes deploying: `deploy-release`.
 8. At each boundary between plays, use the boundary guide in `checkpoint-and-resume`: continue, subagent, clear, handoff or compact.
 9. Before the final report, run `node ~/.engineering-system/bin/workspace status`, then `workspace sweep` without `--apply`; apply it only for clean merged worktrees and merged branches. Name what you leave.
 

@@ -78,7 +78,7 @@ Seven stages: Plan, Design, Build, Verify, Review, Ship, Maintain closes the loo
 
 ### Play 5. Build in slices
 - **Trigger:** the build step of any change.
-- **Backing:** `guard-command` (risky commands), `guard-mcp` (merges, deploys, purchases, messages and secrets through MCP) and `guard-edit` (protected paths, secrets in content), plus the repo's own tests and lint.
+- **Backing:** `guard-command` (risky commands), `guard-mcp` (deploys, purchases, messages and secrets through MCP) and `guard-edit` (protected paths, secrets in content), plus the repo's own tests and lint.
 - **Measure:** first-pass CI rate (speed), paired with rework after review (quality).
 
 ### Play 6. Run work in parallel
@@ -146,7 +146,7 @@ The chain: intent, spec and plan, commits, PR, deploy note, incident record, and
 Front matter, formats and the reasoning are in `docs/decisions/001-artifact-home.md` and `docs/decisions/002-incident-records.md`. The `write-spec` template owns the front matter. Paths with `<...>` are created in product repos.
 
 ## 7. Controls
-**Authority** (full list in `core/AGENTS.md`): act on anything local and reversible; act, then report for feature branches, PRs, dependencies and CI config; ask first for merging, deploying, destructive operations on non-local data, secrets and permissions, spending, messaging people, product choices, decisions a project reserves for its owner, and one-way doors. Work that can be undone does not wait, whatever its tier. When an ask-first step blocks the work, the agent finishes everything before it and ends with a decision brief.
+**Authority** (full list in `core/AGENTS.md`): act on anything local and reversible; act, then report for feature branches, PRs, dependencies, CI config, and merging its own PR when the required checks and review are clean and a revert undoes it; ask first for other merges, deploying, destructive operations on non-local data, secrets and permissions, spending, messaging people, product choices, decisions a project reserves for its owner, and one-way doors. Work that can be undone does not wait, whatever its tier. When an ask-first step blocks the work, the agent finishes everything before it and ends with a decision brief. One yes covers a job to its end.
 
 **Controls, from advisory to capability:**
 
@@ -154,7 +154,8 @@ Front matter, formats and the reasoning are in `docs/decisions/001-artifact-home
 |---|---|---|
 | Rules page and skills | advisory | `core/AGENTS.md`, `skills/` |
 | Hint hook | advisory, makes the right skill load | `skill-hint` (OpenCode V2 plugin only, via `adapters/opencode/plugins/skill-hint.ts`; retired on Claude Code in 1.3.0, where agents followed about 4% of its hints) |
-| Command guard | deterministic, string-level | `guard-command` (Claude Code; Codex variant unverified) |
+| Command guard | deterministic, string-level | `guard-command`: only what cannot be undone and no other gate catches, whatever mode the agent runs in (Claude Code; Codex variant unverified) |
+| Branch protection | deterministic, on the remote | the merge gate for every agent and harness: required checks, no force push, admins included |
 | MCP guard | deterministic, listed tools only | `guard-mcp` (Claude Code) |
 | Edit guard | deterministic | `guard-edit`: asks before edits to `.agent-protected-paths` of the repo that holds the file, denies content with high-confidence secrets |
 | Completion check | deterministic | `completion-check`: a check that passed after the last edit, ticked spec criteria, no new check suppressions |

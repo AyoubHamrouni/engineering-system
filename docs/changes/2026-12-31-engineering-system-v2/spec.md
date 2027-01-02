@@ -237,7 +237,7 @@ Three runs each, on the model used daily. That shows direction, not proof, so a 
 
 **Keep or revert:**
 - Phases 1 and 2 are judged by their tests.
-- Phase 3 is judged on Standard and Deep pull requests in the pilot repos, counted by hand, because the number is too small for percentages. The last 10 before phase 3 is installed are the baseline. Then come the first 10 after it, or those merged by 2027-02-28. Amended 2027-01-01 by the owner: count them from the install of 1.3.0, so the trial judges 1.2.0 and 1.3.0 together (`docs/changes/2027-01-01-honest-measures/spec.md`).
+- Phase 3 is judged on Standard and Deep pull requests in the pilot repos, counted by hand, because the number is too small for percentages. The last 10 before phase 3 is installed are the baseline. Then come the first 10 after it, or those merged by 2027-02-28. Amended 2027-01-01 by the owner: count them from the install of 1.3.0, so the trial judges 1.2.0 and 1.3.0 together (`docs/changes/2027-01-01-honest-measures/spec.md`). Amended 2027-01-02 by the owner: count from the install of 1.4.0, which changed the approval rules again.
 - Count three things: **approval stops** (the agent ended its turn to ask for a yes), **missed one-way doors** (a hard-to-undo change went ahead without one), and **rework** (a revert, or a fix to the same change within 14 days). A pull request counts once its 14 days are over.
 - **Keep it only if** approval stops fell, no one-way door was missed, and rework did not rise. If fewer than five count by that date, extend once, to 2027-04-30. **Otherwise revert** the approval model (slice 16 of the plan).
 - If the baseline already shows almost no approval stops, drop phase 3's approval change. It would solve nothing.
